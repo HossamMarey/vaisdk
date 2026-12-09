@@ -17,7 +17,8 @@
 - Use **TypeScript strict mode** everywhere (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`). No `any`.
 - Before installing a package, **check its current stable version and API docs**. The stack below names versions from the job post. If a version doesn't exist yet or its API differs from what you expect, use the latest stable version and note the choice in `DECISIONS.md`.
 - After each phase, run `pnpm typecheck && pnpm lint && pnpm test` and fix everything before committing.
-- Keep a running `DECISIONS.md` (short entries: decision, why, alternatives).
+- Big, hard-to-reverse decisions are ADRs in `docs/adr/`. Keep a running `DECISIONS.md` for small ones only (short entries: decision, why, alternatives); its first line links to `docs/adr/`. Never record a decision in both.
+- Domain terms are defined in `GLOSSARY.md`. Use its words in code, commits and docs.
 - Never commit secrets. Use `.env.example`.
 - **Structure rule:** follow sections 3.1–3.5 exactly: module-based architecture, kebab-case files with the listed suffixes, imports through each module's `index.ts`. New features start with `pnpm gen:module <name>`.
 - **Brand rule:** `DESIGN.md` at the repo root is the single source of truth for the visual identity (see Phase 1.5). Read it before any UI work. Never hard-code a color, font, radius or spacing value in `apps/*`. Use the generated tokens only. To change the look, edit `DESIGN.md` and run `pnpm brand:build`, never the generated files.
@@ -39,6 +40,8 @@
 - Database persistence (Drizzle + PostgreSQL) — use in-memory / localStorage history.
 - Cloudflare Workers deployment — deploy to Vercel.
 - Real billing, guest limits, invitations.
+- Web search in Live mode (tool calls and citations are shown in Demo mode only, see ADR 0003).
+- Rate limiting.
 
 ---
 
@@ -58,7 +61,7 @@
 | i18n | `next-intl` (web), `i18next` + `react-i18next` (mobile), shared message JSON |
 | Mobile | Expo SDK 58, React Native 0.88, Expo Router, Reanimated, Gesture Handler, `@gorhom/bottom-sheet`, `expo-haptics` |
 | Tests | Vitest + React Testing Library; Playwright for 1–2 e2e smoke tests |
-| Lint/format | ESLint (flat config) + Prettier, or Biome |
+| Lint/format | ESLint (flat config) + Prettier (Biome lacks the rules in section 3.5, see ADR 0007) |
 
 ---
 
@@ -74,11 +77,13 @@ sahm/
 │  ├─ brand/                  # build pipeline: DESIGN.md → theme.css, tokens.json, tokens.ts
 │  │  ├─ scripts/build.ts
 │  │  └─ dist/                # generated, never edited by hand
-│  ├─ markdown/               # streaming Markdown engine (pure TS + React renderer)
-│  ├─ shared/                 # Zod schemas, message/tool types, mock data, bidi utils
+│  ├─ markdown/               # streaming Markdown engine: pure-TS core + React renderer with injected components (ADR 0005)
+│  ├─ shared/                 # Zod schemas, message/tool types, scripted answers (demo/), bidi utils
 │  ├─ i18n/                   # en.json, ar.json + typed keys
 │  └─ config/                 # tsconfig, eslint, tailwind presets
+├─ GLOSSARY.md
 ├─ DECISIONS.md
+├─ docs/adr/
 ├─ README.md
 └─ plan.md
 ```
@@ -122,7 +127,7 @@ apps/web/
    ├─ ai-settings/                   # welcome dialog, provider/key/model/effort store, key validation
    ├─ tool-calls/                    # tool-call cards and sources
    ├─ history/                       # sidebar, conversations list (localStorage)
-   ├─ auth/                          # sign-in stub, guest limits
+   ├─ auth/                          # sign-in stub (optional)
    ├─ brand-guide/                   # /brand style guide
    └─ bench/                         # streaming performance bench
 ```
@@ -189,7 +194,7 @@ Mobile (`apps/mobile/src/`) uses the same `common/`, `modules/`, `config/`, `ser
 | Event handler props / handlers | `on*` props, `handle*` functions | `onSend` / `handleSend` |
 | Variable | camelCase | `visibleMessages` |
 | Boolean | `is` / `has` / `should` / `can` prefix | `isStreaming`, `hasError`, `shouldFollow` |
-| Constant | UPPER_SNAKE_CASE | `MAX_GUEST_MESSAGES` |
+| Constant | UPPER_SNAKE_CASE | `MAX_OUTPUT_TOKENS` |
 | Zod schema | camelCase + `Schema` | `chartSpecSchema` |
 
 Example
@@ -225,7 +230,7 @@ export const ToolCallCard = ({ toolName, status, onRetry }: ToolCallCardProps) =
 - `eslint-plugin-check-file`: kebab-case for all files and folders; suffix patterns above (`*.service.ts`, `use-*.ts`, …).
 - `@typescript-eslint/naming-convention`: identifier rules from the table (booleans, constants, no `I` prefix, `Props` suffix).
 - `no-restricted-imports` / `eslint-plugin-boundaries`: module public-API rule and dependency direction.
-- `import/order` (or Biome's organize imports) for import order.
+- `import/order` for import order.
 - A `pnpm gen:module <name>` script (plop or a small Node script) that scaffolds a module with the standard folders and an `index.ts`, so every new feature starts with the right shape.
 
 ---
@@ -300,17 +305,15 @@ Acceptance
 ### Phase 2 — Streaming chat core (≈ 4–6 h)
 
 **API route** `apps/web/app/api/chat/route.ts`
-- Uses AI SDK `streamText` with a system prompt that asks the model to answer in the user's language and use Markdown, code, LaTeX (`$…$`, `$$…$$`), ` ```mermaid ` blocks and ` ```chart ` blocks (JSON spec) when useful.
-- Defines tools with Zod input schemas:
-  - `searchWeb({ query })` → returns `{ sources: { id, title, url, snippet, favicon }[] }`. Use mock data from `packages/shared/mock/sources.ts` (add an optional real provider behind an env flag).
-  - `getChartData({ topic })` → returns chart-ready JSON (optional).
-- Multi-step tool use enabled (model can call a tool, then answer).
-- **Mock mode** (`MOCK_LLM=1`, the default when no API key is set): a fake stream that replays scripted answers token by token at a realistic, slightly jittery speed, including tool calls. Reviewers can run the demo without a key, and you can test rendering deterministically. Include 4–5 scripted answers:
-  1. Arabic answer with inline citations and a TypeScript code block.
-  2. English answer with KaTeX (inline + block) and a table.
-  3. Mixed Arabic paragraph containing English terms, numbers and a URL.
-  4. Answer with a Mermaid flowchart and a chart block.
-  5. Long answer (≈ 3,000 tokens) for performance testing.
+- The request body carries `mode: "live" | "demo"`. The server never holds an AI key (ADR 0002): there is no env key and no `MOCK_LLM` switch.
+- **Live mode**: AI SDK `streamText` with a system prompt that asks the model to answer in the user's language and use Markdown, code, LaTeX (`$…$`, `$$…$$`), ` ```mermaid ` blocks and ` ```chart ` blocks (JSON spec) when useful. **No tools are registered** (no web search, no chart-data tool, see ADR 0003).
+- **Demo mode**: the server replays a **scripted answer** token by token at a realistic, slightly jittery speed, through the same route and the same UI message stream format as Live mode, including tool-call, tool-result and source parts. Reviewers can run the demo without a key, and you can test rendering deterministically. Scripted answers live in `packages/shared/demo/`. Write **one per starter suggestion** (Phase 2.5, section 6), so between them they cover:
+  - Arabic answer with a tool call, inline citations and a TypeScript code block.
+  - English answer with KaTeX (inline + block) and a table.
+  - Mixed Arabic paragraph containing English terms, numbers and a URL.
+  - Answer with a Mermaid flowchart, and one with a chart block.
+
+  Plus one **long answer** (≈ 3,000 tokens) for the bench page. A starter suggestion plays its own script. Free text plays the script whose keywords match best (or the next one in rotation), with a one-line note: "Demo mode: showing a sample answer. Connect a real AI to ask anything."
 
 **Client**
 - `useChat` from `@ai-sdk/react`. Render `message.parts` (text, tool-call, tool-result, source parts).
@@ -319,7 +322,7 @@ Acceptance
 
 Acceptance
 - Sending a message streams an answer; Stop works mid-stream; a tool call shows its state before the answer starts.
-- Works with `MOCK_LLM=1` and with a real key.
+- Works in Demo mode (the real-key check is in Phase 2.5).
 
 ---
 
@@ -338,7 +341,7 @@ Lives in a new module: `modules/ai-settings/`.
   > "Your key is saved only in this browser (localStorage), for this demo. With each message it is sent to our server only to forward your request to the provider. It is never stored or logged. Use a key with a spending limit, and remove it when you're done."
 - Buttons:
   - **Save and start**: first validates the key with a cheap test request (the provider's list-models endpoint, through `POST /api/validate-key`). Shows a spinner, then success or a clear error ("Invalid key", "No credit on this account"…). Saves only if valid.
-  - **Try demo mode (no key)**: uses the scripted mock stream from Phase 2. A small "Demo mode" badge stays in the header with a "Connect a real AI" button.
+  - **Try demo mode (no key)**: uses the Demo mode stream from Phase 2. A small "Demo mode" badge stays in the header with a "Connect a real AI" button.
 - Validate input shape with Zod before the network call (e.g. key prefix and length per provider).
 
 **2. Settings storage** (`ai-settings-store.ts`, Zustand + `persist` to localStorage)
@@ -357,7 +360,6 @@ Lives in a new module: `modules/ai-settings/`.
 - **Security rules:**
   - Never log the key, never put it in error messages, analytics or URLs. Redact it in any server log.
   - Only allow providers and models from an allowlist (`models.const.ts`). No custom base URL field (prevents the server being used to call arbitrary hosts).
-  - Rate-limit `/api/chat` and `/api/validate-key` per IP (e.g. Upstash or an in-memory limiter for the demo).
   - Cap `maxOutputTokens` and the number of tool steps.
   - Strict Content-Security-Policy headers, because the key lives in localStorage (an XSS would expose it).
 
@@ -400,7 +402,7 @@ The system prompt tells the model how to output Mermaid (` ```mermaid `), charts
 - Unit tests for the error mapper (each status → code) and for key redaction.
 
 Acceptance
-- First visit shows the dialog; a valid key starts a real chat; a wrong key shows "Invalid key" inside the dialog without saving.
+- First visit shows the dialog; a valid key starts a real chat that streams an answer and stops mid-stream; a wrong key shows "Invalid key" inside the dialog without saving.
 - "Try demo mode" works with no key.
 - Provider, key, model and effort can be changed at any time from the header or composer.
 - Every error in the table can be triggered (use a fake key, a fake model ID, offline mode, Stop) and shows the right card and actions.
@@ -413,9 +415,9 @@ Acceptance
 Lives in `packages/markdown`. This phase carries the most weight in the interview, so write it yourself (don't just drop in a library) and document it.
 
 **Design**
-1. **Block splitting**: split the growing text into top-level blocks (paragraph, heading, list, code fence, math block, table, blockquote). Use `marked`'s lexer or a small custom splitter. All blocks except the last are **final**.
-2. **Memoization**: render each block as `<MemoBlock key={stableKey} source={blockText} />` wrapped in `React.memo` with a string-equality comparison. Finished blocks never re-render. Only the last (still-growing) block does.
-3. **Incomplete-syntax repair** (`repairIncomplete(text)`), applied only to the last block while streaming:
+1. **Block splitting**: split the growing text into top-level blocks (paragraph, heading, list, code fence, math block, table, blockquote). Use `marked`'s lexer or a small custom splitter. Split **per text part**: when a tool call splits an answer's text, each stretch has its own blocks. The **live block** is the last block of the last text part while the answer is streaming; every other block is **final**. When the stream ends or is stopped, the live block becomes final (see ADR 0004).
+2. **Memoization**: render each block as `<MemoBlock key={blockIndex} source={blockText} />` (index within its text part) wrapped in `React.memo` with a string-equality comparison. If re-lexing changes an earlier block, it renders again correctly; the bench page counts these extra renders. Final blocks don't re-render while text arrives; only the live block does.
+3. **Incomplete-syntax repair** (`repairIncomplete(text)`), applied only to the live block:
    - Unclosed code fence → close it temporarily.
    - Unclosed `**`, `*`, `` ` ``, `~~` → close or hide the dangling marker.
    - Unclosed `$$` / `$` → render as plain text until closed (no KaTeX error flashes).
@@ -425,8 +427,9 @@ Lives in `packages/markdown`. This phase carries the most weight in the intervie
 5. **Code blocks**: Shiki highlighting with a light and a dark theme. While a fence is still streaming, show plain monospaced text; highlight once it closes (or debounce). Header with language label + copy button. **Always `dir="ltr"`**, even inside Arabic messages.
 6. **Mermaid**: lazy-load (`next/dynamic`, client only). Render only after the fence closes. Show a skeleton with the same height while waiting. Catch syntax errors → fall back to the code view.
 7. **Charts**: ` ```chart ` fence containing JSON validated by a Zod schema (`{ type: "bar" | "line", data, xKey, series }`). Render with Recharts after the fence closes; invalid JSON → code view.
-8. **Citations**: `[1]`-style markers become small source chips (hover card on web with title, domain, snippet). A sources row appears under the answer.
+8. **Citations**: a custom remark plugin turns `[n]` into a small source chip (hover card on web with title, domain, snippet) **only if source n exists**; otherwise it stays plain text. `n` is the 1-based position in the answer's combined, de-duplicated source list, in arrival order. Reference-link definitions (`[1]: url`) are not supported. A sources row appears under the answer. Citations only occur in Demo mode.
 9. **Layout stability**: reserve space (min-heights / skeletons) for Mermaid, charts and KaTeX blocks to avoid layout shift.
+10. **Package boundary** (ADR 0005): `packages/markdown` exports the pure-TS core (`splitBlocks`, `repairIncomplete`, chart schema, citation plugin) and a React DOM renderer that takes a `components` map. Shiki, Mermaid, Recharts and the source chip live in `apps/web` and are passed in; the package never imports Next.js.
 
 **Tests (Vitest)**
 - `splitBlocks`: correct splitting for each block type; stable keys as text grows.
@@ -496,7 +499,7 @@ Acceptance
 - Light/dark theme (shadcn), smooth message enter animation, skeletons.
 - Accessibility: message list as `role="log"` with `aria-live="polite"` (announce once a message completes, not every token), focus management after send, visible focus rings, keyboard shortcuts (`/` focus composer, `Esc` stop). Run axe in a Playwright test.
 - Sidebar with conversation history (localStorage via TanStack Query), new chat, rename, delete. Opens as a Sheet on small screens.
-- Optional auth stub: a "Sign in" dialog showing Google / passkey / email-code buttons with a "demo only" note, plus a guest message counter (e.g. 10 messages) to show you understand guest limits.
+- Optional auth stub: a "Sign in" dialog showing Google / passkey / email-code buttons with a "demo only" note. No guest message counter (see ADR 0002).
 - Lighthouse pass on `/en/chat` and `/ar/chat`.
 - Deploy to Vercel. No server-side API key is needed: visitors either bring their own key (Phase 2.5) or use demo mode, so the demo costs you nothing.
 
@@ -509,7 +512,7 @@ Acceptance
 
 Only start this after Phases 1–6 are deployed.
 
-- `apps/mobile`: Expo SDK 58, Expo Router, TypeScript strict. Reuse `packages/shared` (types, Zod schemas, mock data, `detectDir`) and `packages/i18n` (via `i18next`).
+- `apps/mobile`: Expo SDK 58, Expo Router, TypeScript strict. Reuse `packages/shared` (types, Zod schemas, scripted answers, `detectDir`) and `packages/i18n` (via `i18next`).
 - Chat screen using AI SDK `useChat` with `expo/fetch` for streaming, pointed at the deployed web API.
 - Markdown on native: render with a native renderer mapped from the same block splitter (`packages/markdown` core is pure TS). Paragraphs, lists, headings, inline code, code blocks (monospace, horizontal scroll) are enough. Math/Mermaid/charts can show a "View on web" fallback. Mention this as a deliberate scope cut.
 - Native touches: Reanimated typing indicator, `expo-haptics` light impact on send and on stream end, `@gorhom/bottom-sheet` for sources, swipe-back navigation, keyboard handling (`react-native-keyboard-controller` or `KeyboardAvoidingView`).
@@ -530,9 +533,9 @@ Acceptance
 4. Performance table: naive vs memoized (renders, commit time, dropped frames) + how to reproduce on `/bench`.
 5. Brand system: `DESIGN.md` → `pnpm brand:build` → Tailwind theme, shadcn variables, RN tokens. Include the before/after rebrand GIF and a link to `/brand`.
 6. RTL notes: logical properties, `dir="auto"`, isolation, LTR islands for code/math.
-7. Run locally: `pnpm i && pnpm dev` (works without an API key in mock mode).
+7. Run locally: `pnpm i && pnpm dev` (works without an API key in Demo mode).
 8. Testing: what's covered, `pnpm test`.
-9. Trade-offs and next steps: better-auth (Google, passkeys, email codes), Drizzle + Postgres persistence, Cloudflare Workers, native math rendering, EAS Build.
+9. Trade-offs and next steps: better-auth (Google, passkeys, email codes), Drizzle + Postgres persistence, Cloudflare Workers, native math rendering, EAS Build, web search with real citations in Live mode, rate limiting and guest limits. Link `docs/adr/`.
 
 ---
 
@@ -560,5 +563,5 @@ If time is short, deploy after Day 3 (chat + BYOK + Markdown engine already impr
 - [ ] CI green; `pnpm typecheck`, `lint`, `test` all pass.
 - [ ] Commit history is small, clear commits (no "wip", no giant dumps).
 - [ ] No secrets in the repo; `.env.example` present.
-- [ ] `DECISIONS.md` explains the main trade-offs.
+- [ ] `docs/adr/` explains the main trade-offs; `DECISIONS.md` holds the small ones.
 - [ ] Email: first line = live link + "a small version of your chat experience in Arabic and English", then 3 bullets on what it shows, then CV and GitHub.
