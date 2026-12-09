@@ -1,0 +1,317 @@
+---
+version: alpha
+name: Sahm
+description: Calm, precise, bilingual-first AI answer engine design system with equal visual weight in Arabic (RTL) and English (LTR).
+colors:
+  primary: "oklch(0.50 0.17 252)"
+  primary-hover: "oklch(0.45 0.17 252)"
+  primary-pressed: "oklch(0.40 0.16 252)"
+  on-primary: "oklch(0.99 0.002 250)"
+  surface: "oklch(0.995 0.002 250)"
+  surface-elevated: "oklch(1 0 0)"
+  surface-muted: "oklch(0.965 0.004 250)"
+  on-surface: "oklch(0.18 0.012 255)"
+  on-surface-muted: "oklch(0.46 0.012 255)"
+  border: "oklch(0.90 0.006 250)"
+  accent: "oklch(0.94 0.035 245)"
+  on-accent: "oklch(0.36 0.14 252)"
+  success: "oklch(0.47 0.14 155)"
+  warning: "oklch(0.54 0.15 72)"
+  danger: "oklch(0.50 0.19 25)"
+  citation: "oklch(0.95 0.025 245)"
+  on-citation: "oklch(0.38 0.14 252)"
+  code-bg: "oklch(0.96 0.005 250)"
+  on-code: "oklch(0.22 0.015 255)"
+  disabled-bg: "oklch(0.92 0.005 250)"
+  on-disabled: "oklch(0.50 0.01 255)"
+  primary-dark: "oklch(0.68 0.15 248)"
+  primary-hover-dark: "oklch(0.73 0.15 248)"
+  primary-pressed-dark: "oklch(0.62 0.15 248)"
+  on-primary-dark: "oklch(0.14 0.015 255)"
+  surface-dark: "oklch(0.16 0.01 255)"
+  surface-elevated-dark: "oklch(0.20 0.012 255)"
+  surface-muted-dark: "oklch(0.23 0.012 255)"
+  on-surface-dark: "oklch(0.95 0.005 250)"
+  on-surface-muted-dark: "oklch(0.72 0.01 250)"
+  border-dark: "oklch(0.30 0.012 255)"
+  accent-dark: "oklch(0.27 0.05 250)"
+  on-accent-dark: "oklch(0.84 0.11 245)"
+  success-dark: "oklch(0.74 0.14 155)"
+  warning-dark: "oklch(0.80 0.14 75)"
+  danger-dark: "oklch(0.72 0.17 25)"
+  citation-dark: "oklch(0.26 0.045 250)"
+  on-citation-dark: "oklch(0.84 0.11 245)"
+  code-bg-dark: "oklch(0.13 0.01 255)"
+  on-code-dark: "oklch(0.92 0.008 250)"
+typography:
+  display:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 2.25rem
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: -0.025em
+  heading-lg:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 1.5rem
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: -0.02em
+  heading-md:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 1.125rem
+    fontWeight: 600
+    lineHeight: 1.35
+    letterSpacing: -0.01em
+  heading-sm:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 0.9375rem
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: 0em
+  body-lg:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 1.0625rem
+    fontWeight: 400
+    lineHeight: 1.65
+    letterSpacing: 0em
+  body-md:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 0.9375rem
+    fontWeight: 400
+    lineHeight: 1.6
+    letterSpacing: 0em
+  body-sm:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 0.8125rem
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: 0em
+  label:
+    fontFamily: "IBM Plex Sans"
+    fontSize: 0.8125rem
+    fontWeight: 500
+    lineHeight: 1.35
+    letterSpacing: 0em
+  code:
+    fontFamily: "JetBrains Mono"
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.6
+    letterSpacing: 0em
+  display-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 2.375rem
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: 0em
+  heading-lg-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 1.5625rem
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: 0em
+  heading-md-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 1.1875rem
+    fontWeight: 600
+    lineHeight: 1.5
+    letterSpacing: 0em
+  heading-sm-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 1rem
+    fontWeight: 600
+    lineHeight: 1.55
+    letterSpacing: 0em
+  body-lg-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 1.125rem
+    fontWeight: 400
+    lineHeight: 1.85
+    letterSpacing: 0em
+  body-md-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 1rem
+    fontWeight: 400
+    lineHeight: 1.8
+    letterSpacing: 0em
+  body-sm-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.7
+    letterSpacing: 0em
+  label-ar:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: 0.875rem
+    fontWeight: 500
+    lineHeight: 1.55
+    letterSpacing: 0em
+rounded:
+  sm: 6px
+  md: 10px
+  lg: 16px
+  xl: 22px
+  full: 9999px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 32px
+  3xl: 48px
+  message-max-width: 720px
+  composer-height: 56px
+  sidebar-width: 280px
+  popover-width: 260px
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "{spacing.md}"
+    height: 36px
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
+  button-primary-pressed:
+    backgroundColor: "{colors.primary-pressed}"
+    textColor: "{colors.on-primary}"
+  button-primary-disabled:
+    backgroundColor: "{colors.disabled-bg}"
+    textColor: "{colors.on-disabled}"
+  button-ghost:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
+    height: 36px
+  message-user:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.lg}"
+    padding: "{spacing.lg}"
+  message-assistant:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
+  composer:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.xl}"
+    padding: "{spacing.lg}"
+    height: "{spacing.composer-height}"
+  popover-menu:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.lg}"
+    padding: "{spacing.sm}"
+    width: "{spacing.popover-width}"
+  popover-menu-active:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+  tool-call-card:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.md}"
+  source-chip:
+    backgroundColor: "{colors.citation}"
+    textColor: "{colors.on-citation}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "{spacing.sm}"
+  code-block:
+    backgroundColor: "{colors.code-bg}"
+    textColor: "{colors.on-code}"
+    typography: "{typography.code}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.lg}"
+  sheet:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.xl}"
+    padding: "{spacing.xl}"
+---
+
+## Overview
+
+**Sahm** is a bilingual (Arabic / English) AI answer engine built for clarity, speed, and trust. The visual language is **calm, airy, and editorial-technical**: pure white floating surfaces sit over a whisper-cool light canvas, paired with crisp graphite ink and a single cobalt-blue interactive accent reserved for primary actions, active selections, and focus states.
+
+Both Arabic (`dir="rtl"`) and English (`dir="ltr"`) are first-class citizens. Rather than treating Arabic as a mirrored translation, Sahm pairs **IBM Plex Sans** and **IBM Plex Sans Arabic** so headlines, body prose, menus, and streaming answers carry identical optical weight, calmness, and legibility in either direction.
+
+This file is the **single source of truth** for Sahm's brand tokens across web (`apps/web`) and mobile (`apps/mobile`). Never hard-code raw color, font, spacing, or radius values in application code—edit `DESIGN.md` and run `pnpm brand:build` to regenerate `@sahm/brand`.
+
+## Colors
+
+All color tokens are authored in `oklch()` for perceptual uniformity and converted to sRGB/hex during build for React Native and WCAG AA auditing. Every text/surface pairing meets at least **4.5:1** contrast.
+
+- **Primary (`{colors.primary}`, `{colors.on-primary}`)**: Precision cobalt reserved strictly for the single primary action per view (send button, active toggles, primary CTA, selected model state). Never dilute it across decorative badges or secondary chrome.
+- **Surfaces (`{colors.surface}`, `{colors.surface-elevated}`, `{colors.surface-muted}`)**: Whisper-cool page canvas (`surface`), pure white floating composer and popovers (`surface-elevated`), and soft neutral tint for user bubbles, tool-call cards, and hover rows (`surface-muted`).
+- **Ink & Borders (`{colors.on-surface}`, `{colors.on-surface-muted}`, `{colors.border}`)**: Deep graphite primary ink, accessible slate for metadata and section labels (`Optional`, `Models`), and crisp `1px` hairline borders.
+- **Accent & Citations (`{colors.accent}`, `{colors.on-accent}`, `{colors.citation}`, `{colors.on-citation}`)**: Soft ice-blue tint for active menu rows, focus halos, and inline source citation chips.
+- **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`)**: Reserved exclusively for real status feedback (connected API key, rate-limit warnings, errors) and syntax-highlighted code blocks.
+- **Dark mode convention**: Every light token has a parallel `-dark` sibling (`surface-dark`, `on-surface-dark`, `primary-dark`, etc.). `packages/brand` maps base tokens to `:root` and `-dark` tokens to `.dark` automatically.
+
+## Typography
+
+Sahm uses a paired humanist-grotesk family across scripts plus one monospace face strictly for code:
+
+- **Latin (`IBM Plex Sans`)**: Clean, engineered readability for English headings, prose, menus, and numeric UI (`font-variant-numeric: tabular-nums`). Negative tracking (`-0.025em` to `-0.01em`) applies **only** to Latin display and heading tokens.
+- **Arabic (`IBM Plex Sans Arabic`)**: Dedicated `-ar` tokens (`display-ar`, `heading-*-ar`, `body-*-ar`, `label-ar`) activate automatically under `dir="rtl"`. Arabic tokens always set `letterSpacing: 0em` to preserve cursive ligatures, add `+1px` to `+2px` optical size parity, and raise `lineHeight` (`1.3` for display, `1.7–1.85` for body) so ascenders, descenders, and diacritics (*tashkeel*) never clip.
+- **Code (`JetBrains Mono`)**: Used strictly for fenced code blocks, inline code spans, and technical identifiers. Code blocks always render `dir="ltr"` even inside Arabic answers.
+
+## Layout
+
+- **Logical spacing only**: Use the `xs` (`4px`) through `3xl` (`48px`) scale exclusively via logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s`). Physical `left`/`right` utilities are banned.
+- **Reading & workspace proportions**: Streaming conversations sit centered inside `{spacing.message-max-width}` (`720px`) for comfortable `<= 65ch` reading in both scripts. The conversation sidebar uses `{spacing.sidebar-width}` (`280px`) and collapses cleanly into a drawer on mobile.
+- **Floating composer & popovers**: The composer anchors at the bottom with a minimum height of `{spacing.composer-height}` (`56px`) and expands smoothly as the user types. Model pickers and nested flyout submenus use `{spacing.popover-width}` (`260px`) and open toward the inline-end edge in both LTR and RTL.
+
+## Elevation & Depth
+
+Depth is conveyed through **subtle tonal separation and crisp `1px` hairline borders**, reserving soft elevation shadows strictly for floating layers:
+
+- **Flat / Hairline (`1px solid {colors.border}`)**: Tool-call cards, code blocks, citation drawers, and sidebar dividers.
+- **Elevated floating layers**: The floating chat composer, model selector dropdown, nested flyout submenu, and modal sheets combine `{colors.surface-elevated}`, a `1px` `{colors.border}` outline, and a diffuse low-opacity ambient shadow (with a soft cobalt halo when the composer is focused).
+
+## Shapes
+
+Sahm's geometry is **softly architectural**:
+
+- `sm` (`6px`): Inline code chips, compact checkboxes, dense controls.
+- `md` (`10px`): Ghost buttons, menu row hover highlights, tool-call cards, code blocks.
+- `lg` (`16px`): User message bubbles, dropdown menus, nested flyout submenus.
+- `xl` (`22px`): Floating chat composer shell, bottom sheets, dialogs.
+- `full` (`9999px`): Primary send button, active model pill, context chips, source citations, toggle switches.
+
+## Components
+
+- **Buttons (`button-primary`, `button-ghost`)**: Pill-shaped primary action (`{colors.primary}` / `{colors.on-primary}`) with distinct `-hover`, `-pressed`, and `-disabled` states. Ghost buttons sit flush on `{colors.surface}` and reveal `{colors.surface-muted}` on hover.
+- **Messages (`message-user`, `message-assistant`)**: User messages sit in a compact `{colors.surface-muted}` bubble aligned to inline-end; assistant answers flow directly on `{colors.surface}` without a heavy box so rich Markdown (tables, math, Mermaid, charts, code) breathes naturally. Both use `dir="auto"`.
+- **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, auto-growing `dir="auto"` textarea in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end).
+- **Popover Menu (`popover-menu`)**: Elevated `{rounded.lg}` panel for the model picker and its inline-end flyout submenu, with search input, muted section headers (`Optional`, `Models`), toggle rows, and a single-row selected state tinted with `{colors.accent}`.
+- **Tool-Call Card (`tool-call-card`)**: Compact collapsible status surface on `{colors.surface-muted}` showing live web search or chart generation progress.
+- **Source Chip (`source-chip`)**: Pill badge (`{colors.citation}` / `{colors.on-citation}`) wrapping inline citations with `<bdi>` isolation.
+- **Code Block (`code-block`)**: Always `dir="ltr"` container on `{colors.code-bg}` with a compact header (language label + copy button) and Shiki syntax highlighting once streaming completes.
+- **Sheet (`sheet`)**: Elevated `{rounded.xl}` modal or mobile bottom sheet for BYOK AI settings and source inspection.
+
+## Do's and Don'ts
+
+- **Do** read `DESIGN.md` before any UI work and use only generated tokens from `@sahm/brand`.
+- **Don't** hard-code hex/rgb/oklch colors, font families, radii, or arbitrary Tailwind spacing (like `p-[13px]`) in `apps/*`.
+- **Do** use logical CSS and Tailwind utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `border-s`) everywhere.
+- **Don't** use physical `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, or `text-right` classes outside direction-locked LTR islands.
+- **Do** set `dir="auto"` on messages and the composer, wrap mixed inline tokens (URLs, model names, inline code, numbers, citations) in `<bdi>`, and force `dir="ltr"` on code blocks, KaTeX math, Mermaid diagrams, and charts.
+- **Don't** apply non-zero `letter-spacing`, `italic`, or `uppercase` transforms to Arabic text.
+- **Do** mirror directional icons (send, arrows, chevrons, back/forward) in RTL with `rtl:-scale-x-100`, while keeping non-directional icons (checkmarks, globes, paperclips, brand logos, close `×`) unmirrored.
+- **Do** limit each screen to one primary accent (`{colors.primary}`) and keep UI transitions crisp (`<= 200ms`, explicit properties only, honoring `prefers-reduced-motion`).
+- **Don't** put hard-coded user-facing strings in components—route all copy through `packages/i18n/{en,ar}.json` with ICU plurals.
