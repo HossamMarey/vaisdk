@@ -65,3 +65,91 @@ describe("Next.js reserved names", () => {
     expect(await lintSource(filePath)).toEqual([]);
   });
 });
+
+describe("the file name each kind of folder expects", () => {
+  it.each([
+    "apps/web/modules/chat/hooks/follow-scroll.ts",
+    "apps/web/common/hooks/media-query.ts",
+    "apps/web/modules/chat/services/chat-stream.ts",
+    "apps/web/services/http.ts",
+    "apps/web/modules/chat/queries/conversations.ts",
+    "apps/web/modules/chat/queries/use-conversations.ts",
+    "apps/web/modules/chat/store/chat.ts",
+    "apps/web/modules/chat/types/chat.ts",
+    "apps/web/modules/chat/constants/chat.ts",
+    "apps/web/common/utils/format-number.ts",
+    "packages/shared/src/schemas/chart-spec.ts",
+    "apps/web/common/components/providers/theme.tsx",
+    "apps/web/config/env.ts",
+    "apps/web/lib/shiki.ts",
+  ])("rejects %s", async (filePath) => {
+    expect(await lintSource(filePath)).toEqual([FILE_NAME]);
+  });
+
+  it.each([
+    "apps/web/modules/chat/hooks/use-follow-scroll.ts",
+    "apps/web/modules/chat/hooks/use-follow-scroll.test.ts",
+    "apps/web/common/hooks/use-media-query.ts",
+    "apps/web/modules/chat/services/chat-stream.service.ts",
+    "apps/web/modules/chat/services/chat-stream.service.test.ts",
+    "apps/web/modules/chat/services/chat-message.interface.ts",
+    "apps/web/services/http.service.ts",
+    "apps/web/modules/chat/queries/use-conversations-query.ts",
+    "apps/web/modules/chat/queries/use-delete-conversation-mutation.ts",
+    "apps/web/modules/chat/queries/chat-keys.ts",
+    "apps/web/modules/chat/store/chat-store.ts",
+    "apps/web/modules/chat/store/chat-store-provider.tsx",
+    "apps/web/common/store/ui-store.ts",
+    "apps/web/modules/chat/types/chat.types.ts",
+    "apps/web/modules/chat/types/tool-call-status.enum.ts",
+    "apps/web/modules/chat/constants/chat.const.ts",
+    "apps/web/common/utils/format-number.util.ts",
+    "packages/shared/src/schemas/chart-spec.schema.ts",
+    "apps/web/common/components/providers/theme-provider.tsx",
+    "apps/web/common/components/providers/theme-context.tsx",
+    "apps/web/config/env.config.ts",
+    "apps/web/config/app-routes.const.ts",
+    "apps/web/lib/shiki.lib.ts",
+    // A folder named `config` that is a workspace package, not an app's config/.
+    "packages/config/eslint/file-naming.js",
+  ])("accepts %s", async (filePath) => {
+    expect(await lintSource(filePath)).toEqual([]);
+  });
+
+  it.each([
+    "apps/web/app/[locale]/services/page.tsx",
+    "apps/web/app/[locale]/hooks/layout.tsx",
+    "apps/web/app/api/config/route.ts",
+  ])("leaves the route file %s alone", async (filePath) => {
+    expect(await lintSource(filePath)).toEqual([]);
+  });
+});
+
+describe("misspelled suffixes", () => {
+  it.each([
+    "apps/web/modules/chat/chat-stream-service.ts",
+    "apps/web/modules/chat/chat-stream.services.ts",
+    "apps/web/modules/chat/follow-scroll.hook.ts",
+    "apps/web/modules/chat/chat.store.ts",
+    "packages/shared/src/chart-spec-schema.ts",
+    "packages/shared/src/chart-spec.schemas.ts",
+    "packages/shared/src/tool-call.type.ts",
+    "packages/shared/src/chat-message.interfaces.ts",
+    "packages/shared/src/chat.constants.ts",
+    "packages/shared/src/tool-call-status.enums.ts",
+    "packages/shared/src/detect-dir.utils.ts",
+    "packages/shared/src/detect-dir.spec.ts",
+  ])("rejects %s", async (filePath) => {
+    expect(await lintSource(filePath)).toEqual([
+      "check-file/filename-blocklist",
+    ]);
+  });
+
+  it("accepts a component whose name happens to end in -service", async () => {
+    expect(
+      await lintSource(
+        "apps/web/modules/legal/components/terms-of-service.tsx",
+      ),
+    ).toEqual([]);
+  });
+});
