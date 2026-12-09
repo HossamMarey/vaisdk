@@ -1,0 +1,42 @@
+# Sahm
+
+A bilingual (Arabic/English) AI chat demo whose answers stream in as rich Markdown, built as a pnpm monorepo with a Next.js web app and an Expo mobile app.
+
+## Read before you work
+
+- **`plan.md`**: the build plan. Work phase by phase, in order; a phase is done when its Acceptance list passes.
+- **`plan.md` section 3**: structure, naming and code rules. Read it before you create, name or move any file.
+- **`GLOSSARY.md`**: the domain words. Name code, tickets, commits and docs with its terms.
+- **`docs/adr/`**: the big decisions and why. Read the ones that touch your area before changing it. Record a new hard-to-reverse decision as the next ADR; log small ones in `DECISIONS.md`.
+- **`DESIGN.md`**: the brand. Read it before any UI change.
+
+## Commands
+
+Root scripts, created in Phase 1:
+
+- `pnpm dev`: run the web app
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`: all three pass before every commit
+- `pnpm gen:module <name>`: start every new feature Module
+- `pnpm brand:build`: regenerate brand tokens after editing `DESIGN.md`
+
+## Hard rules
+
+**Every change goes through a ticket and a PR.** Start from a GitHub issue (create one if none exists), work on a branch off `master`, and land it through a PR whose body says `Closes #<n>`. Write the PR body with the `pr` skill. Commits are small and use Conventional Commits.
+
+**Module Public API.** Code outside a Module imports it only through its `index.ts` (`@/modules/chat`). When two Modules need the same thing, move it to `common/` or a `packages/*` workspace. Dependencies point one way: `app/` → `modules/` → `common/` → `packages/*`.
+
+**Brand tokens only.** Every color, font, radius and spacing value in `apps/*` comes from the generated Brand tokens (`@sahm/brand`). To change the look, edit `DESIGN.md` and run `pnpm brand:build`; the files in `packages/brand/dist/` are generated output.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues on `HossamMarey/vaisdk`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
