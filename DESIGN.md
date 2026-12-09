@@ -3,7 +3,7 @@ version: alpha
 name: Sahm
 description: Calm, precise, bilingual-first AI answer engine design system with equal visual weight in Arabic (RTL) and English (LTR).
 colors:
-  primary: "oklch(0.50 0.17 252)"
+  primary: "oklch(0.50 0.17 290)"
   primary-hover: "oklch(0.45 0.17 252)"
   primary-pressed: "oklch(0.40 0.16 252)"
   on-primary: "oklch(0.99 0.002 250)"
@@ -160,6 +160,7 @@ spacing:
   xl: 24px
   2xl: 32px
   3xl: 48px
+  4xl: 64px
   message-max-width: 720px
   composer-height: 56px
   sidebar-width: 280px
