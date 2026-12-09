@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "pnpm --filter @sahm/web dev",
     "build": "pnpm --filter @sahm/web build",
+    "brand:build": "node packages/brand/scripts/build.ts",
     "typecheck": "pnpm --recursive run typecheck",
     "lint": "eslint --max-warnings 0 . && prettier --check .",
     "test": "vitest run"

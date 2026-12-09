@@ -1,0 +1,10 @@
+{
+  "extends": "@sahm/config/tsconfig/base.json",
+  "compilerOptions": {
+    // Node runs `scripts/build.ts` as is, and it resolves only full file names.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": ["src", "scripts"]
+}

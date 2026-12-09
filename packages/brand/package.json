@@ -1,0 +1,20 @@
+{
+  "name": "@sahm/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./dist/theme.css",
+    "./shadcn.css": "./dist/shadcn.css"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@google/design.md": "0.4.0"
+  },
+  "devDependencies": {
+    "@sahm/config": "workspace:*"
+  }
+}
