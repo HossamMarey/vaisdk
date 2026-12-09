@@ -1,0 +1,37 @@
+/** Each shadcn color variable and the color Brand token that fills it. */
+export const SHADCN_COLOR_VARIABLES = {
+  background: "surface",
+  foreground: "on-surface",
+  card: "surface-elevated",
+  "card-foreground": "on-surface",
+  popover: "surface-elevated",
+  "popover-foreground": "on-surface",
+  primary: "primary",
+  "primary-foreground": "on-primary",
+  secondary: "surface-muted",
+  "secondary-foreground": "on-surface",
+  muted: "surface-muted",
+  "muted-foreground": "on-surface-muted",
+  accent: "accent",
+  "accent-foreground": "on-accent",
+  destructive: "danger",
+  border: "border",
+  input: "border",
+  ring: "primary",
+  "chart-1": "primary",
+  "chart-2": "success",
+  "chart-3": "warning",
+  "chart-4": "danger",
+  "chart-5": "on-surface-muted",
+  sidebar: "surface-muted",
+  "sidebar-foreground": "on-surface",
+  "sidebar-primary": "primary",
+  "sidebar-primary-foreground": "on-primary",
+  "sidebar-accent": "accent",
+  "sidebar-accent-foreground": "on-accent",
+  "sidebar-border": "border",
+  "sidebar-ring": "primary",
+} as const;
+
+/** The radius Brand token that fills shadcn's `--radius`. */
+export const SHADCN_RADIUS_TOKEN = "md";
