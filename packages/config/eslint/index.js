@@ -3,6 +3,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import prettier from "eslint-config-prettier/flat";
 import tseslint from "typescript-eslint";
 
+import fileNaming from "./file-naming.js";
+
 /** The shared flat config every workspace is linted with. */
 export default defineConfig(
   globalIgnores([
@@ -17,5 +19,6 @@ export default defineConfig(
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,
+  fileNaming,
   prettier,
 );
