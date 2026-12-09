@@ -29,3 +29,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the copied Button drops or replaces every bracketed class from shadcn's `radix-nova` version.
 - **Why:** apps may use only Brand tokens, so the lint gate bans arbitrary values in `apps/*`.
 - **Alternatives:** exempt `common/components/ui/` from the rule; rejected, a hole exactly where most styling lives.
+
+## CI fails a `DESIGN.md` with no readable tokens
+
+- **Decision:** the CI lint step fails when design.md reports an error, and also when it reads no tokens at all.
+- **Why:** design.md 0.4.0 reports a YAML syntax error as a warning and exits 0, so a file that lost every **Brand token** would otherwise merge.
+- **Alternatives:** fail on any warning; rejected, today's `DESIGN.md` has 23 expected `orphaned-tokens` warnings.
