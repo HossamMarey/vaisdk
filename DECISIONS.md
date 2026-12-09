@@ -11,3 +11,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** set `agentRules: false` and `experimental.agentUpgrade: false` in the web app's Next.js config.
 - **Why:** Next.js 16.5 otherwise writes an `AGENTS.md` into the app on every `next dev`, and `CLAUDE.md` is the one source of agent instructions.
 - **Alternatives:** commit the generated file; rejected, a second instruction file that rewrites itself.
+
+## CI fails a `DESIGN.md` with no readable tokens
+
+- **Decision:** the CI lint step fails when design.md reports an error, and also when it reads no tokens at all.
+- **Why:** design.md 0.4.0 reports a YAML syntax error as a warning and exits 0, so a file that lost every **Brand token** would otherwise merge.
+- **Alternatives:** fail on any warning; rejected, today's `DESIGN.md` has 23 expected `orphaned-tokens` warnings.

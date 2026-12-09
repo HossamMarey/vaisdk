@@ -22,6 +22,11 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      # Brand guardrail: a DESIGN.md with a lint error never merges.
+      - name: Lint DESIGN.md
+        run: node packages/config/design-md/lint-design.js DESIGN.md
+
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
