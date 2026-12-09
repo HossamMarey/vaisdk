@@ -12,6 +12,30 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** Next.js 16.5 otherwise writes an `AGENTS.md` into the app on every `next dev`, and `CLAUDE.md` is the one source of agent instructions.
 - **Alternatives:** commit the generated file; rejected, a second instruction file that rewrites itself.
 
+## Brand build runs on Node's own TypeScript support
+
+- **Decision:** `pnpm brand:build` is `node packages/brand/scripts/build.ts`, so `@sahm/brand` imports its files with their `.ts` extension.
+- **Why:** Node 24 runs TypeScript without a loader, so the build that `predev` and `prebuild` depend on needs no extra tool.
+- **Alternatives:** `tsx`; rejected, a dependency for something Node already does.
+
+## A missing Brand token fails the brand build
+
+- **Decision:** the brand build adds an error for every Brand token the shadcn variables need and `DESIGN.md` lacks, light or `-dark`.
+- **Why:** the design.md linter accepts such a file (even unparsable front matter is only a warning), and the output would hold `undefined` colors.
+- **Alternatives:** fall back to shadcn's default colors; rejected, the app would silently go off-brand.
+
+## shadcn's Button without its arbitrary values
+
+- **Decision:** the copied Button drops or replaces every bracketed class from shadcn's `radix-nova` version.
+- **Why:** apps may use only Brand tokens, so the lint gate bans arbitrary values in `apps/*`.
+- **Alternatives:** exempt `common/components/ui/` from the rule; rejected, a hole exactly where most styling lives.
+
+## CI fails a `DESIGN.md` with no readable tokens
+
+- **Decision:** the CI lint step fails when design.md reports an error, and also when it reads no tokens at all.
+- **Why:** design.md 0.4.0 reports a YAML syntax error as a warning and exits 0, so a file that lost every **Brand token** would otherwise merge.
+- **Alternatives:** fail on any warning; rejected, today's `DESIGN.md` has 23 expected `orphaned-tokens` warnings.
+
 ## `eslint-plugin-import-x` for import order
 
 - **Decision:** use `eslint-plugin-import-x`, registered as `import` so the rule is still `import/order`. Node built-ins get their own group ahead of other external imports.
@@ -24,6 +48,7 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
   - A file's suffix is required by its folder (`hooks/` holds `use-*`, `services/` holds `*.service.ts`, `*.interface.ts` or `*.schema.ts`, and so on), and near-miss suffixes such as `*.store.ts` are rejected everywhere. Folders inside `app/` get no suffix rules.
   - Every interface in a `.tsx` file must end in `Props`, except in `*-provider.tsx`, `*-context.tsx` and tests.
   - UPPER_SNAKE_CASE is required for top-level values in `*.const.ts` files only.
+  - Booleans a library named are exempt: Next.js's `dynamicParams` and shadcn's `asChild`. `ok` in the brand build's result is disabled where it's declared, because spec #1 names it.
 - **Why:** a lint rule can't tell that a function is a service, an interface is a component's props, or a value is meant as a constant.
 - **Alternatives:** require UPPER_SNAKE_CASE for every top-level string or number; rejected, it also catches computed values and Next.js route options such as `revalidate`.
 

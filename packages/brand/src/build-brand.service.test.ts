@@ -1,0 +1,187 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import { buildBrand } from "./index.ts";
+
+const DESIGN_MD = readFileSync(
+  new URL("../../../DESIGN.md", import.meta.url),
+  "utf8",
+);
+
+const HEADER = "/* GENERATED from DESIGN.md — do not edit */\n";
+
+describe("the real DESIGN.md", () => {
+  const result = buildBrand(DESIGN_MD);
+
+  it("builds", () => {
+    expect(result.ok).toBe(true);
+  });
+
+  it("produces a Tailwind v4 theme with the generated header", () => {
+    const theme = result.files["theme.css"];
+
+    expect(theme?.startsWith(HEADER)).toBe(true);
+    expect(theme).toContain("@theme {");
+    expect(theme).toContain("--spacing-message-max-width: 720px;");
+  });
+});
+
+/** The real DESIGN.md with one color token set to a known value. */
+const withColor = (designMd: string, token: string, value: string) =>
+  designMd.replace(
+    new RegExp(`^  ${token}: .*$`, "m"),
+    () => `  ${token}: "${value}"`,
+  );
+
+/** The declarations inside the first block that opens with `selector {`. */
+const blockOf = (css: string, selector: string) => {
+  const start = css.indexOf(`\n${selector} {`);
+  expect(start).toBeGreaterThan(-1);
+
+  return css.slice(start, css.indexOf("\n}", start));
+};
+
+describe("the shadcn variables", () => {
+  const designMd = withColor(
+    withColor(DESIGN_MD, "primary", "#112233"),
+    "primary-dark",
+    "#445566",
+  );
+  const shadcn = buildBrand(designMd).files["shadcn.css"] ?? "";
+
+  it("start with the generated header", () => {
+    expect(shadcn.startsWith(HEADER)).toBe(true);
+  });
+
+  it("put the light Brand tokens in the default scope", () => {
+    const light = blockOf(shadcn, ":root");
+
+    expect(light).toContain("--primary: #112233;");
+    expect(light).toContain("--ring: #112233;");
+    expect(light).not.toContain("#445566");
+  });
+
+  it("put the -dark Brand tokens under .dark", () => {
+    const dark = blockOf(shadcn, ".dark");
+
+    expect(dark).toContain("--primary: #445566;");
+    expect(dark).toContain("--ring: #445566;");
+    expect(dark).not.toContain("#112233");
+  });
+
+  it("set every variable shadcn expects, in both scopes", () => {
+    // From https://ui.shadcn.com/r/colors/neutral.json
+    const colorVariables = [
+      "background",
+      "foreground",
+      "card",
+      "card-foreground",
+      "popover",
+      "popover-foreground",
+      "primary",
+      "primary-foreground",
+      "secondary",
+      "secondary-foreground",
+      "muted",
+      "muted-foreground",
+      "accent",
+      "accent-foreground",
+      "destructive",
+      "border",
+      "input",
+      "ring",
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "sidebar",
+      "sidebar-foreground",
+      "sidebar-primary",
+      "sidebar-primary-foreground",
+      "sidebar-accent",
+      "sidebar-accent-foreground",
+      "sidebar-border",
+      "sidebar-ring",
+    ];
+
+    for (const variable of colorVariables) {
+      const declaration = new RegExp(`--${variable}: #[0-9a-f]{6};`);
+
+      expect(blockOf(shadcn, ":root")).toMatch(declaration);
+      expect(blockOf(shadcn, ".dark")).toMatch(declaration);
+    }
+
+    expect(blockOf(shadcn, ":root")).toContain("--radius: 10px;");
+  });
+
+  it("expose the variables as Tailwind colors", () => {
+    const theme = blockOf(shadcn, "@theme inline");
+
+    expect(theme).toContain("--color-primary: var(--primary);");
+    expect(theme).toContain(
+      "--color-primary-foreground: var(--primary-foreground);",
+    );
+  });
+});
+
+describe("a DESIGN.md with a broken reference", () => {
+  const result = buildBrand(
+    DESIGN_MD.replace('"{colors.primary}"', '"{colors.x}"'),
+  );
+
+  it("does not build", () => {
+    expect(result.ok).toBe(false);
+  });
+
+  it("says which reference is broken", () => {
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({
+        severity: "error",
+        message: expect.stringContaining("{colors.x}"),
+      }),
+    );
+  });
+
+  it("produces no files", () => {
+    expect(result.files).toEqual({});
+  });
+});
+
+describe("a DESIGN.md without a Brand token the shadcn variables need", () => {
+  it.each([
+    ["colors.on-surface-dark", /^ {2}on-surface-dark: .*\n/m],
+    ["rounded.md", /^ {2}md: 10px\n/m],
+  ])("does not build without %s, and names it", (path, line) => {
+    const designMd = DESIGN_MD.replace(line, "")
+      // Drop the references to it, so the missing token is the only problem.
+      .replaceAll('"{rounded.md}"', '"{rounded.sm}"');
+
+    const result = buildBrand(designMd);
+
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "error", path }),
+    );
+  });
+
+  it("does not build when the front matter cannot be parsed", () => {
+    const result = buildBrand("---\ncolors: [\n---\n");
+
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+  });
+});
+
+describe("a DESIGN.md with low contrast", () => {
+  it("still builds, and reports the contrast warning", () => {
+    const result = buildBrand(withColor(DESIGN_MD, "on-primary", "#0062bf"));
+
+    expect(result.ok).toBe(true);
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "warning", rule: "contrast-ratio" }),
+    );
+  });
+});

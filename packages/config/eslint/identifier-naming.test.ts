@@ -99,6 +99,15 @@ describe("booleans", () => {
     expect(await lintSource(UTIL_FILE, source)).toEqual([]);
   });
 
+  it("accepts shadcn's `asChild` prop", async () => {
+    expect(
+      await lintSource(
+        "apps/web/common/components/ui/button.tsx",
+        "export const Button = (props: { asChild?: boolean }) => String(props);",
+      ),
+    ).toEqual([]);
+  });
+
   it("accepts the Next.js route option `dynamicParams`", async () => {
     expect(
       await lintSource(

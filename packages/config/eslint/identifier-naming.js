@@ -5,9 +5,12 @@ const BOOLEAN_PREFIXES = ["is", "has", "should", "can"];
 
 const NO_I_PREFIX = { regex: "^I[A-Z]", match: false };
 
-/** `IS_SERVER` already carries its prefix; `dynamicParams` is a Next.js name. */
+/**
+ * `IS_SERVER` already carries its prefix. `dynamicParams` (Next.js) and
+ * `asChild` (shadcn) are names a library chose.
+ */
 const EXEMPT_BOOLEANS = {
-  regex: "^((IS|HAS|SHOULD|CAN)_[A-Z0-9_]+|dynamicParams)$",
+  regex: "^((IS|HAS|SHOULD|CAN)_[A-Z0-9_]+|dynamicParams|asChild)$",
   match: false,
 };
 
