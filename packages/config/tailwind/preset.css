@@ -1,0 +1,9 @@
+/*
+ * Tailwind v4 setup shared by the web apps. It holds no design values:
+ * each app layers the Brand tokens on top of it.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
