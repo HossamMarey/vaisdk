@@ -1,0 +1,4 @@
+{
+  "extends": "@sahm/config/tsconfig/base.json",
+  "include": ["src"]
+}
