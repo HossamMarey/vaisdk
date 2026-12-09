@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { isLocale } from "@/common/utils/is-locale.util";
 import { LOCALE_DIRECTIONS, LOCALES } from "@/config/locales.const";
 
+import "@/common/styles/globals.css";
+
 interface LocaleLayoutProps {
   children: ReactNode;
   params: Promise<{ locale: string }>;
