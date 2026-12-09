@@ -27,6 +27,20 @@ Root scripts, created in Phase 1:
 
 **Brand tokens only.** Every color, font, radius and spacing value in `apps/*` comes from the generated Brand tokens (`@sahm/brand`). To change the look, edit `DESIGN.md` and run `pnpm brand:build`; the files in `packages/brand/dist/` are generated output.
 
+## Subagents
+
+When work is delegated (for example by `/implement-spec`), pick the child agent by the kind of work:
+
+| Work | Provider | Model | Setting |
+| --- | --- | --- | --- |
+| UI design: pages, components, layout, visual styling (read `DESIGN.md` and the `gemini-frontend-design` skill) | Antigravity, instance "mando mando" (`antigravity_antigravity_2`) | `gemini-4-neon` | `thought_level: medium` |
+| Critique: code review, spec review, plan review | Codex (`codex`) | `gpt-6.1-terra` | `reasoningEffort: medium` |
+| Everything else: implementation, merging, debugging, exploration, fixes | Claude (`claudeAgent`) | `claude-sonnet-5-5` | `effort: high` |
+
+- A ticket that mixes UI with logic goes to the UI agent when the UI is the main deliverable; otherwise to the default agent.
+- Critique agents read `.claude/skills/code-review/SKILL.md` themselves when they can't call skills.
+- If a listed provider or model is unavailable, stop and ask; don't swap in another one.
+
 ## Agent skills
 
 ### Issue tracker
