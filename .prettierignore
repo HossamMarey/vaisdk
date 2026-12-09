@@ -1,0 +1,12 @@
+# Docs are hand-formatted.
+*.md
+
+# Agent skills and tool caches are vendored.
+.agents/
+.claude/
+graft/
+skills-lock.json
+
+# Generated.
+pnpm-lock.yaml
+next-env.d.ts
