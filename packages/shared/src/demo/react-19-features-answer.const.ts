@@ -82,7 +82,6 @@ export const REACT_19_FEATURES_ANSWER = {
   prompt: "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر",
   keywords: [
     "react 19",
-    "react",
     "useActionState",
     "useOptimistic",
     "مميزات",

@@ -14,6 +14,8 @@ interface MessageItemProps {
   locale: Locale;
   /** Names the Message for screen readers. */
   label: string;
+  /** Shown on an Answer that is only a sample, in the UI locale. */
+  demoNote: string;
   isStreaming?: boolean;
 }
 
@@ -68,6 +70,7 @@ export const MessageItem = ({
   message,
   locale,
   label,
+  demoNote,
   isStreaming = false,
 }: MessageItemProps) => {
   const isUser = message.role === "user";
@@ -84,6 +87,15 @@ export const MessageItem = ({
           : "w-full bg-surface py-sm",
       )}
     >
+      {message.metadata?.isSampleAnswer && (
+        <p
+          role="note"
+          dir="auto"
+          className="text-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+        >
+          {demoNote}
+        </p>
+      )}
       {message.parts.map((part, index) => {
         if (part.type === "text") {
           return (

@@ -9,6 +9,7 @@ interface MessageListProps {
   locale: Locale;
   userMessageLabel: string;
   answerLabel: string;
+  demoNote: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
   waitingLabel: string;
@@ -27,6 +28,7 @@ export const MessageList = ({
   locale,
   userMessageLabel,
   answerLabel,
+  demoNote,
   welcomeTitle,
   welcomeSubtitle,
   waitingLabel,
@@ -56,6 +58,7 @@ export const MessageList = ({
           message={message}
           locale={locale}
           label={message.role === "user" ? userMessageLabel : answerLabel}
+          demoNote={demoNote}
           isStreaming={isAnswering && index === visibleMessages.length - 1}
         />
       ))}

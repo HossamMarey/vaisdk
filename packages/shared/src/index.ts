@@ -1,7 +1,11 @@
 /** Placeholder the package's first test checks. */
 export const PACKAGE_NAME = "@sahm/shared";
 
-export type { ChatMessage, ChatTools } from "./chat/chat-message.types";
+export type {
+  ChatMessage,
+  ChatMessageMetadata,
+  ChatTools,
+} from "./chat/chat-message.types";
 export { MAX_CHAT_REQUEST_BYTES } from "./chat/chat-request.const";
 export {
   chatRequestMessageSchema,

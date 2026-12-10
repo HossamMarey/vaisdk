@@ -84,7 +84,7 @@ const replaySteps = async (steps: ScriptedAnswerStep[]) => {
     steps,
   };
   const response = await createChatTestServer({
-    chooseAnswer: () => answer,
+    chooseAnswer: () => ({ answer, isExactMatch: true }),
   }).handle(
     buildChatRequest({ mode: "demo", messages: [userMessage("Search")] }),
   );
@@ -273,7 +273,7 @@ describe("POST /api/chat as time passes", () => {
 
     return POST(
       buildChatRequest(
-        { mode: "demo", messages: [userMessage("Hello")] },
+        { mode: "demo", messages: [userMessage("Solve a quadratic equation")] },
         signal ? { signal } : {},
       ),
     );
