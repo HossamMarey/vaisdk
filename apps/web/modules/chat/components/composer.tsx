@@ -1,25 +1,12 @@
 "use client";
 
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 
-import { getTextLang } from "../utils/get-text-lang.util";
+import type { ComposerDraft } from "../types/composer-draft.interface";
 import { ComposerButtons } from "./composer-buttons";
-
-export type ComposerHandle = {
-  /** Puts `text` in the composer, unless something is typed there already. */
-  offerDraft: (text: string) => void;
-};
+import { DraftField } from "./draft-field";
 
 interface ComposerProps {
-  ref?: Ref<ComposerHandle>;
   label: string;
   placeholder: string;
   sendLabel: string;
@@ -27,8 +14,8 @@ interface ComposerProps {
   stopLabel: string;
   /** While true, what is sent waits for the Answer to end. */
   isAnswering: boolean;
-  /** The text box, so that a control that disappears can hand focus to it. */
-  inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** Reads, sets and focuses the draft from outside. */
+  draftRef: RefObject<ComposerDraft | null>;
   /** Optional controls shown on the inline-start side of the composer toolbar. */
   controls?: ReactNode;
   onSend: (text: string) => void;
@@ -36,56 +23,43 @@ interface ComposerProps {
 }
 
 export const Composer = ({
-  ref,
   label,
   placeholder,
   sendLabel,
   queueLabel,
   stopLabel,
   isAnswering,
-  inputRef,
+  draftRef,
   controls,
   onSend,
   onStop,
 }: ComposerProps) => {
   const [draft, setDraft] = useState("");
-  const isComposingRef = useRef(false);
-  const text = draft.trim();
-  const canSend = text !== "";
+  const hasText = draft.trim() !== "";
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      offerDraft: (offered) => {
-        setDraft((current) => (current.trim() === "" ? offered : current));
-        inputRef.current?.focus();
-      },
-    }),
-    [inputRef],
-  );
-
+  /** Sends the draft as it is. One that is only spaces stays. */
   const handleSend = () => {
-    if (!canSend) {
+    const text = draftRef.current?.getText() ?? "";
+
+    if (text.trim() === "") {
       return;
     }
     onSend(text);
-    setDraft("");
+    draftRef.current?.setText("");
   };
 
   const handleStop = () => {
     onStop();
-    inputRef.current?.focus();
+    draftRef.current?.focus();
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (event: KeyboardEvent): boolean => {
     if (event.key !== "Enter" || event.shiftKey) {
-      return;
-    }
-    if (event.nativeEvent.isComposing || isComposingRef.current) {
-      return;
+      return false;
     }
     event.preventDefault();
     handleSend();
+    return true;
   };
 
   return (
@@ -96,23 +70,13 @@ export const Composer = ({
         handleSend();
       }}
     >
-      <textarea
-        ref={inputRef}
-        aria-label={label}
+      <DraftField
+        ref={draftRef}
+        label={label}
         placeholder={placeholder}
-        dir={draft === "" ? undefined : "auto"}
-        lang={getTextLang(draft)}
-        rows={2}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        text={draft}
+        onTextChange={setDraft}
         onKeyDown={handleKeyDown}
-        onCompositionStart={() => {
-          isComposingRef.current = true;
-        }}
-        onCompositionEnd={() => {
-          isComposingRef.current = false;
-        }}
-        className="w-full min-w-0 resize-none bg-transparent text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface placeholder:text-on-surface-muted focus:outline-none rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
       />
       <div className="flex items-center justify-between gap-sm">
         <div className="min-w-0 flex-1">{controls}</div>
@@ -121,8 +85,8 @@ export const Composer = ({
           queueLabel={queueLabel}
           stopLabel={stopLabel}
           isAnswering={isAnswering}
-          hasText={canSend}
-          inputRef={inputRef}
+          hasText={hasText}
+          draftRef={draftRef}
           onStop={handleStop}
         />
       </div>

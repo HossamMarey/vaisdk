@@ -180,6 +180,21 @@ describe("chat screen", () => {
     },
   );
 
+  it("sends the text untrimmed, character for character", async () => {
+    const { fetch, user } = await renderChat();
+    const typed = "  Quadratic  **first**  \n\n    indented\n";
+
+    await user.click(getComposer());
+    await user.paste(typed);
+    await user.keyboard("{Enter}");
+
+    const { messages } = JSON.parse(String(fetch.mock.lastCall?.[1]?.body)) as {
+      messages: { parts: { text: string }[] }[];
+    };
+    expect(messages.at(-1)?.parts.map(({ text }) => text)).toEqual([typed]);
+    await waitForAnswers(1);
+  });
+
   it("sends several Messages in one Conversation", async () => {
     const { user } = await renderChat();
 
@@ -237,6 +252,26 @@ describe("chat screen", () => {
 
     expect(getMessages()).toEqual(["مرحبا"]);
     await waitFor(() => expect(getAnswers()[0]).toContain(ARABIC_ANSWER_END));
+  });
+});
+
+describe("the Enter that belongs to an input method", () => {
+  it.each([
+    ["isComposing is true", { isComposing: true }],
+    // Safari can report the Enter that ends a word with `isComposing` false.
+    ["keyCode is 229", { keyCode: 229 }],
+  ])("does nothing when %s", async (_, init) => {
+    const { fetch, user } = await renderChat();
+    await user.type(getComposer(), "مرحبا");
+
+    const isLeftAlone = fireEvent.keyDown(getComposer(), {
+      key: "Enter",
+      ...init,
+    });
+
+    expect(isLeftAlone).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getComposer().value).toBe("مرحبا");
   });
 });
 
