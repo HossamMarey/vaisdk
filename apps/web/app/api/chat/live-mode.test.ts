@@ -6,6 +6,7 @@ import { GOOD_API_KEY } from "../provider-stand-in";
 import {
   buildLiveRequest,
   createChatTestServer,
+  demoAnswer,
   errorChunk,
   joinText,
   readChunks,
@@ -20,27 +21,11 @@ const askGoogle = async (fields: Record<string, unknown> = {}) => {
   const [request, ...others] = server.provider.requests;
 
   expect(others).toEqual([]);
-  return request!;
+  if (!request) {
+    throw new Error("Google was never asked");
+  }
+  return request;
 };
-
-/** An Answer as Demo mode leaves it: Tool call, Source, Reasoning and text. */
-const demoAnswer = (id: string, ...text: string[]) => ({
-  id,
-  role: "assistant",
-  parts: [
-    { type: "step-start" },
-    { type: "reasoning", text: "private thinking" },
-    {
-      type: "tool-webSearch",
-      toolCallId: `${id}-search`,
-      state: "output-available",
-      input: { query: "a search" },
-      output: { sources: [] },
-    },
-    { type: "source-url", sourceId: `${id}-source`, url: "https://a.test/" },
-    ...text.map((piece) => ({ type: "text", text: piece, state: "done" })),
-  ],
-});
 
 describe("POST /api/chat in Live mode", () => {
   it("streams the Model's Answer", async () => {
@@ -179,7 +164,11 @@ describe("stopping a Live mode Answer", () => {
     const response = await server.handle(
       buildLiveRequest({}, signal ? { signal } : {}),
     );
-    const reader = response.body!.getReader();
+    const reader = response.body?.getReader();
+
+    if (!reader) {
+      throw new Error("The Answer has no body");
+    }
     const decoder = new TextDecoder();
     let received = "";
 

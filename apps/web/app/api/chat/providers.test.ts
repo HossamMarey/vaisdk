@@ -7,30 +7,12 @@ import { GOOD_API_KEY } from "../provider-stand-in";
 import {
   buildLiveRequest,
   createChatTestServer,
+  demoAnswer,
   errorChunk,
   joinText,
   readChunks,
   userMessage,
 } from "./chat-test-server";
-
-/** An Answer as Demo mode leaves it: Tool call, Source, Reasoning and text. */
-const demoAnswer = (id: string, ...text: string[]) => ({
-  id,
-  role: "assistant",
-  parts: [
-    { type: "step-start" },
-    { type: "reasoning", text: "private thinking" },
-    {
-      type: "tool-webSearch",
-      toolCallId: `${id}-search`,
-      state: "output-available",
-      input: { query: "a search" },
-      output: { sources: [] },
-    },
-    { type: "source-url", sourceId: `${id}-source`, url: "https://a.test/" },
-    ...text.map((piece) => ({ type: "text", text: piece, state: "done" })),
-  ],
-});
 
 const CONVERSATION = [
   userMessage("Search for React 19", "message-1"),
@@ -46,7 +28,10 @@ const ask = async (fields: Record<string, unknown>) => {
   const [request, ...others] = server.provider.requests;
 
   expect(others).toEqual([]);
-  return { ...request!, body: request!.body as Record<string, unknown> };
+  if (!request) {
+    throw new Error("The Provider was never asked");
+  }
+  return { ...request, body: request.body as Record<string, unknown> };
 };
 
 afterEach(() => {
@@ -201,7 +186,11 @@ describe.each(CASES)("POST /api/chat with $name", (expected) => {
     const response = await server.handle(
       buildLiveRequest({ provider, model }, signal ? { signal } : {}),
     );
-    const reader = response.body!.getReader();
+    const reader = response.body?.getReader();
+
+    if (!reader) {
+      throw new Error("The Answer has no body");
+    }
     const decoder = new TextDecoder();
     let received = "";
 
