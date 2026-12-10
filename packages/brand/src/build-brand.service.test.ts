@@ -34,6 +34,29 @@ const withColor = (designMd: string, token: string, value: string) =>
     () => `  ${token}: "${value}"`,
   );
 
+describe("the DTCG tokens", () => {
+  const json =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files[
+      "tokens.json"
+    ] ?? "";
+
+  it("start with the generated header", () => {
+    expect(
+      json.startsWith(
+        '{\n  "$description": "GENERATED from DESIGN.md — do not edit. Calm, precise,',
+      ),
+    ).toBe(true);
+  });
+
+  it("hold the Brand tokens in the W3C design tokens format", () => {
+    expect(JSON.parse(json)).toMatchObject({
+      $schema: "https://www.designtokens.org/schemas/2025.10/format.json",
+      color: { primary: { $value: { hex: "#112233" } } },
+      spacing: { md: { $value: { value: 12, unit: "px" } } },
+    });
+  });
+});
+
 /** The declarations inside the first block that opens with `selector {`. */
 const blockOf = (css: string, selector: string) => {
   const start = css.indexOf(`\n${selector} {`);

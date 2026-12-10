@@ -4,6 +4,7 @@ import {
   lint,
 } from "@google/design.md/linter";
 
+import { generateTokensJson } from "./dtcg-json.util.ts";
 import { findParseError } from "./parse-error.util.ts";
 import {
   findMissingShadcnTokens,
@@ -24,6 +25,7 @@ const GENERATORS: Record<string, (designSystem: DesignSystemState) => string> =
   {
     "theme.css": generateThemeCss,
     "shadcn.css": generateShadcnCss,
+    "tokens.json": generateTokensJson,
   };
 
 /** Turns the text of a DESIGN.md into the generated brand files. */
