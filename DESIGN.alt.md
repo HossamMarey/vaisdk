@@ -225,6 +225,13 @@ components:
     typography: "{typography.body-sm}"
     rounded: "{rounded.md}"
     padding: "{spacing.sm}"
+  scroll-to-bottom:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "{spacing.md}"
+    height: 36px
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -289,7 +296,7 @@ The same spacing scale and proportions as `DESIGN.md`: logical utilities only, c
 
 ## Elevation & Depth
 
-Flat surfaces separated by `1px` `{colors.border}` hairlines. Only floating layers (composer, popovers, sheets) get a soft shadow.
+Flat surfaces separated by `1px` `{colors.border}` hairlines. Only floating layers (composer, the scroll-to-bottom button, popovers, sheets) get a soft shadow.
 
 ## Shapes
 
@@ -301,6 +308,7 @@ Corners are **tight and precise**: `sm` (`2px`) for chips, `md` (`4px`) for butt
 - **Messages (`message-user`, `message-assistant`)**: User messages sit in a sand bubble; answers flow directly on the page.
 - **Composer, menus and sheets (`composer`, `popover-menu`, `sheet`)**: Elevated surfaces with a hairline outline. While an answer streams, the composer's send button becomes Stop; once there is text, it becomes Queue, with an outlined Stop beside it.
 - **Queued Messages (`queued-message`)**: Flat sand rows with a hairline outline above the composer, in sending order, under a muted label. Each has its text and a Remove button; an outlined Send button appears when the queue can be sent.
+- **Scroll to Bottom (`scroll-to-bottom`)**: An elevated round down-arrow, centered above the composer while the person is away from the newest text. It widens to say `New content` once something has arrived.
 - **Tool-Call Card, Source Chip, Code Block (`tool-call-card`, `source-chip`, `code-block`)**: Flat, compact, and always `dir="ltr"` for code.
 
 ## Do's and Don'ts

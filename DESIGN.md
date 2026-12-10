@@ -225,6 +225,13 @@ components:
     typography: "{typography.body-sm}"
     rounded: "{rounded.md}"
     padding: "{spacing.sm}"
+  scroll-to-bottom:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "{spacing.md}"
+    height: 36px
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -299,7 +306,7 @@ Sahm uses a paired humanist-grotesk family across scripts plus one monospace fac
 Depth is conveyed through **subtle tonal separation and crisp `1px` hairline borders**, reserving soft elevation shadows strictly for floating layers:
 
 - **Flat / Hairline (`1px solid {colors.border}`)**: Tool-call cards, code blocks, citation drawers, and sidebar dividers.
-- **Elevated floating layers**: The floating chat composer, model selector dropdown, nested flyout submenu, and modal sheets combine `{colors.surface-elevated}`, a `1px` `{colors.border}` outline, and a diffuse low-opacity ambient shadow (with a soft cobalt halo when the composer is focused).
+- **Elevated floating layers**: The floating chat composer, the scroll-to-bottom button, model selector dropdown, nested flyout submenu, and modal sheets combine `{colors.surface-elevated}`, a `1px` `{colors.border}` outline, and a diffuse low-opacity ambient shadow (with a soft cobalt halo when the composer is focused).
 
 ## Shapes
 
@@ -317,6 +324,7 @@ Sahm's geometry is **softly architectural**:
 - **Messages (`message-user`, `message-assistant`)**: User messages sit in a compact `{colors.surface-muted}` bubble aligned to inline-end; assistant answers flow directly on `{colors.surface}` without a heavy box so rich Markdown (tables, math, Mermaid, charts, code) breathes naturally. Both use `dir="auto"`.
 - **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, auto-growing `dir="auto"` textarea in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end). While an answer streams, the send button becomes Stop; once there is text, it becomes Queue (primary, list-plus icon), with Stop beside it on inline-start as a hairline-outlined `{colors.surface-elevated}` circle.
 - **Queued Messages (`queued-message`)**: Messages waiting their turn sit directly above the composer, in sending order. A muted label (`Up next`, or `Queue paused`) heads them, with an outlined Send button on inline-end only when the queue can be sent. Each is a flat `{colors.surface-muted}` row with a `1px` `{colors.border}` outline, its own `dir="auto"` text clamped to two lines, and a ghost Remove `×` on inline-end. A long queue scrolls instead of pushing the conversation away.
+- **Scroll to Bottom (`scroll-to-bottom`)**: While the person has scrolled away from the newest text, an elevated pill floats centered over the end of the conversation, just above the composer: `{colors.surface-elevated}`, a `1px` `{colors.border}` outline and a soft shadow. It is a round down-arrow, and widens to say `New content` once something has arrived since they left. It grows to `44px` on touch screens. Pressing it scrolls smoothly to the end, or jumps there under reduced motion.
 - **Popover Menu (`popover-menu`)**: Elevated `{rounded.lg}` panel for the model picker and its inline-end flyout submenu, with search input, muted section headers (`Optional`, `Models`), toggle rows, and a single-row selected state tinted with `{colors.accent}`.
 - **Tool-Call Card (`tool-call-card`)**: Compact collapsible status surface on `{colors.surface-muted}` showing live web search or chart generation progress.
 - **Source Chip (`source-chip`)**: Pill badge (`{colors.citation}` / `{colors.on-citation}`) wrapping inline citations with `<bdi>` isolation.
