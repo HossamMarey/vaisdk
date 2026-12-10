@@ -54,7 +54,7 @@ export const CodeBlockView = ({
   };
 
   const handleToggleWrap = () => {
-    setIsWrapped((wrapped) => !wrapped);
+    setIsWrapped((isCurrentlyWrapped) => !isCurrentlyWrapped);
   };
 
   const labelClass =
@@ -108,9 +108,7 @@ export const CodeBlockView = ({
             aria-label={
               isCopied ? copy.copiedCodeAriaLabel : copy.copyCodeAriaLabel
             }
-            title={
-              isCopied ? copy.copiedCodeAriaLabel : copy.copyCodeAriaLabel
-            }
+            title={isCopied ? copy.copiedCodeAriaLabel : copy.copyCodeAriaLabel}
             onClick={() => void handleCopy()}
             className="rounded-md text-on-surface-muted transition-colors duration-150 hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
           >
@@ -146,10 +144,7 @@ export const CodeBlockView = ({
                   {lineIndex > 0 ? "\n" : null}
                   {line.map((token, tokenIndex) =>
                     token.color ? (
-                      <span
-                        key={tokenIndex}
-                        style={{ color: token.color }}
-                      >
+                      <span key={tokenIndex} style={{ color: token.color }}>
                         {token.content}
                       </span>
                     ) : (

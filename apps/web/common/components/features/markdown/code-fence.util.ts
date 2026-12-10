@@ -61,7 +61,9 @@ export const isFenceClosed = (source: string, isLive: boolean): boolean => {
 
   const fence = openingMatch[1];
   const fenceChar = fence.charAt(0);
-  const closingPattern = new RegExp(`^ {0,3}${fenceChar}{${fence.length},}[ \\t]*$`);
+  const closingPattern = new RegExp(
+    `^ {0,3}${fenceChar}{${fence.length},}[ \\t]*$`,
+  );
 
   for (let index = openingIndex + 1; index < lines.length; index += 1) {
     if (closingPattern.test(lines[index] ?? "")) {

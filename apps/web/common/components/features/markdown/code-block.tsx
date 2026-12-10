@@ -27,10 +27,10 @@ const CUSTOM_CODE_BLOCKS: Partial<
   Record<string, ComponentType<CodeFenceProps>>
 > = {};
 
-interface HighlightResult {
+type HighlightResult = {
   key: string;
   lines: readonly HighlightedLine[];
-}
+};
 
 /**
  * A fenced or indented code block. Shows plain monospaced text while its fence

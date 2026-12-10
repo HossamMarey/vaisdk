@@ -124,9 +124,7 @@ const ensureLanguageLoaded = (
   }
 
   const pending = runtime.highlighter
-    .loadLanguage(
-      loader as Parameters<HighlighterCore["loadLanguage"]>[0],
-    )
+    .loadLanguage(loader as Parameters<HighlighterCore["loadLanguage"]>[0])
     .then(() => true)
     .catch(() => false);
 
