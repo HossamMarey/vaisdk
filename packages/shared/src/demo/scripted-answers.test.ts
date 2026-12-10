@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { STARTER_SUGGESTIONS } from "../chat/starter-suggestions.const";
 import { LONG_ANSWER } from "./long-answer.const";
 import { scriptedAnswerSchema } from "./scripted-answer.schema";
 import { SCRIPTED_ANSWERS } from "./scripted-answers.const";
@@ -16,6 +17,17 @@ describe("Scripted answers", () => {
     const values = SCRIPTED_ANSWERS.map((answer) => answer[field]);
 
     expect(new Set(values).size).toBe(values.length);
+  });
+
+  it("cover every Starter suggestion with the same id, language and prompt", () => {
+    for (const suggestion of STARTER_SUGGESTIONS) {
+      const match = SCRIPTED_ANSWERS.find(
+        (answer) => answer.id === suggestion.id,
+      );
+
+      expect(match?.language).toBe(suggestion.language);
+      expect(match?.prompt).toBe(suggestion.prompt);
+    }
   });
 });
 

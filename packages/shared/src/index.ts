@@ -19,6 +19,11 @@ export type {
 } from "./chat/chat-request.types";
 export { sourceSchema, type Source } from "./chat/source.schema";
 export {
+  STARTER_PROMPTS,
+  STARTER_SUGGESTIONS,
+  type StarterSuggestion,
+} from "./chat/starter-suggestions.const";
+export {
   webSearchInputSchema,
   webSearchResultSchema,
   type WebSearchInput,

@@ -1,3 +1,4 @@
+import { STARTER_PROMPTS } from "../chat/starter-suggestions.const";
 import type { ScriptedAnswer } from "./scripted-answer.schema";
 
 const TEXT = `A model writes its answer one **token** at a time (a word or part of a word). Instead of waiting for the last one, the server forwards each token to the browser as soon as it exists.
@@ -48,8 +49,7 @@ Read more: [AI SDK stream protocol](https://ai-sdk.dev/docs/ai-sdk-ui/stream-pro
 export const LLM_STREAMING_ANSWER = {
   id: "llm-streaming",
   language: "en",
-  prompt:
-    "Draw a flowchart of how an LLM answer streams from server to browser",
+  prompt: STARTER_PROMPTS.llmStreaming,
   keywords: [
     "llm",
     "stream",
