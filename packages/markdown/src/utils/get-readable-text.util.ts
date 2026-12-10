@@ -92,8 +92,7 @@ const read = (
   ) {
     return;
   }
-  const isBreaking =
-    node.type === "element" && BREAKING_TAGS.has(node.tagName);
+  const isBreaking = node.type === "element" && BREAKING_TAGS.has(node.tagName);
 
   if (isBreaking) {
     pieces.push("");

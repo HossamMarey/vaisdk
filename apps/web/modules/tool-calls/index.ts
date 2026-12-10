@@ -4,3 +4,4 @@ export { SourcesList } from "./components/sources-list";
 export { ToolCallCard } from "./components/tool-call-card";
 export { SourcesProvider } from "./store/sources-provider";
 export type { SourceLink, ToolCallStatus } from "./types/tool-call.types";
+export { findCitedSource } from "./utils/find-cited-source.util";

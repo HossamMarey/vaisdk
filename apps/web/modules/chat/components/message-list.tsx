@@ -1,5 +1,5 @@
 import type { Chat } from "@ai-sdk/react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { CHAT_COPY } from "@sahm/i18n";
@@ -9,6 +9,7 @@ import type { Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import type { FollowScroll } from "../services/follow-scroll.service";
+import type { MessageScroller } from "../types/message-scroller.interface";
 import { getAnswerEnd } from "../utils/get-answer-end.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
@@ -18,6 +19,8 @@ import { VirtualMessageList } from "./virtual-message-list";
 interface MessageListProps {
   chat: Chat<ChatMessage>;
   followScroll: FollowScroll;
+  /** For taking the Conversation to a Message that isn't drawn. */
+  scrollerRef: Ref<MessageScroller>;
   locale: Locale;
   /** Shown on a sample Answer's note in Demo mode only. */
   onConnectAi?: (() => void) | undefined;
@@ -43,6 +46,7 @@ const isShownAnswer = (message: ChatMessage): boolean =>
 export const MessageList = ({
   chat,
   followScroll,
+  scrollerRef,
   locale,
   onConnectAi,
   isWaiting,
@@ -89,6 +93,7 @@ export const MessageList = ({
         <VirtualMessageList
           ids={messageIds}
           followScroll={followScroll}
+          scrollerRef={scrollerRef}
           renderMessage={(id) => {
             const isLatest = id === latestAnswerId;
 
