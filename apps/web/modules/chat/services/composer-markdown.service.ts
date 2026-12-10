@@ -12,10 +12,12 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 import {
   HIDDEN_MARKER_CLASS,
+  LTR_STYLES,
   SHOWN_MARKER_CLASS,
   SPAN_CLASSES,
 } from "../constants/markdown-style.const";
 import type { MarkdownStyling } from "../types/markdown-styling.interface";
+import { getTextLang } from "../utils/get-text-lang.util";
 import { readEditorText } from "../utils/read-editor-text.util";
 import { readMarkdownStyling } from "../utils/read-markdown-styling.util";
 
@@ -57,11 +59,20 @@ const decorate = (
   const toPosition = toPositions(text);
 
   return DecorationSet.create(doc, [
-    ...spans.map(({ from, to, style }) =>
-      Decoration.inline(toPosition(from), toPosition(to), {
+    ...spans.map(({ from, to, style }) => {
+      // A `lang` of its own, so that its type suits its own letters.
+      const lang = LTR_STYLES.has(style)
+        ? "en"
+        : style === "emphasis"
+          ? getTextLang(text.slice(from, to))
+          : undefined;
+
+      return Decoration.inline(toPosition(from), toPosition(to), {
         class: SPAN_CLASSES[style],
-      }),
-    ),
+        ...(LTR_STYLES.has(style) ? { dir: "ltr" } : {}),
+        ...(lang ? { lang } : {}),
+      });
+    }),
     ...markers.map(({ from, to, scope }) => {
       const isByCursor =
         selection.from <= toPosition(scope.to) &&

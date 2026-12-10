@@ -5,7 +5,14 @@ export interface TextRange {
 }
 
 /** What a stretch of text is drawn as. */
-export type SpanStyle = "strong";
+export type SpanStyle =
+  | "strong"
+  | "emphasis"
+  | "strikethrough"
+  | "inlineCode"
+  | "linkText"
+  /** The address of a link. */
+  | "url";
 
 export interface MarkdownSpan extends TextRange {
   style: SpanStyle;
