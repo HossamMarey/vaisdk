@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ESLint } from "eslint";
+import { ESLint, type Linter } from "eslint";
 import ts from "typescript";
 
 import config from "./index.js";
@@ -50,12 +50,12 @@ const createInMemoryProgram = (
 /**
  * Lints `source` with the shared config as if it were the file at `filePath`
  * (relative to the repo root; the file need not exist).
- * Returns the id of every rule that fired, or the message of a parse error.
+ * Returns every finding as the developer sees it.
  */
-export const lintSource = async (
+export const lintMessages = async (
   filePath: string,
-  source = "export {};\n",
-): Promise<string[]> => {
+  source: string,
+): Promise<Linter.LintMessage[]> => {
   const eslint = new ESLint({
     cwd: REPO_ROOT,
     overrideConfigFile: true,
@@ -76,7 +76,18 @@ export const lintSource = async (
 
   const [result] = await eslint.lintText(source, { filePath });
 
-  return (result?.messages ?? []).map(
-    (message) => message.ruleId ?? message.message,
-  );
+  return result?.messages ?? [];
+};
+
+/**
+ * Like `lintMessages`, but returns only the id of every rule that fired,
+ * or the message of a parse error.
+ */
+export const lintSource = async (
+  filePath: string,
+  source = "export {};\n",
+): Promise<string[]> => {
+  const messages = await lintMessages(filePath, source);
+
+  return messages.map((message) => message.ruleId ?? message.message);
 };

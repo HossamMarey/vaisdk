@@ -57,3 +57,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** turn on `projectService` for `apps/` and `packages/`. The lint-gate tests give the parser an in-memory TypeScript program instead, because their file paths don't exist on disk.
 - **Why:** the `is`/`has`/`should`/`can` rule has to know which names are booleans.
 - **Alternatives:** match only `: boolean` annotations and `true`/`false` literals with a syntax rule; rejected, it misses inferred booleans.
+
+## What lint counts as a raw design value
+
+- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and utilities with a bracketed value such as `p-[13px]`. Brackets in a variant, such as `data-[state=open]:`, pass.
+- **Why:** Tailwind builds CSS for a class found anywhere in the source, so a class kept in a constant counts too. A variant selects when a style applies and sets no value.
+- **Alternatives:** check only `className`, `cn()` and `cva()`; rejected, moving a class into a variable would get around the rule.

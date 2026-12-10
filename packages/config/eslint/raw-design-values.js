@@ -13,6 +13,26 @@ const ARBITRARY_UTILITY = /^!?-?[a-z][a-z0-9-]*-\[.+\](?:\/\S+)?!?$/;
 /** Stands in for `${…}`, so a class or color split by one is still seen. */
 const INTERPOLATION = "${}";
 
+const COLOR_TOKEN = "a color Brand token, such as `bg-primary`";
+
+/** The Brand token that replaces an arbitrary value, by utility name. */
+const TOKENS_BY_UTILITY = [
+  {
+    utility: /^rounded-/,
+    token: "a radius Brand token, such as `rounded-md`",
+  },
+  {
+    utility: /^(?:text|font|leading|tracking)-/,
+    token: "a typography Brand token, such as `text-body-md`",
+  },
+  {
+    utility:
+      /^(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy]|(?:(?:min|max)-)?[wh]|size)-/,
+    token: "a spacing Brand token, such as `p-md`",
+  },
+  { utility: /^(?:bg|fill|stroke)-/, token: COLOR_TOKEN },
+];
+
 /**
  * A class without its variants: `md:hover:p-md` → `p-md`.
  * A `:` inside brackets is part of a value.
@@ -32,6 +52,21 @@ const utilityOf = (className) => {
   return className.slice(start);
 };
 
+/** @param {string} text */
+const findColor = (text) =>
+  (HEX_COLOR.exec(text) ?? COLOR_FUNCTION.exec(text))?.[0];
+
+/** @param {string} utility An arbitrary-value utility. */
+const tokenFor = (utility) => {
+  // `text-[…]` and friends can hold a color too, so the value decides first.
+  if (findColor(utility)) return COLOR_TOKEN;
+
+  const name = utility.replace(/^[!-]+/, "");
+  const match = TOKENS_BY_UTILITY.find((kind) => kind.utility.test(name));
+
+  return match?.token ?? "a Brand token";
+};
+
 /** @type {import("eslint").Rule.RuleModule} */
 const noRawDesignValues = {
   meta: {
@@ -39,8 +74,9 @@ const noRawDesignValues = {
     docs: { description: "Apps take every design value from a Brand token." },
     schema: [],
     messages: {
-      color: "Raw color `{{value}}`.",
-      arbitrary: "Arbitrary value `{{value}}`.",
+      color: `Raw color \`{{value}}\`. Use ${COLOR_TOKEN} or \`var(--primary)\`. Colors are defined in DESIGN.md.`,
+      arbitrary:
+        "Arbitrary value `{{value}}`. Use {{token}}. If none fits, add one to DESIGN.md and run `pnpm brand:build`.",
     },
   },
   create(context) {
@@ -49,18 +85,19 @@ const noRawDesignValues = {
      * @param {string} text
      */
     const check = (node, text) => {
-      const color = HEX_COLOR.exec(text) ?? COLOR_FUNCTION.exec(text);
+      const color = findColor(text);
       if (color) {
-        context.report({ node, messageId: "color", data: { value: color[0] } });
+        context.report({ node, messageId: "color", data: { value: color } });
       }
 
       // Tailwind builds a class from any string, so every string is checked.
       for (const className of text.split(/\s+/)) {
-        if (ARBITRARY_UTILITY.test(utilityOf(className))) {
+        const utility = utilityOf(className);
+        if (ARBITRARY_UTILITY.test(utility)) {
           context.report({
             node,
             messageId: "arbitrary",
-            data: { value: className },
+            data: { value: className, token: tokenFor(utility) },
           });
         }
       }

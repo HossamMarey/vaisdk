@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lintSource } from "./lint-source";
+import { lintMessages, lintSource } from "./lint-source";
 
 const RULE = "sahm/no-raw-design-values";
 
@@ -123,6 +123,38 @@ describe("arbitrary Tailwind values in apps", () => {
     const filePath = "packages/shared/src/utils/theme.util.ts";
 
     expect(await findings(string("p-[13px]"), filePath)).toEqual([]);
+  });
+});
+
+describe("the raw design value message", () => {
+  it.each([
+    ["#fff", "color"],
+    ["oklch(0 0 0)", "color"],
+    ["bg-[#fff]", "color"],
+    ["text-[#fff]", "color"],
+    ["bg-[var(--brand)]", "color"],
+    ["p-[13px]", "spacing"],
+    ["-mt-[3px]", "spacing"],
+    ["gap-x-[3px]", "spacing"],
+    ["max-w-[700px]", "spacing"],
+    ["rounded-t-[7px]", "radius"],
+    ["text-[13px]", "typography"],
+    ["leading-[1.7]", "typography"],
+  ])("for %s points to a %s Brand token", async (value, kind) => {
+    const messages = await lintMessages(APP_FILE, string(value));
+    const ours = messages.filter(({ ruleId }) => ruleId === RULE);
+
+    expect(ours).not.toHaveLength(0);
+    for (const { message } of ours) {
+      expect(message).toContain(`Use a ${kind} Brand token`);
+    }
+  });
+
+  it("points to DESIGN.md when no kind of token matches", async () => {
+    const [message] = await lintMessages(APP_FILE, string("z-[100]"));
+
+    expect(message?.message).toContain("Use a Brand token");
+    expect(message?.message).toContain("DESIGN.md");
   });
 });
 
