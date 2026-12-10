@@ -219,6 +219,12 @@ components:
     rounded: "{rounded.xl}"
     padding: "{spacing.lg}"
     height: "{spacing.composer-height}"
+  queued-message:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -309,7 +315,8 @@ Sahm's geometry is **softly architectural**:
 
 - **Buttons (`button-primary`, `button-ghost`)**: Pill-shaped primary action (`{colors.primary}` / `{colors.on-primary}`) with distinct `-hover`, `-pressed`, and `-disabled` states. Ghost buttons sit flush on `{colors.surface}` and reveal `{colors.surface-muted}` on hover.
 - **Messages (`message-user`, `message-assistant`)**: User messages sit in a compact `{colors.surface-muted}` bubble aligned to inline-end; assistant answers flow directly on `{colors.surface}` without a heavy box so rich Markdown (tables, math, Mermaid, charts, code) breathes naturally. Both use `dir="auto"`.
-- **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, auto-growing `dir="auto"` textarea in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end).
+- **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, auto-growing `dir="auto"` textarea in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end). While an answer streams, the send button becomes Stop; once there is text, it becomes Queue (primary, list-plus icon), with Stop beside it on inline-start as a hairline-outlined `{colors.surface-elevated}` circle.
+- **Queued Messages (`queued-message`)**: Messages waiting their turn sit directly above the composer, in sending order. A muted label (`Up next`, or `Queue paused`) heads them, with an outlined Send button on inline-end only when the queue can be sent. Each is a flat `{colors.surface-muted}` row with a `1px` `{colors.border}` outline, its own `dir="auto"` text clamped to two lines, and a ghost Remove `×` on inline-end. A long queue scrolls instead of pushing the conversation away.
 - **Popover Menu (`popover-menu`)**: Elevated `{rounded.lg}` panel for the model picker and its inline-end flyout submenu, with search input, muted section headers (`Optional`, `Models`), toggle rows, and a single-row selected state tinted with `{colors.accent}`.
 - **Tool-Call Card (`tool-call-card`)**: Compact `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. While pending, it shows the active query with a `{colors.primary}` icon and a soft `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). When done with sources, it collapses to a single-line disclosure button (`{colors.success}` icon, tabular source count in `{typography.label}` / `{typography.label-ar}`, and an inline-end chevron with a `{colors.primary}` focus ring) that expands to that tool call's unnumbered sources separated by `{colors.border}` dividers; with no sources, it stays a flat non-interactive line. Error (`{colors.danger}` tint and explanation) and stopped (`{colors.on-surface-muted}` icon) states remain flat and non-interactive.
 - **Source Chip (`source-chip`)**: Pill badge (`{colors.citation}` / `{colors.on-citation}`) wrapping inline citations with `<bdi>` isolation.
