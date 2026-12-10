@@ -2,6 +2,7 @@
 
 import {
   defaultRangeExtractor,
+  measureElement,
   useVirtualizer,
   type Range,
 } from "@tanstack/react-virtual";
@@ -73,6 +74,11 @@ export const useVirtualMessages = (
         ? last.offsetHeight
         : ESTIMATED_MESSAGE_PX;
     },
+    // A row just given to the virtualiser is read from the page. It would
+    // otherwise use the height it remembers, which is out of date for a
+    // Message that has been edited while it was the last one.
+    measureElement: (element, entry, instance) =>
+      entry ? measureElement(element, entry, instance) : element.offsetHeight,
     overscan: MESSAGE_OVERSCAN,
     scrollMargin,
     // The Conversation opens at its end.
