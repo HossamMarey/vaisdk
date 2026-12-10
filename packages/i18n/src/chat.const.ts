@@ -51,6 +51,8 @@ export const CHAT_COPY = {
     pickModelLabel: "Pick another model",
     newConversationLabel: "New conversation",
     editMessageLabel: "Edit message",
+    showFullMessageLabel: "Show full message",
+    showLessLabel: "Show less",
   },
   ar: {
     composerLabel: "الرسالة",
@@ -101,5 +103,7 @@ export const CHAT_COPY = {
     pickModelLabel: "اختيار نموذج آخر",
     newConversationLabel: "محادثة جديدة",
     editMessageLabel: "تعديل الرسالة",
+    showFullMessageLabel: "عرض الرسالة كاملة",
+    showLessLabel: "عرض أقل",
   },
 } as const;
