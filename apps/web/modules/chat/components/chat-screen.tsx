@@ -17,6 +17,7 @@ import {
 } from "@/modules/ai-settings";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
+import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { createChatTransport } from "../services/chat-transport.service";
 import { createMessageQueueStore } from "../store/message-queue-store";
 import { getAnswerText } from "../utils/get-answer-text.util";
@@ -28,6 +29,7 @@ import { Composer } from "./composer";
 import type { ComposerHandle } from "./composer";
 import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
+import { ScrollToBottomButton } from "./scroll-to-bottom-button";
 import { StarterSuggestions } from "./starter-suggestions";
 
 interface ChatScreenProps {
@@ -87,6 +89,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
 
     return last?.role === "assistant" && hasVisiblePart(last);
   });
+  const { followScroll, areaRef, contentRef } = useFollowScroll(chat);
   const composerRef = useRef<ComposerHandle>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const focusComposer = () => composerInputRef.current?.focus();
@@ -160,9 +163,17 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col">
-        {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
-        <div className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl">
-          <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
+          <div
+            ref={areaRef}
+            data-scroll-area=""
+            className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl"
+          >
+            <div
+              ref={contentRef}
+              className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col"
+            >
             <MessageList
               chat={chat}
               locale={locale}
@@ -184,14 +195,20 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
                 />
               ) : null}
             </MessageList>
-            {shouldShowSuggestions ? (
-              <StarterSuggestions
-                locale={locale}
-                label={copy.starterSuggestionsLabel}
-                onSelect={handleSelectSuggestion}
-              />
-            ) : null}
+              {shouldShowSuggestions ? (
+                <StarterSuggestions
+                  locale={locale}
+                  label={copy.starterSuggestionsLabel}
+                  onSelect={handleSelectSuggestion}
+                />
+              ) : null}
+            </div>
           </div>
+          <ScrollToBottomButton
+            followScroll={followScroll}
+            locale={locale}
+            onFocusLost={focusComposer}
+          />
         </div>
 
         <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">

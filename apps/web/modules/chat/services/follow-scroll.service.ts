@@ -1,0 +1,156 @@
+/**
+ * Follow-scroll: keeps the newest text in view while the Conversation grows,
+ * until the person scrolls away. It works on the DOM directly and keeps what
+ * the screen shows in a store, so a growing Answer renders nothing else.
+ */
+import type { Chat } from "@ai-sdk/react";
+import { createStore, type StoreApi } from "zustand/vanilla";
+
+import type { ChatMessage } from "@sahm/shared";
+
+import { AT_BOTTOM_PX } from "../constants/chat.const";
+import { canScrollUpWithin } from "../utils/can-scroll-up-within.util";
+
+export interface FollowScrollState {
+  /** Released, with newer text below the view. */
+  isAway: boolean;
+  /** Something has arrived since following was released. */
+  hasNewContent: boolean;
+}
+
+export interface FollowScroll {
+  store: StoreApi<FollowScrollState>;
+  /**
+   * Starts following inside `area`, whose scrolled content is `content`.
+   * Returns what stops it.
+   */
+  attach: (area: HTMLElement, content: HTMLElement) => () => void;
+  /** Stops following: the person moved up, or was taken somewhere else. */
+  release: () => void;
+  /**
+   * Follows again, from the bottom. It moves there at once, or smoothly for a
+   * person who asked to be taken there and hasn't asked for less motion.
+   */
+  resume: (options?: { isSmooth?: boolean }) => void;
+}
+
+const getDistanceFromBottom = (area: HTMLElement) =>
+  area.scrollHeight - area.clientHeight - area.scrollTop;
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
+  const store = createStore<FollowScrollState>(() => ({
+    isAway: false,
+    hasNewContent: false,
+  }));
+  let scrollArea: HTMLElement | undefined;
+  let isFollowing = true;
+  /** Set while a smooth scroll is on its way to the bottom: where it aims. */
+  let returningTo: number | undefined;
+
+  const showWhetherAway = () => {
+    store.setState({
+      isAway:
+        !isFollowing &&
+        scrollArea !== undefined &&
+        getDistanceFromBottom(scrollArea) > AT_BOTTOM_PX,
+    });
+  };
+  const moveToBottom = () => {
+    returningTo = undefined;
+    if (scrollArea) {
+      scrollArea.scrollTop = scrollArea.scrollHeight;
+    }
+  };
+  const release = () => {
+    isFollowing = false;
+    returningTo = undefined;
+    showWhetherAway();
+  };
+  const resume: FollowScroll["resume"] = ({ isSmooth = false } = {}) => {
+    isFollowing = true;
+    store.setState({ isAway: false, hasNewContent: false });
+    if (
+      !scrollArea ||
+      !isSmooth ||
+      prefersReducedMotion() ||
+      getDistanceFromBottom(scrollArea) < 1
+    ) {
+      moveToBottom();
+      return;
+    }
+    returningTo = scrollArea.scrollHeight - scrollArea.clientHeight;
+    scrollArea.scrollTo({ top: returningTo, behavior: "smooth" });
+  };
+
+  const attach: FollowScroll["attach"] = (area, content) => {
+    scrollArea = area;
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    /** The person moved up from `target`, if that moves the Conversation. */
+    const moveUp = (target: EventTarget | null) => {
+      if (area.scrollTop > 0 && !canScrollUpWithin(target, area)) {
+        release();
+      }
+    };
+
+    area.addEventListener(
+      "wheel",
+      ({ deltaX, deltaY, ctrlKey, shiftKey, target }) => {
+        // Ctrl zooms and Shift turns the wheel sideways.
+        if (ctrlKey || shiftKey || Math.abs(deltaY) <= Math.abs(deltaX)) {
+          return;
+        }
+        if (deltaY < 0) {
+          moveUp(target);
+        }
+      },
+      { passive: true, signal },
+    );
+    area.addEventListener(
+      "scroll",
+      () => {
+        if (returningTo === undefined) {
+          showWhetherAway();
+        } else if (area.scrollTop >= returningTo - 1) {
+          // Arrived. The Conversation may have grown on the way.
+          moveToBottom();
+        }
+      },
+      { passive: true, signal },
+    );
+
+    // The area's own size changes when the composer grows, or the window does.
+    const observer = new ResizeObserver(() => {
+      // An empty Conversation is read from its top.
+      if (!isFollowing) {
+        showWhetherAway();
+      } else if (returningTo === undefined && chat.messages.length > 0) {
+        moveToBottom();
+      }
+    });
+    observer.observe(area);
+    observer.observe(content);
+
+    let messageCount = chat.messages.length;
+    const stopListening = chat["~registerMessagesCallback"](() => {
+      const count = chat.messages.length;
+      const hasArrived = count > messageCount || chat.status === "streaming";
+      messageCount = count;
+      if (hasArrived && !isFollowing) {
+        store.setState({ hasNewContent: true });
+      }
+    });
+
+    return () => {
+      listeners.abort();
+      observer.disconnect();
+      stopListening();
+      scrollArea = undefined;
+    };
+  };
+
+  return { store, attach, release, resume };
+};

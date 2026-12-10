@@ -1,0 +1,158 @@
+/**
+ * The chat follows a streaming Answer until the person scrolls away. The long
+ * Conversation page is already taller than any screen.
+ */
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+/** Its Scripted answer is long, so there is time to act while it streams. */
+const QUESTION = "How do React components work?";
+
+const openLongConversation = async (page: Page, locale = "en") => {
+  await page.goto(`/${locale}/long-conversation`);
+  await page
+    .getByRole("button", { name: /Try demo mode|جرّب الوضع التجريبي/ })
+    .click();
+};
+
+const send = async (page: Page, text: string) => {
+  const composer = page.getByRole("textbox");
+
+  await composer.fill(text);
+  await composer.press("Enter");
+};
+
+/** The element that scrolls the Conversation. */
+const getScrollArea = (page: Page) => page.locator("[data-scroll-area]");
+
+const getScrollTop = (page: Page) =>
+  getScrollArea(page).evaluate((area) => area.scrollTop);
+
+/** How far the Conversation's scroll area is from its end, in pixels. */
+const getDistanceFromBottom = (page: Page) =>
+  getScrollArea(page).evaluate(
+    (area) => area.scrollHeight - area.clientHeight - area.scrollTop,
+  );
+
+/** Where the view came to rest, once a scroll has finished animating. */
+const getRestingScrollTop = async (page: Page) => {
+  let last = Number.NaN;
+
+  await expect
+    .poll(
+      async () => {
+        const previous = last;
+        last = await getScrollTop(page);
+        return last === previous;
+      },
+      { intervals: [200] },
+    )
+    .toBe(true);
+  return last;
+};
+
+/** Turns the mouse wheel over the Conversation; up is negative. */
+const turnWheel = async (page: Page, deltaY: number) => {
+  await getScrollArea(page).hover();
+  await page.mouse.wheel(0, deltaY);
+};
+
+/** The person is left where they are, however much arrives. */
+const expectToStayPut = async (page: Page) => {
+  const top = await getRestingScrollTop(page);
+
+  await waitForGrowth(page);
+  expect(await getScrollTop(page)).toBe(top);
+};
+
+const expectAtBottom = (page: Page) =>
+  expect.poll(() => getDistanceFromBottom(page)).toBeLessThan(2);
+
+const getStreamingText = (page: Page) =>
+  page.getByRole("article", { name: "Answer" }).last().innerText();
+
+/** Waits until the streaming Answer has grown by this many characters. */
+const waitForGrowth = async (page: Page, characters = 200) => {
+  const { length } = await getStreamingText(page);
+
+  await expect
+    .poll(async () => (await getStreamingText(page)).length, {
+      timeout: 30_000,
+    })
+    .toBeGreaterThan(length + characters);
+};
+
+test("follows an Answer as it streams", async ({ page }) => {
+  await openLongConversation(page);
+  await expectAtBottom(page);
+
+  await send(page, QUESTION);
+
+  await expect(
+    page.getByRole("article", { name: "You" }).last(),
+  ).toBeInViewport();
+  await waitForGrowth(page);
+  await expectAtBottom(page);
+  await waitForGrowth(page);
+  await expectAtBottom(page);
+});
+
+test("stops following when the person turns the wheel up", async ({ page }) => {
+  await openLongConversation(page);
+  await send(page, QUESTION);
+  await waitForGrowth(page);
+
+  await turnWheel(page, -600);
+
+  await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(500);
+  await expectToStayPut(page);
+});
+
+test("resumes with the button, which is shown only while away", async ({
+  page,
+}) => {
+  await openLongConversation(page);
+  const button = page.getByRole("button", { name: "Scroll to bottom" });
+  await expectAtBottom(page);
+  await expect(button).toBeHidden();
+
+  await turnWheel(page, -600);
+  await button.click();
+
+  await expectAtBottom(page);
+  await expect(button).toBeHidden();
+  await send(page, QUESTION);
+  await waitForGrowth(page);
+  await expectAtBottom(page);
+});
+
+for (const { locale, plain, withNews } of [
+  { locale: "en", plain: "Scroll to bottom", withNews: "New content" },
+  { locale: "ar", plain: "الانتقال إلى الأسفل", withNews: "محتوى جديد" },
+]) {
+  test(`says there is new content once some arrives, in /${locale}`, async ({
+    page,
+  }) => {
+    await openLongConversation(page, locale);
+    const answers = page.getByRole("article", { name: /^(Answer|الإجابة)$/ });
+    await expectAtBottom(page);
+
+    // Nothing is arriving yet.
+    await turnWheel(page, -600);
+    await expect(page.getByRole("button", { name: plain })).toBeVisible();
+    await page.getByRole("button", { name: plain }).click();
+    await expectAtBottom(page);
+
+    await send(page, QUESTION);
+    await expect(answers.last()).toContainText("component", {
+      timeout: 30_000,
+    });
+    await turnWheel(page, -600);
+
+    const button = page.getByRole("button", { name: withNews });
+    await expect(button).toBeVisible();
+    await button.click();
+    await expectAtBottom(page);
+    await expect(button).toBeHidden();
+  });
+}
