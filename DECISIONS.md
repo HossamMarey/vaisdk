@@ -213,3 +213,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Markdown renderer turns an image into a link with its alt text (or its address, when it has none), opening in a new tab. At an address that isn't `http`, `https` or `mailto`, and inside another link, only the words are left.
 - **Why:** an **Answer** is text from a **Model**, and loading an image from it would tell another site that, and when, the person read it. The address itself could carry parts of the **Conversation**.
 - **Alternatives:** load images through a proxy on Sahm's server; rejected, more to build and run for a chat that never needs pictures. Drop them; rejected, the person would lose the link.
+
+## The chat screen reads the Conversation through selectors
+
+- **Decision:** the screen holds the AI SDK's `Chat` and each part of it follows one thing with `useChatSelector`: the screen the request's status, the list which **Messages** there are, each **Message** itself. The hook listens with the `Chat`'s `~register…Callback` methods.
+- **Why:** `useChat` renders its caller for every token, which is the whole screen.
+- **Alternatives:** `useSyncExternalStore`; rejected, it renders every token on its own, where `useChat` lets React batch a burst. A copy of the **Conversation** in a Zustand store; rejected, a second copy to keep in step.

@@ -1,7 +1,7 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
-import { useRef, useState } from "react";
+import { Chat as AiChat } from "@ai-sdk/react";
+import { useEffect, useRef, useState } from "react";
 
 import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
@@ -15,6 +15,7 @@ import {
   useAiSettings,
 } from "@/modules/ai-settings";
 
+import { useChatSelector } from "../hooks/use-chat-selector";
 import { createChatTransport } from "../services/chat-transport.service";
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
@@ -30,33 +31,44 @@ interface ChatScreenProps {
   locale: Locale;
 }
 
+/**
+ * It follows only which Messages there are and how the latest request is going,
+ * so text arriving in an Answer doesn't render it again.
+ */
 const Chat = ({ locale }: ChatScreenProps) => {
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
-  const [transport] = useState(() => createChatTransport(getSettings));
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
   /** A rate limit is retried automatically once, until an Answer gets through. */
   const [hasAutoRetried, setHasAutoRetried] = useState(false);
-  const {
-    messages,
-    setMessages,
-    sendMessage,
-    regenerate,
-    status,
-    stop,
-    error,
-    clearError,
-  } = useChat<ChatMessage>({
-    transport,
-    onError: () => setFailureCount((count) => count + 1),
-    onFinish: ({ message, isAbort, isError }) => {
-      if (!isError) {
-        setHasAutoRetried(false);
-      }
-      if (isAbort) {
-        setMessages((current) => markStopped(current, message));
-      }
-    },
+  const [chat] = useState(() => {
+    const created: AiChat<ChatMessage> = new AiChat<ChatMessage>({
+      transport: createChatTransport(getSettings),
+      onError: () => setFailureCount((count) => count + 1),
+      onFinish: ({ message, isAbort, isError }) => {
+        if (!isError) {
+          setHasAutoRetried(false);
+        }
+        if (isAbort) {
+          created.messages = markStopped(created.messages, message);
+        }
+      },
+    });
+
+    return created;
+  });
+  // Leaving the screen ends the request.
+  useEffect(() => () => void chat.stop(), [chat]);
+  const status = useChatSelector(chat, (current) => current.status);
+  const error = useChatSelector(chat, (current) => current.error);
+  const isEmpty = useChatSelector(
+    chat,
+    ({ messages }) => messages.length === 0,
+  );
+  const hasVisibleAnswer = useChatSelector(chat, ({ messages }) => {
+    const last = messages.at(-1);
+
+    return last?.role === "assistant" && hasVisiblePart(last);
   });
   const composerRef = useRef<ComposerHandle>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
@@ -65,38 +77,35 @@ const Chat = ({ locale }: ChatScreenProps) => {
   const handleRegenerate = () => {
     // Regenerate or Retry goes away with this, so focus needs a new home.
     focusComposer();
-    void regenerate();
+    void chat.regenerate();
   };
   const handleAutoRetry = (hasFocus: boolean) => {
     setHasAutoRetried(true);
     if (hasFocus) {
       focusComposer();
     }
-    void regenerate();
+    void chat.regenerate();
   };
   const handleSend = (text: string) => {
     setHasAutoRetried(false);
-    void sendMessage({ text });
+    void chat.sendMessage({ text });
   };
   const handleNewConversation = () => {
     setHasAutoRetried(false);
-    setMessages([]);
-    clearError();
+    chat.messages = [];
+    chat.clearError();
     focusComposer();
   };
   const handleEditMessage = () => {
-    const question = messages.findLast(({ role }) => role === "user");
+    const question = chat.messages.findLast(({ role }) => role === "user");
 
     if (question) {
       composerRef.current?.offerDraft(getAnswerText(question));
     }
   };
   const isAnswering = status === "submitted" || status === "streaming";
-  const lastMessage = messages.at(-1);
-  const hasVisibleAnswer =
-    lastMessage?.role === "assistant" && hasVisiblePart(lastMessage);
   const isWaiting = isAnswering && !hasVisibleAnswer;
-  const shouldShowSuggestions = messages.length === 0 && !isAnswering;
+  const shouldShowSuggestions = isEmpty && !isAnswering;
   const isDemoMode = isLoaded && settings?.mode === "demo";
   const copy = CHAT_COPY[locale];
 
@@ -124,7 +133,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
         <div className="flex-1 overflow-y-auto px-lg py-xl sm:px-xl">
           <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
             <MessageList
-              messages={messages}
+              chat={chat}
               locale={locale}
               onConnectAi={isDemoMode ? openDialog : undefined}
               isWaiting={isWaiting}
@@ -166,7 +175,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
               inputRef={composerInputRef}
               controls={<ModelEffortPickers locale={locale} />}
               onSend={handleSend}
-              onStop={() => void stop()}
+              onStop={() => void chat.stop()}
             />
           </div>
         </div>
