@@ -40,7 +40,7 @@ export const SourcesList = ({ sources, locale }: SourcesListProps) => {
               rel="noopener noreferrer"
               className="group flex items-start gap-sm rounded-md border border-border bg-surface-elevated p-sm transition-colors duration-150 hover:border-primary/40 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface motion-reduce:transition-none"
             >
-              <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-citation font-label text-label leading-label font-medium tabular-nums text-on-citation">
+              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-citation font-label text-label leading-label font-medium tabular-nums text-on-citation">
                 <bdi>{index + 1}</bdi>
               </span>
               <span className="min-w-0 flex-1">
@@ -53,7 +53,7 @@ export const SourcesList = ({ sources, locale }: SourcesListProps) => {
               </span>
               <ArrowUpRight
                 aria-hidden="true"
-                className="mt-0.5 size-3.5 shrink-0 text-on-surface-muted transition-colors duration-150 group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
+                className="size-3.5 shrink-0 text-on-surface-muted transition-colors duration-150 group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
               />
             </a>
           </li>
