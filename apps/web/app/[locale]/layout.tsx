@@ -5,7 +5,7 @@ import { tokens } from "@sahm/brand/tokens";
 
 import { buildGoogleFontsUrl } from "@/common/utils/google-fonts.util";
 import { isLocale } from "@/common/utils/is-locale.util";
-import { LOCALE_DIRECTIONS, LOCALES } from "@/config/locales.const";
+import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import "@/common/styles/globals.css";
 
@@ -14,9 +14,9 @@ interface LocaleLayoutProps {
   params: Promise<{ locale: string }>;
 }
 
-export const dynamicParams = false;
-
-export const generateStaticParams = () => LOCALES.map((locale) => ({ locale }));
+// Every page is rendered per request, because each needs the fresh nonce that
+// `proxy.ts` puts in its Content-Security-Policy.
+export const dynamic = "force-dynamic";
 
 export default async function LocaleLayout({
   children,

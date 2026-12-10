@@ -1,3 +1,4 @@
+import { STARTER_PROMPTS } from "../chat/starter-suggestions.const";
 import type { ScriptedAnswer } from "./scripted-answer.schema";
 
 const SOURCES = [
@@ -79,7 +80,7 @@ export function ProfileForm() {
 export const REACT_19_FEATURES_ANSWER = {
   id: "react-19-features",
   language: "ar",
-  prompt: "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر",
+  prompt: STARTER_PROMPTS.react19Features,
   keywords: [
     "react 19",
     "useActionState",

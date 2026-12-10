@@ -1,3 +1,4 @@
+import { STARTER_PROMPTS } from "../chat/starter-suggestions.const";
 import type { ScriptedAnswer } from "./scripted-answer.schema";
 
 const TEXT = `Egypt's population roughly **tripled** in 50 years, from about 38.9 million in 1975 to about 118.4 million in 2025.
@@ -36,7 +37,7 @@ Figures are mid-year estimates from the World Bank: [Population, total – Egypt
 export const EGYPT_POPULATION_ANSWER = {
   id: "egypt-population",
   language: "en",
-  prompt: "Show Egypt's population over the last 5 decades as a chart",
+  prompt: STARTER_PROMPTS.egyptPopulation,
   keywords: [
     "egypt",
     "egyptian",

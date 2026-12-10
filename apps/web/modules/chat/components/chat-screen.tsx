@@ -18,6 +18,7 @@ import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { StarterSuggestions } from "./starter-suggestions";
 
 interface ChatScreenProps {
   locale: Locale;
@@ -40,7 +41,14 @@ const Chat = ({ locale }: ChatScreenProps) => {
   const hasVisibleAnswer =
     lastMessage?.role === "assistant" && hasVisiblePart(lastMessage);
   const isWaiting = isAnswering && !hasVisibleAnswer;
+  const shouldShowSuggestions = messages.length === 0 && !isAnswering;
   const copy = CHAT_COPY[locale];
+
+  const handleSelectSuggestion = (prompt: string) => {
+    // Suggestions unmount once the Conversation starts, so hand focus to the composer.
+    composerInputRef.current?.focus();
+    void sendMessage({ text: prompt });
+  };
 
   return (
     <div className="flex h-dvh flex-col bg-surface text-on-surface">
@@ -80,6 +88,13 @@ const Chat = ({ locale }: ChatScreenProps) => {
                 />
               ) : null}
             </MessageList>
+            {shouldShowSuggestions ? (
+              <StarterSuggestions
+                locale={locale}
+                label={copy.starterSuggestionsLabel}
+                onSelect={handleSelectSuggestion}
+              />
+            ) : null}
           </div>
         </div>
 
