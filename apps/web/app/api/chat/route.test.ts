@@ -63,14 +63,50 @@ describe("POST /api/chat in Demo mode", () => {
     );
     expect(nonDeltaTypes.slice(-2)).toEqual(["text-end", "finish"]);
 
-    // Citations match the 1-based Source positions, and a TypeScript code block is included.
-    expect(text).toContain("[1]");
-    expect(text).toContain("[2]");
-    expect(text).toContain("[3]");
     expect(text).toMatch(/```tsx?\n/);
-    for (const source of sourceChunks) {
-      expect(source.url).toMatch(/^https:\/\/react\.dev\//);
-    }
+  });
+
+  it("puts each React 19 claim's Source at the position its Citation names", async () => {
+    const chunks = await readChunks(
+      await askInDemoMode("ابحث عن أحدث مميزات React 19 ولخصها مع المصادر"),
+    );
+    const urls = chunks.flatMap((chunk) =>
+      chunk.type === "source-url" ? [chunk.url] : [],
+    );
+    /** Every line of prose with a Citation, and the pages its numbers lead to. */
+    const citingLines = joinText(chunks)
+      .replace(/```[\s\S]*?```/g, "")
+      .split("\n")
+      .filter((line) => /\[\d+\]/.test(line))
+      .map((line) => ({
+        line,
+        pages: Array.from(
+          line.matchAll(/\[(\d+)\]/g),
+          ([, number]) => urls[Number(number) - 1],
+        ),
+      }));
+
+    // Each page was read to check that it says what the line claims.
+    const release = "https://react.dev/blog/2024/12/05/react-19";
+    const actionState = "https://react.dev/reference/react/useActionState";
+    const use = "https://react.dev/reference/react/use";
+    const optimistic = "https://react.dev/reference/react/useOptimistic";
+    const claim = (about: string, ...pages: string[]) => ({
+      line: expect.stringContaining(about) as string,
+      pages,
+    });
+
+    expect(citingLines).toEqual([
+      claim("أضاف **React 19**", release),
+      claim("**الإجراءات (Actions):**", release),
+      claim("**الخطاف `useActionState`:**", actionState),
+      claim("**الخطاف `useOptimistic`:**", optimistic),
+      claim("**واجهة `use()`:**", use),
+      claim("**تمرير `ref` كخاصية عادية:**", release),
+      claim("مكونات الخادم", release, actionState, use),
+    ]);
+    // No Source is left without a Citation, or sent twice.
+    expect(urls).toEqual([release, actionState, use, optimistic]);
   });
 });
 
