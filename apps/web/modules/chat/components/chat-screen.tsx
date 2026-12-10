@@ -27,6 +27,7 @@ import { MessageFoldProvider } from "../store/message-fold-provider";
 import { createMessageFoldStore } from "../store/message-fold-store";
 import { createMessageQueueStore } from "../store/message-queue-store";
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { keepComposerOpen } from "../utils/keep-composer-open.util";
 import { markStopped } from "../utils/mark-stopped.util";
@@ -173,6 +174,9 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       editing.editMessage(question.id);
     }
   };
+  /** What Up in the composer brings back. Queued messages aren't Messages yet. */
+  const getPrompts = () =>
+    chat.messages.filter(({ role }) => role === "user").map(getAnswerText);
   const isAnswering = status === "submitted" || status === "streaming";
   // Until a sent Message's edit is over, nothing else may start an Answer.
   const isEditingSent = editing.edit?.target === "sent";
@@ -306,6 +310,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
                   : undefined
               }
               controls={<ModelEffortPickers locale={locale} />}
+              getPrompts={getPrompts}
               onSend={handleSubmit}
               onStop={() => void chat.stop()}
             />
