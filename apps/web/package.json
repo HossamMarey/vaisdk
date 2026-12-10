@@ -21,6 +21,7 @@
     "@sahm/i18n": "workspace:*",
     "@sahm/markdown": "workspace:*",
     "@sahm/shared": "workspace:*",
+    "@tanstack/react-virtual": "^3.14.33",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-document": "^3.35.2",
     "@tiptap/extension-paragraph": "^3.35.2",

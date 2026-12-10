@@ -206,6 +206,9 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
             ref={areaRef}
             data-scroll-area=""
             className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl"
+            // No scroll anchoring of the browser's: the virtualised list keeps
+            // the reader's place, and both would move it twice.
+            style={{ overflowAnchor: "none" }}
           >
             <div
               ref={contentRef}
@@ -214,6 +217,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
               <MessageFoldProvider store={foldStore}>
                 <MessageList
                   chat={chat}
+                  followScroll={followScroll}
                   locale={locale}
                   onConnectAi={isDemoMode ? openDialog : undefined}
                   isWaiting={isWaiting}

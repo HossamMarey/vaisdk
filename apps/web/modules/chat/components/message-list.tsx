@@ -8,13 +8,16 @@ import type { ChatMessage } from "@sahm/shared";
 import type { Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
+import type { FollowScroll } from "../services/follow-scroll.service";
 import { getAnswerEnd } from "../utils/get-answer-end.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
 import { ConversationMessage } from "./conversation-message";
+import { VirtualMessageList } from "./virtual-message-list";
 
 interface MessageListProps {
   chat: Chat<ChatMessage>;
+  followScroll: FollowScroll;
   locale: Locale;
   /** Shown on a sample Answer's note in Demo mode only. */
   onConnectAi?: (() => void) | undefined;
@@ -39,6 +42,7 @@ const isShownAnswer = (message: ChatMessage): boolean =>
 /** The Conversation. Text arriving in a Message doesn't render this again. */
 export const MessageList = ({
   chat,
+  followScroll,
   locale,
   onConnectAi,
   isWaiting,
@@ -81,22 +85,27 @@ export const MessageList = ({
 
   return (
     <div className="flex flex-1 flex-col gap-xl">
-      {messageIds.map((id) => {
-        const isLatest = id === latestAnswerId;
+      {messageIds.length > 0 ? (
+        <VirtualMessageList
+          ids={messageIds}
+          followScroll={followScroll}
+          renderMessage={(id) => {
+            const isLatest = id === latestAnswerId;
 
-        return (
-          <ConversationMessage
-            key={id}
-            chat={chat}
-            id={id}
-            locale={locale}
-            onConnectAi={onConnectAi}
-            isStreaming={isLatest && isAnswering}
-            onRegenerate={isLatest ? onRegenerate : undefined}
-            onEdit={onEdit}
-          />
-        );
-      })}
+            return (
+              <ConversationMessage
+                chat={chat}
+                id={id}
+                locale={locale}
+                onConnectAi={onConnectAi}
+                isStreaming={isLatest && isAnswering}
+                onRegenerate={isLatest ? onRegenerate : undefined}
+                onEdit={onEdit}
+              />
+            );
+          }}
+        />
+      ) : null}
       {onRegenerate && !latestAnswerId ? (
         <AnswerActions locale={locale} onRegenerate={onRegenerate} />
       ) : null}
