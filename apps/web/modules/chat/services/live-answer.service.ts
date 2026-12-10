@@ -1,7 +1,6 @@
 import "server-only";
 
 import {
-  APICallError,
   createUIMessageStreamResponse,
   streamText,
   toUIMessageStream,
@@ -11,20 +10,23 @@ import type {
   ChatMessageMetadata,
   ChatRequestMessage,
   Effort,
-  ErrorCode,
+  ErrorResponse,
   ModelInfo,
   ProviderId,
 } from "@sahm/shared";
 
 import { providerAdapters } from "@/common/services/provider-adapters.service";
+import { reportFailure } from "@/common/services/provider-failure.service";
 
 import {
   LIVE_SYSTEM_PROMPT,
   MAX_OUTPUT_TOKENS,
 } from "../constants/live-answer.const";
 import { dropCustomChunks } from "../utils/drop-custom-chunks.util";
+import { failUnfinishedAnswer } from "../utils/fail-unfinished-answer.util";
 import { onStreamCancel } from "../utils/on-stream-cancel.util";
 import { toModelMessages } from "../utils/to-model-messages.util";
+import { reportStreamError } from "./stream-error.service";
 
 interface LiveAnswerOptions {
   providerId: ProviderId;
@@ -36,6 +38,9 @@ interface LiveAnswerOptions {
   signal: AbortSignal;
   providerFetch: typeof fetch;
 }
+
+/** The `errorText` the browser gets: the Error code, as JSON. */
+const toErrorText = (response: ErrorResponse) => JSON.stringify(response);
 
 /** Asks the Model, and streams its Answer in the same format as Demo mode. */
 export const streamLiveAnswer = ({
@@ -71,37 +76,19 @@ export const streamLiveAnswer = ({
     onError: () => {},
   });
 
-  const getErrorCode = (error: unknown): ErrorCode => {
-    if (!APICallError.isInstance(error)) {
-      return "unknown";
-    }
-    // No status means the Provider couldn't be reached.
-    return error.statusCode === undefined
-      ? "provider_unavailable"
-      : adapter.getErrorCode(error.statusCode, error.data);
-  };
-
-  /** Sends the browser the Error code, and logs it: nothing the Provider wrote. */
-  const reportError = (error: unknown): ErrorCode => {
-    const code = getErrorCode(error);
-    const status = APICallError.isInstance(error) ? error.statusCode : "";
-
-    console.error("The call to the Provider failed:", code, status ?? "");
-    return code;
-  };
-
   const stream = toUIMessageStream({
     stream: result.stream,
     messageMetadata: ({ part }): ChatMessageMetadata | undefined =>
       part.type === "finish" && part.finishReason === "length"
         ? { isCutOff: true }
         : undefined,
-    onError: reportError,
+    onError: (error) => toErrorText(reportStreamError(adapter, error)),
   });
+  const answer = failUnfinishedAnswer(dropCustomChunks(stream), (code) =>
+    toErrorText(reportFailure(code)),
+  );
 
   return createUIMessageStreamResponse({
-    stream: onStreamCancel(dropCustomChunks(stream), () =>
-      cancellation.abort(),
-    ),
+    stream: onStreamCancel(answer, () => cancellation.abort()),
   });
 };

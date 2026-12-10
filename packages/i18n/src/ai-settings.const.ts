@@ -30,6 +30,11 @@ export const AI_SETTINGS_COPY = {
     },
     errors: {
       invalid_key: "Your API key was rejected.",
+      insufficient_quota: "This account has no credit left.",
+      rate_limited: "Too many requests. Wait a moment, then try again.",
+      model_not_found: "This model isn't available for your key.",
+      context_too_long: "The conversation is too long for this model.",
+      content_filtered: "The provider declined this request.",
       provider_unavailable: "The provider is having trouble. Try again.",
       network: "You're offline. Check your connection and try again.",
       unknown: "Something went wrong. Try again.",
@@ -66,6 +71,11 @@ export const AI_SETTINGS_COPY = {
     },
     errors: {
       invalid_key: "تم رفض مفتاح API.",
+      insufficient_quota: "لم يتبقَّ رصيد في هذا الحساب.",
+      rate_limited: "طلبات كثيرة جدًا. انتظر قليلًا، ثم حاول مرة أخرى.",
+      model_not_found: "هذا النموذج غير متاح لمفتاحك.",
+      context_too_long: "المحادثة أطول مما يستوعبه هذا النموذج.",
+      content_filtered: "رفض المزوّد هذا الطلب.",
       provider_unavailable: "يواجه المزوّد مشكلة. حاول مرة أخرى.",
       network: "أنت غير متصل بالإنترنت. تحقق من اتصالك وحاول مرة أخرى.",
       unknown: "حدث خطأ ما. حاول مرة أخرى.",

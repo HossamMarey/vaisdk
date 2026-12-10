@@ -3,7 +3,9 @@
 import {
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
   type RefObject,
+  useImperativeHandle,
   useRef,
   useState,
 } from "react";
@@ -11,7 +13,13 @@ import {
 import { getTextLang } from "../utils/get-text-lang.util";
 import { ComposerButton } from "./composer-button";
 
+export type ComposerHandle = {
+  /** Puts `text` in the composer, unless something is typed there already. */
+  offerDraft: (text: string) => void;
+};
+
 interface ComposerProps {
+  ref?: Ref<ComposerHandle>;
   label: string;
   placeholder: string;
   sendLabel: string;
@@ -27,6 +35,7 @@ interface ComposerProps {
 }
 
 export const Composer = ({
+  ref,
   label,
   placeholder,
   sendLabel,
@@ -41,6 +50,17 @@ export const Composer = ({
   const isComposingRef = useRef(false);
   const text = draft.trim();
   const canSend = !isAnswering && text !== "";
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      offerDraft: (offered) => {
+        setDraft((current) => (current.trim() === "" ? offered : current));
+        inputRef.current?.focus();
+      },
+    }),
+    [inputRef],
+  );
 
   const handleSend = () => {
     if (!canSend) {

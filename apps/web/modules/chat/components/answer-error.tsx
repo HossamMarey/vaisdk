@@ -1,36 +1,134 @@
-import { CircleAlert, RotateCw } from "lucide-react";
+"use client";
+
+import {
+  ArrowLeftRight,
+  CircleAlert,
+  KeyRound,
+  ListFilter,
+  Pencil,
+  RotateCw,
+  SquarePen,
+  WifiOff,
+} from "lucide-react";
+import { useState } from "react";
+
+import { CHAT_COPY } from "@sahm/i18n";
+import { DEFAULT_RETRY_AFTER_SECONDS } from "@sahm/shared";
+import type { ErrorResponse, ProviderErrorCode } from "@sahm/shared";
+
+import type { Locale } from "@/config/locales.const";
+import { useAiSettings } from "@/modules/ai-settings";
+
+import { useIsOnline } from "../hooks/use-is-online";
+import { ErrorCard } from "./error-card";
+import type { ErrorCardAction } from "./error-card";
+import { RateLimitError } from "./rate-limit-error";
 
 interface AnswerErrorProps {
-  /** Says the Answer failed, never why: the failure's own words stay hidden. */
-  message: string;
-  retryLabel: string;
+  failure: ErrorResponse;
+  locale: Locale;
+  /** Asks for the Answer again. */
   onRetry: () => void;
+  /** Left out once the one automatic retry is used up. */
+  onAutoRetry?: ((hasFocus: boolean) => void) | undefined;
+  /** Called when the person stops the automatic retry. */
+  onCancelRetry: () => void;
+  onNewConversation: () => void;
+  onEditMessage: () => void;
 }
 
-/** Shown at the end of the Conversation when an Answer fails. */
+/** The card for a failed Answer: what happened, and what fixes it. */
 export const AnswerError = ({
-  message,
-  retryLabel,
+  failure,
+  locale,
   onRetry,
-}: AnswerErrorProps) => (
-  <div
-    role="alert"
-    className="flex flex-wrap items-center justify-between gap-md rounded-md border border-danger bg-surface-muted p-md text-body-sm leading-body-sm text-on-surface rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
-  >
-    <p className="flex min-w-0 items-center gap-sm">
-      <CircleAlert
-        className="size-lg shrink-0 text-danger"
-        aria-hidden="true"
+  onAutoRetry,
+  onCancelRetry,
+  onNewConversation,
+  onEditMessage,
+}: AnswerErrorProps) => {
+  const { settings, openDialog, openModelPicker } = useAiSettings();
+  const [failedSettings] = useState(settings);
+  const isOnline = useIsOnline();
+  const copy = CHAT_COPY[locale];
+  const { error: code, errorId } = failure;
+
+  if (code === "rate_limited") {
+    return (
+      <RateLimitError
+        locale={locale}
+        retryAfter={failure.retryAfter ?? DEFAULT_RETRY_AFTER_SECONDS}
+        onRetry={onRetry}
+        onAutoRetry={onAutoRetry}
+        onCancel={onCancelRetry}
       />
-      <span>{message}</span>
-    </p>
-    <button
-      type="button"
-      onClick={onRetry}
-      className="inline-flex h-9 shrink-0 items-center gap-sm rounded-md border border-border bg-surface px-md font-label text-label leading-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
-    >
-      <RotateCw className="size-lg" aria-hidden="true" />
-      {retryLabel}
-    </button>
-  </div>
-);
+    );
+  }
+
+  const retry = { label: copy.retryLabel, icon: RotateCw, onClick: onRetry };
+  // A new key, Provider or Model may well work, so then offer to ask again.
+  const retryOnceChanged = settings === failedSettings ? [] : [retry];
+  const actions: Record<
+    Exclude<ProviderErrorCode, "rate_limited">,
+    ErrorCardAction[]
+  > = {
+    invalid_key: [
+      { label: copy.changeKeyLabel, icon: KeyRound, onClick: openDialog },
+      ...retryOnceChanged,
+    ],
+    insufficient_quota: [
+      {
+        label: copy.changeKeyOrProviderLabel,
+        icon: KeyRound,
+        onClick: openDialog,
+      },
+      ...retryOnceChanged,
+    ],
+    model_not_found: [
+      {
+        label: copy.pickModelLabel,
+        icon: ListFilter,
+        onClick: openModelPicker,
+      },
+      ...retryOnceChanged,
+    ],
+    context_too_long: [
+      {
+        label: copy.newConversationLabel,
+        icon: SquarePen,
+        onClick: onNewConversation,
+      },
+    ],
+    provider_unavailable: [
+      retry,
+      {
+        label: copy.switchProviderLabel,
+        icon: ArrowLeftRight,
+        onClick: openDialog,
+      },
+    ],
+    content_filtered: [
+      { label: copy.editMessageLabel, icon: Pencil, onClick: onEditMessage },
+    ],
+    network: [{ ...retry, isDisabled: !isOnline }],
+    unknown: [retry],
+  };
+
+  return (
+    <ErrorCard
+      icon={code === "network" ? WifiOff : CircleAlert}
+      message={copy.errors[code]}
+      detail={
+        errorId ? (
+          <p className="text-on-surface-muted">
+            {copy.errorIdLabel}{" "}
+            <bdi dir="ltr" lang="en" className="font-code">
+              {errorId}
+            </bdi>
+          </p>
+        ) : null
+      }
+      actions={actions[code]}
+    />
+  );
+};

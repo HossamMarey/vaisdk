@@ -76,12 +76,13 @@ describe("POST /api/key-check", () => {
     [503, "provider_unavailable"],
     [418, "unknown"],
   ])("answers Google's %i with %s", async (status, error) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const { provider, check } = startServer();
     provider.respondWith(status, { error: { code: status, message: "No" } });
 
     const response = await check(buildKeyCheck());
 
-    expect(await response.json()).toEqual({ error });
+    expect(await response.json()).toMatchObject({ error });
   });
 
   it("answers provider_unavailable when Google can't be reached", async () => {
@@ -255,7 +256,7 @@ describe.each(OTHER_PROVIDERS)(
         );
 
         expect(JSON.stringify([...response.headers])).not.toContain(fakeKey);
-        expect(await response.json()).toEqual({ error });
+        expect(await response.json()).toMatchObject({ error });
         expect(inspect(spies.flatMap((spy) => spy.mock.calls))).not.toContain(
           fakeKey,
         );
@@ -279,3 +280,76 @@ describe.each(OTHER_PROVIDERS)(
     });
   },
 );
+
+describe("why a key check fails", () => {
+  it.each([
+    [
+      "Google's used-up credit",
+      "google",
+      402,
+      { error: { code: 402, status: "RESOURCE_EXHAUSTED" } },
+      "insufficient_quota",
+    ],
+    [
+      "OpenAI's used-up credit, a 429",
+      "openai",
+      429,
+      { error: { code: "credit_balance_exhausted" } },
+      "insufficient_quota",
+    ],
+    [
+      "Anthropic's used-up credit, a 400",
+      "anthropic",
+      400,
+      {
+        type: "error",
+        error: {
+          type: "invalid_request_error",
+          message: "Your credit balance is too low.",
+        },
+      },
+      "insufficient_quota",
+    ],
+  ])(
+    "gives the same Error code as the chat for %s",
+    async (_, id, status, body, error) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const { provider, check } = startServer();
+      provider.respondWith(status, body);
+
+      const response = await check(buildKeyCheck({ provider: id }));
+
+      expect(await response.json()).toEqual({ error });
+    },
+  );
+
+  it("says how long to wait when rate limited", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { provider, check } = startServer();
+    provider.respondWith(429, {}, { "retry-after": "30" });
+
+    const response = await check(buildKeyCheck());
+
+    expect(await response.json()).toEqual({
+      error: "rate_limited",
+      retryAfter: 30,
+    });
+  });
+
+  it("logs an unknown failure's ID with its code and status only", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { provider, check } = startServer();
+    provider.respondWith(418, { error: { message: "No" } });
+
+    const response = await check(buildKeyCheck());
+    const body = (await response.json()) as { errorId: string };
+
+    expect(body).toEqual({
+      error: "unknown",
+      errorId: expect.stringMatching(/^[0-9a-f]{8}$/),
+    });
+    expect(log.mock.calls).toEqual([
+      ["The call to the Provider failed:", "unknown", 418, body.errorId],
+    ]);
+  });
+});

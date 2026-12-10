@@ -1,6 +1,6 @@
 import type { LanguageModel, streamText } from "ai";
 
-import type { ErrorCode } from "@sahm/shared";
+import type { ProviderErrorCode } from "@sahm/shared";
 
 type ProviderOptions = NonNullable<
   Parameters<typeof streamText>[0]["providerOptions"]
@@ -24,6 +24,14 @@ export interface ProviderAdapter {
     fetch: typeof fetch;
     signal: AbortSignal;
   }) => Promise<Response>;
-  /** Why the Provider turned a request down, from its status and error body. */
-  getErrorCode: (status: number, body: unknown) => ErrorCode;
+  /**
+   * Why the Provider turned a request down or broke off an Answer, from its
+   * status and error body. The status alone often can't say.
+   */
+  getErrorCode: (
+    status: number | undefined,
+    body: unknown,
+  ) => ProviderErrorCode;
+  /** Seconds to wait, for a Provider that says so in the body, not a header. */
+  getRetryAfter?: (body: unknown) => number | undefined;
 }
