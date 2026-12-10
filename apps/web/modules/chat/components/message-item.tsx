@@ -170,9 +170,14 @@ export const MessageItem = ({
         if (part.type === "tool-webSearch") {
           const status = getToolCallStatus(part.state, isStreaming);
           const query = part.input?.query;
-          const sourceCount =
+          const toolSources: SourceLink[] | undefined =
             part.state === "output-available"
-              ? part.output.sources.length
+              ? part.output.sources.map((source, sourceIndex) => ({
+                  id: `${part.toolCallId}-${sourceIndex}`,
+                  url: source.url,
+                  title: source.title,
+                  snippet: source.snippet,
+                }))
               : undefined;
 
           return (
@@ -181,7 +186,7 @@ export const MessageItem = ({
               status={status}
               locale={locale}
               {...(query !== undefined ? { query } : {})}
-              {...(sourceCount !== undefined ? { sourceCount } : {})}
+              {...(toolSources !== undefined ? { sources: toolSources } : {})}
             />
           );
         }

@@ -330,14 +330,15 @@ describe("stopping an Answer", () => {
 
     await user.type(getComposer(), `${REACT_19_PROMPT}{Enter}`);
     await waitFor(() =>
-      expect(screen.getByText("Searching the web…")).toBeDefined(),
+      expect(document.querySelector("[aria-busy='true']")?.textContent).toBe(
+        "Searching for React 19 new features Actions useActionState docs…",
+      ),
     );
     await user.click(screen.getByRole("button", { name: "Stop" }));
 
     await waitFor(() =>
       expect(screen.getByText("Search stopped")).toBeDefined(),
     );
-    expect(screen.queryByText("Searching the web…")).toBeNull();
     expect(document.querySelector("[aria-busy='true']")).toBeNull();
     expect(screen.queryByRole("list", { name: "Sources" })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -495,7 +496,9 @@ describe("copying an Answer", () => {
 
     // Everything that Copy has to leave out is on the screen.
     expect(screen.getByRole("note")).toBeDefined();
-    expect(screen.getByText("Searched the web")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Searched 1 source" }),
+    ).toBeDefined();
     expect(screen.getByRole("list", { name: "Sources" })).toBeDefined();
 
     await user.click(getCopyButton());
@@ -721,7 +724,10 @@ describe("each Message's own language", () => {
     await user.type(getComposer(), `${REACT_19_PROMPT}{Enter}`);
     const sources = await screen.findByRole("list", { name: "Sources" });
 
-    for (const element of [screen.getByText("Searched the web"), sources]) {
+    for (const element of [
+      screen.getByRole("button", { name: "Searched 4 sources" }),
+      sources,
+    ]) {
       const ownLanguage = element.closest("[lang]");
       expect(ownLanguage?.getAttribute("lang")).toBe("en");
       expect(ownLanguage?.getAttribute("dir")).toBe("ltr");
@@ -936,7 +942,9 @@ describe("Tool calls and Sources", () => {
 
     // Pending state is visible before any text arrives.
     await waitFor(() =>
-      expect(screen.getByText("جارٍ البحث في الويب…")).toBeDefined(),
+      expect(document.querySelector("[aria-busy='true']")?.textContent).toBe(
+        "جارٍ البحث عن React 19 new features Actions useActionState docs…",
+      ),
     );
     expect(screen.queryByText(/أبرز المميزات/)).toBeNull();
 
@@ -945,9 +953,11 @@ describe("Tool calls and Sources", () => {
     server.release();
 
     await waitFor(() =>
-      expect(screen.getByText("تم البحث في الويب")).toBeDefined(),
+      expect(
+        screen.getByRole("button", { name: "تم البحث في 4 مصادر" }),
+      ).toBeDefined(),
     );
-    expect(screen.queryByText("جارٍ البحث في الويب…")).toBeNull();
+    expect(document.querySelector("[aria-busy='true']")).toBeNull();
     expect(screen.queryByText(/أبرز المميزات/)).toBeNull();
 
     // Release the rest of the Answer.
@@ -1070,14 +1080,15 @@ describe("Tool calls and Sources", () => {
     await user.type(getComposer(), REACT_19_PROMPT);
     await user.click(getSendButton());
     await waitFor(() =>
-      expect(screen.getByText("Searching the web…")).toBeDefined(),
+      expect(document.querySelector("[aria-busy='true']")?.textContent).toBe(
+        "Searching for React 19 new features Actions useActionState docs…",
+      ),
     );
 
     server.fail(new TypeError("socket hang up"));
 
     expect(await findError()).toBe(OFFLINE_CARD);
     expect(screen.getByText("Search stopped")).toBeDefined();
-    expect(screen.queryByText("Searching the web…")).toBeNull();
     expect(document.querySelector("[aria-busy='true']")).toBeNull();
 
     await user.click(getRetryButton());
@@ -1085,7 +1096,9 @@ describe("Tool calls and Sources", () => {
     await waitFor(() =>
       expect(screen.getByRole("list", { name: "Sources" })).toBeDefined(),
     );
-    expect(screen.getByText("Searched the web")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Searched 4 sources" }),
+    ).toBeDefined();
     expect(screen.queryByText("Search stopped")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -1127,7 +1140,9 @@ describe("Tool calls and Sources", () => {
     );
 
     const intro = screen.getByText("First I will check the docs.");
-    const toolLabel = screen.getByText("Searched the web");
+    const toolLabel = screen.getByRole("button", {
+      name: "Searched 1 source",
+    });
     const outro = screen.getByText(/Here is what I found/);
     const sources = screen.getByRole("list", { name: "Sources" });
 
