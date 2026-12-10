@@ -1,6 +1,7 @@
 import { splitBlocks } from "../../utils/split-blocks.util";
 import type { BlockRenderListener } from "../types/block-render-listener.types";
 import type { MarkdownComponents } from "../types/markdown-components.types";
+import { toBlockProps } from "../utils/to-block-props.util";
 import { NaiveBlock } from "./naive-block";
 
 interface NaiveMarkdownProps {
@@ -23,12 +24,10 @@ export const NaiveMarkdown = ({
 }: NaiveMarkdownProps) => {
   const blocks = splitBlocks(text);
 
-  return blocks.map(({ key, source }) => (
+  return toBlockProps(blocks, isStreaming).map((block) => (
     <NaiveBlock
-      key={key}
-      blockKey={key}
-      source={source.trimEnd()}
-      isLive={isStreaming && key === blocks.length - 1}
+      key={block.blockKey}
+      {...block}
       components={components}
       onBlockRender={onBlockRender}
     />
