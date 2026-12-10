@@ -38,10 +38,11 @@ const HEADING = /^#{1,6}(?:\s|$)/;
 
 /** Whether `rest`, a line without its quote markers, closes what's open. */
 const isClosing = ({ type, marker }: Open, rest: string): boolean => {
+  // `\s` at the end, for the `\r` of a Windows line end.
   if (type === "math") {
-    return /^[ \t]*\$\$+[ \t]*$/.test(rest);
+    return /^[ \t]*\$\$+\s*$/.test(rest);
   }
-  const run = /^[ \t]*(`+|~+)[ \t]*$/.exec(rest)?.[1];
+  const run = /^[ \t]*(`+|~+)\s*$/.exec(rest)?.[1];
 
   return run?.[0] === marker[0] && (run?.length ?? 0) >= marker.length;
 };

@@ -10,6 +10,7 @@ export {
   type ChartSpec,
 } from "./schemas/chart-spec.schema";
 export type { Block } from "./types/block.types";
+export { findOpenFence } from "./utils/find-open-fence.util";
 export { rehypeCitations } from "./utils/rehype-citations.util";
 export { repairIncomplete } from "./utils/repair-incomplete.util";
 export { splitBlocks } from "./utils/split-blocks.util";
