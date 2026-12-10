@@ -414,4 +414,28 @@ describe("code blocks", () => {
     expect(wrapButton.getAttribute("aria-pressed")).toBe("false");
     expect(pre?.className).not.toContain("whitespace-pre-wrap");
   });
+
+  it("keeps code LTR inside an Arabic Message while showing Arabic header labels", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("مثال بسيط:\n\n```\nplain text\n```"),
+      "ar",
+    );
+
+    await ask("ابدأ");
+    await waitForEnd();
+
+    const answer = within(getAnswer());
+    const copyButton = answer.getByRole("button", { name: "نسخ الشيفرة" });
+    const wrapButton = answer.getByRole("button", { name: "التفاف الأسطر" });
+    const plainLabel = answer.getByText("نص عادي");
+    const pre = getAnswer().querySelector("pre");
+
+    expect(copyButton.closest("[dir]")?.getAttribute("dir")).toBe("rtl");
+    expect(copyButton.closest("[lang]")?.getAttribute("lang")).toBe("ar");
+    expect(wrapButton.closest("[dir]")?.getAttribute("dir")).toBe("rtl");
+    expect(plainLabel.closest("[lang]")?.getAttribute("lang")).toBe("ar");
+    expect(pre?.getAttribute("dir")).toBe("ltr");
+    expect(pre?.getAttribute("lang")).toBe("en");
+    expect(pre?.getAttribute("tabindex")).toBe("0");
+  });
 });
