@@ -273,3 +273,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** Stop or a failed **Answer** pauses the queue of **Queued messages**. It stays paused, even after a retry or a newer **Message** gets an **Answer**, until the person presses its Send button or empties it. A **Message** sent from the composer meanwhile goes at once, ahead of the queue.
 - **Why:** after stopping or a failure the person may no longer want what they queued, and sending it unasked spends their credit. The AI SDK's own `experimental_queue` isn't used: it resumes on the next send and drops the queue on Regenerate.
 - **Alternatives:** resume once an **Answer** succeeds; rejected, a retry would set off **Messages** the person thought were on hold.
+
+## The composer's editor holds plain text
+
+- **Decision:** the Tiptap editor's document (ADR 0008) is the draft's text, one paragraph for each line, with no marks and no other kinds of node. Direction, and later Markdown styling, are decorations drawn over it. The rest of the chat reads, sets and focuses the draft through `ComposerDraft`, which the editor and the plain box both offer.
+- **Why:** what is sent must be what was typed, character for character. A document of headings, lists and bold marks would have to be written back as Markdown, which picks its own markers, spacing and escapes.
+- **Alternatives:** Tiptap's StarterKit with its Markdown extension; rejected, `__bold__` would come back as `**bold**`. One paragraph with hard breaks; rejected, direction is set for each paragraph.
