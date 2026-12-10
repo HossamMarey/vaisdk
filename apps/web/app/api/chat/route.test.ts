@@ -239,6 +239,44 @@ describe("POST /api/chat with a bad request", () => {
     expect(text).not.toContain("secret");
   });
 
+  it.each<[string, Record<string, string>]>([
+    ["no Content-Length", {}],
+    ["a Content-Length that says it's small", { "content-length": "2" }],
+  ])(
+    "stops reading a body that passes the size limit, with %s",
+    async (_, headers) => {
+      const piece = new Uint8Array(64 * 1024).fill("a".charCodeAt(0));
+      let sentBytes = 0;
+      let isCancelled = false;
+      // Far longer than the limit, and only sent as fast as it is read.
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (sentBytes >= 8 * 1024 * 1024) {
+            controller.close();
+            return;
+          }
+          sentBytes += piece.length;
+          controller.enqueue(piece);
+        },
+        cancel() {
+          isCancelled = true;
+        },
+      });
+      const init: RequestInit & { duplex: "half" } = {
+        body,
+        headers,
+        duplex: "half",
+      };
+
+      const response = await POST(buildChatRequest("", init));
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "request_too_large" });
+      expect(isCancelled).toBe(true);
+      expect(sentBytes).toBeLessThan(1024 * 1024);
+    },
+  );
+
   it("accepts a Conversation that already holds Answers", async () => {
     const response = await createChatTestServer().handle(
       buildChatRequest({
