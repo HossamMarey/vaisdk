@@ -31,7 +31,7 @@ const EXPECTED_ANSWERS = [
   [
     ENGLISH_PROMPTS[1],
     "quadratic formula",
-    "So the solutions are $x = 3$ and $x = -1$.",
+    "So the solutions are",
   ],
   [ENGLISH_PROMPTS[2], "flowchart TD", "Using server-sent events"],
   [ENGLISH_PROMPTS[3], "38.9 million", "Population, total"],

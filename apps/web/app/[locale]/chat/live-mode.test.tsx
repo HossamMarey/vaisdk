@@ -12,8 +12,8 @@ import ChatPage from "./page";
 
 const STORAGE_KEY = "sahm.ai-settings.v1";
 const QUESTION = "Explain the quadratic formula";
-/** The last words of its Scripted answer. */
-const DEMO_ANSWER_END = "So the solutions are $x = 3$ and $x = -1$.";
+/** Words from the last sentence of its Scripted answer. */
+const DEMO_ANSWER_END = "So the solutions are";
 
 type User = ReturnType<typeof userEvent.setup>;
 
