@@ -1,5 +1,7 @@
 import type { ChatMessage } from "@sahm/shared";
 
+import { getAnswerText } from "../utils/get-answer-text.util";
+import { AnswerActions } from "./answer-actions";
 import { MessageItem } from "./message-item";
 
 interface MessageListProps {
@@ -9,7 +11,14 @@ interface MessageListProps {
   welcomeTitle: string;
   welcomeSubtitle: string;
   waitingLabel: string;
+  copyLabel: string;
+  copiedLabel: string;
+  regenerateLabel: string;
   isWaiting: boolean;
+  /** While true, the last Message, if it's an Answer, is still streaming. */
+  isAnswering: boolean;
+  /** Left out when there is nothing to regenerate. */
+  onRegenerate?: (() => void) | undefined;
 }
 
 const hasVisibleParts = (message: ChatMessage): boolean =>
@@ -25,9 +34,21 @@ export const MessageList = ({
   welcomeTitle,
   welcomeSubtitle,
   waitingLabel,
+  copyLabel,
+  copiedLabel,
+  regenerateLabel,
   isWaiting,
+  isAnswering,
+  onRegenerate,
 }: MessageListProps) => {
   const visibleMessages = messages.filter(hasVisibleParts);
+  const lastMessage = messages.at(-1);
+  /** Unset after stopping before any text: there is no Answer to be seen. */
+  const latestAnswerId =
+    lastMessage?.role === "assistant" && hasVisibleParts(lastMessage)
+      ? lastMessage.id
+      : undefined;
+  const actionLabels = { copyLabel, copiedLabel, regenerateLabel };
 
   if (visibleMessages.length === 0 && !isWaiting) {
     return (
@@ -44,13 +65,34 @@ export const MessageList = ({
 
   return (
     <div className="flex flex-1 flex-col gap-xl">
-      {visibleMessages.map((message) => (
-        <MessageItem
-          key={message.id}
-          message={message}
-          label={message.role === "user" ? userMessageLabel : answerLabel}
-        />
-      ))}
+      {visibleMessages.map((message) => {
+        if (message.role === "user") {
+          return (
+            <MessageItem
+              key={message.id}
+              message={message}
+              label={userMessageLabel}
+            />
+          );
+        }
+        const isLatest = message.id === latestAnswerId;
+
+        return (
+          <div key={message.id} className="flex flex-col gap-xs">
+            <MessageItem message={message} label={answerLabel} />
+            {isLatest && isAnswering ? null : (
+              <AnswerActions
+                {...actionLabels}
+                text={getAnswerText(message)}
+                onRegenerate={isLatest ? onRegenerate : undefined}
+              />
+            )}
+          </div>
+        );
+      })}
+      {onRegenerate && !latestAnswerId ? (
+        <AnswerActions {...actionLabels} onRegenerate={onRegenerate} />
+      ) : null}
       {isWaiting ? (
         <div
           role="status"
