@@ -8,6 +8,7 @@ export const TOOL_CALLS_COPY = {
     sourcesHeading: "Sources",
     sourceCountOne: "1 source",
     sourceCountOther: "{count} sources",
+    citationLabel: "Source {number}: {title}",
   },
   ar: {
     pendingLabel: "جارٍ البحث في الويب…",
@@ -20,5 +21,6 @@ export const TOOL_CALLS_COPY = {
     sourceCountTwo: "مصدران",
     sourceCountFew: "{count} مصادر",
     sourceCountOther: "{count} مصدر",
+    citationLabel: "المصدر {number}: {title}",
   },
 } as const;

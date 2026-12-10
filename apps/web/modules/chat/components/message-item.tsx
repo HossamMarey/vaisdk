@@ -1,5 +1,5 @@
 import { AI_SETTINGS_COPY, CHAT_COPY } from "@sahm/i18n";
-import { Markdown } from "@sahm/markdown/react";
+import { Markdown, type MarkdownComponents } from "@sahm/markdown/react";
 import type { ChatMessage } from "@sahm/shared";
 
 import { MARKDOWN_COMPONENTS } from "@/common/components/features/markdown/markdown-components";
@@ -7,7 +7,9 @@ import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
+  SourceChip,
   SourcesList,
+  SourcesProvider,
   ToolCallCard,
   type SourceLink,
   type ToolCallStatus,
@@ -72,6 +74,11 @@ const collectSources = (message: ChatMessage): SourceLink[] => {
   return sources;
 };
 
+const ANSWER_MARKDOWN_COMPONENTS: MarkdownComponents = {
+  ...MARKDOWN_COMPONENTS,
+  "citation-marker": SourceChip,
+};
+
 /** One Message, its parts in the order they arrived. */
 export const MessageItem = ({
   message,
@@ -126,13 +133,14 @@ export const MessageItem = ({
               {part.text}
             </p>
           ) : (
-            <Markdown
-              key={index}
-              text={part.text}
-              // Only the last part can still grow.
-              isStreaming={isStreaming && index === message.parts.length - 1}
-              components={MARKDOWN_COMPONENTS}
-            />
+            <SourcesProvider key={index} sources={sources} locale={locale}>
+              <Markdown
+                text={part.text}
+                // Only the last part can still grow.
+                isStreaming={isStreaming && index === message.parts.length - 1}
+                components={ANSWER_MARKDOWN_COMPONENTS}
+              />
+            </SourcesProvider>
           );
         }
 

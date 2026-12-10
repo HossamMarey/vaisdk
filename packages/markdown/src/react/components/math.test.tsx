@@ -54,6 +54,18 @@ describe("math", () => {
     expect(island?.querySelector(".katex")).not.toBeNull();
   });
 
+  it("holds no Citations, even where its TeX looks like one", () => {
+    const container = renderMarkdown("$a[1]$ is cited [2]");
+
+    expect(formulasOf(container)).toEqual(["a[1]"]);
+    expect(
+      Array.from(
+        container.querySelectorAll("citation-marker"),
+        (marker) => marker.textContent,
+      ),
+    ).toEqual(["[2]"]);
+  });
+
   it("gives screen readers the MathML, and only that", () => {
     const container = renderMarkdown("$x^2$");
 

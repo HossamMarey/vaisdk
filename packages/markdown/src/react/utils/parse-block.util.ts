@@ -5,6 +5,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 
+import { rehypeCitations } from "../../utils/rehype-citations.util";
 import { rawHtmlHandler } from "./raw-html-handler.util";
 import { rehypeMath } from "./rehype-math.util";
 import { rehypeSafeLinks } from "./rehype-safe-links.util";
@@ -25,6 +26,8 @@ const processor = unified()
   .use(remarkRehype, { handlers: { html: rawHtmlHandler } })
   .use(rehypeSafeLinks)
   .use(rehypeShiftHeadings)
+  .use(rehypeCitations)
+  // Last, so that nothing above walks through what KaTeX draws.
   .use(rehypeMath);
 
 /** One Block's Markdown as an HTML tree. */
