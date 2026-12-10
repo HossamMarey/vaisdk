@@ -57,3 +57,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** turn on `projectService` for `apps/` and `packages/`. The lint-gate tests give the parser an in-memory TypeScript program instead, because their file paths don't exist on disk.
 - **Why:** the `is`/`has`/`should`/`can` rule has to know which names are booleans.
 - **Alternatives:** match only `: boolean` annotations and `true`/`false` literals with a syntax rule; rejected, it misses inferred booleans.
+
+## Our own rules for Module boundaries
+
+- **Decision:** two small rules in the shared config, `modules/public-api` and `modules/dependency-direction`, read where an import points from its text (`@/`, relative paths, `@sahm/web`). An app's `config/`, `services/`, `lib/` and `i18n/` sit in the same layer as `common/`.
+- **Why:** the lint-gate tests lint files that don't exist, and the rules must catch `../../other-module/hooks/…` as well as `@/modules/…`.
+- **Alternatives:** `eslint-plugin-boundaries`; rejected, it resolves each import to a file on disk and needs a resolver plugin for `@/`. `no-restricted-imports`; rejected, a pattern can't tell a relative path into another Module from one inside the same Module.
