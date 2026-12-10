@@ -27,6 +27,11 @@ interface ComposerProps {
   onStop: () => void;
 }
 
+const isCoarsePointer = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches;
+
 export const Composer = ({
   label,
   placeholder,
@@ -59,7 +64,7 @@ export const Composer = ({
   };
 
   const handleKeyDown = (event: KeyboardEvent): boolean => {
-    if (event.key !== "Enter" || event.shiftKey) {
+    if (event.key !== "Enter" || event.shiftKey || isCoarsePointer()) {
       return false;
     }
     event.preventDefault();

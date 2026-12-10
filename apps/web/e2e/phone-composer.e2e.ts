@@ -157,5 +157,38 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       await expect(sendQueued).toBeVisible();
       await expectTouchTarget(sendQueued);
     });
+
+    test("adds a line on Enter and sends only with the button on a touch screen", async ({
+      page,
+    }) => {
+      await seedSettings(page, { mode: "demo" });
+      const composer = await openEditor(page, locale, copy);
+      let requestCount = 0;
+      page.on("request", (request) => {
+        if (request.url().endsWith("/api/chat")) {
+          requestCount += 1;
+        }
+      });
+
+      await composer.tap();
+      await page.keyboard.type("First line");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Second line");
+
+      await expect(composer.locator("p")).toHaveCount(2);
+      expect(requestCount).toBe(0);
+
+      const chatRequest = page.waitForRequest("**/api/chat");
+      await page.getByRole("button", { name: copy.send }).tap();
+      const { messages } = (await chatRequest).postDataJSON() as {
+        messages: { parts: { type: string; text?: string }[] }[];
+      };
+      const sent = messages
+        .at(-1)
+        ?.parts.find(({ type }) => type === "text")?.text;
+
+      expect(sent).toBe("First line\nSecond line");
+      await expect(composer).toHaveText("");
+    });
   });
 }
