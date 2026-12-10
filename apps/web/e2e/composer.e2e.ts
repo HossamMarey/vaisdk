@@ -224,6 +224,33 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       ).toBeLessThan(5);
     });
 
+    test("loads and pastes without breaking the Content-Security-Policy", async ({
+      page,
+    }) => {
+      const violations: string[] = [];
+      await page.exposeFunction("reportViolation", (violation: string) =>
+        violations.push(violation),
+      );
+      await page.addInitScript(() =>
+        document.addEventListener("securitypolicyviolation", (event) =>
+          (
+            window as unknown as { reportViolation: (text: string) => void }
+          ).reportViolation(`${event.violatedDirective} ${event.blockedURI}`),
+        ),
+      );
+      const composer = await openEditor(page, locale, copy);
+      await composer.click();
+
+      await pasteFromElsewhere(
+        composer,
+        "text",
+        '<img src="https://example.com/a.png" onerror="alert(1)">text',
+      );
+
+      await expect(composer).toHaveText("text");
+      expect(violations).toEqual([]);
+    });
+
     test("leaves alone an Enter that belongs to an input method", async ({
       page,
     }) => {
