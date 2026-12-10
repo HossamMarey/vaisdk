@@ -255,3 +255,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** a Mermaid diagram and its placeholder are both `h-96` tall. A taller diagram scrolls inside the box. A wider one shrinks to fit down to three quarters of its size, then scrolls too.
 - **Why:** a diagram's size isn't known until it's drawn, and what's below it must not move then. The flowchart in the streaming Scripted answer is about 1,000px tall, and Mermaid would otherwise shrink a wide one until its labels can't be read.
 - **Alternatives:** let the box grow once the diagram is drawn; rejected, everything below jumps. Guess the height from the source; rejected, it depends on the diagram's kind and layout.
+
+## The bench's naive renderer lives in the `markdown` package
+
+- **Decision:** `@sahm/markdown/react` also exports `NaiveMarkdown` (nothing memoised, no parse cache), an `onBlockRender` callback on both renderers, and `clearParseCache`. Only the bench page uses them.
+- **Why:** the two measurements are comparable only if both split, repair, parse and draw with the same code, and that code is inside the package. A test holds both to the same HTML.
+- **Alternatives:** a naive renderer in the `bench` Module; rejected, it would need the parser in the Public API, or measure a different one. Count renders with React's Profiler; rejected, it reports nothing in an ordinary production build.
