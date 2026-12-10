@@ -23,6 +23,10 @@ describe("findFirstProseLetter", () => {
     ["after a link, which is isolated", "[the docs](https://a.test) مرحبا"],
     ["after a bare address", "https://a.test مرحبا"],
     ["after an image, which is a link", "![logo](https://a.test/l.png) مرحبا"],
+    ["after inline math, which is an LTR island", "$x = 1$ مرحبا"],
+    ["after display math", "$$\nx = 1\n$$\n\nمرحبا"],
+    ["after display math in a sentence", "$$x = 1$$ مرحبا"],
+    ["after broken math, which shows as code", "$\\nope$ مرحبا"],
   ])("finds the first letter of %s", (_, text) => {
     expect(findFirstProseLetter(text)).toBe("م");
   });

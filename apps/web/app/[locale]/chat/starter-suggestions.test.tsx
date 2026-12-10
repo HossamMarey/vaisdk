@@ -37,11 +37,7 @@ const ARABIC_PROMPTS = [
 /** One distinctive phrase from each Scripted answer, in the same order. */
 const EXPECTED_ANSWERS = [
   [ENGLISH_PROMPTS[0], "Server Components", "Read more in the React docs"],
-  [
-    ENGLISH_PROMPTS[1],
-    "quadratic formula",
-    "So the solutions are $x = 3$ and $x = -1$.",
-  ],
+  [ENGLISH_PROMPTS[1], "quadratic formula", "So the solutions are"],
   [
     ENGLISH_PROMPTS[2],
     "What travels over the network",

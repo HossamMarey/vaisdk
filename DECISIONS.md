@@ -237,3 +237,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** a few half-written things look like finished ones, so Repair picks one reading. A `$` before a number with nothing mathematical after it is a price. A `[` with no `]` is a link being written. A `*` between two digits multiplies. A table's last row shows once it ends in `|`, so in a table written without side pipes it shows when the next row starts.
 - **Why:** only the next tokens could tell, and a wrong guess shows for a moment: Repair stops when the **Block** is final.
 - **Alternatives:** hold back anything ambiguous until the **Block** is final; rejected, whole sentences would appear late.
+
+## When a `$` is math
+
+- **Decision:** a `$` opens math only when no space follows it, and closes it only when no space comes before and no digit after. The next `$` closes it or nothing does. `$$…$$` is display math, also inside a sentence. `remarkKeepPrices` adds the rule to `remark-math`'s tokenizer.
+- **Why:** prices such as `$5 and $10` have to stay text, and `remark-math` alone pairs any two dollar signs.
+- **Alternatives:** no single-`$` math; rejected, Models write inline math that way. Checking the formulas after parsing; rejected, a wrongly paired `$` has already taken the next formula's opening one.
+
+## Math KaTeX can't draw shows as code
+
+- **Decision:** a formula with an error, or with a command that loads or links to things (`\href`, `\includegraphics`, `\htmlClass` and the like), shows its TeX as code.
+- **Why:** an **Answer** is text from a **Model**, so those commands stay off. KaTeX draws a command it refuses in red instead of failing, so `rehypeMath` runs `rehype-katex` one formula at a time and looks for both.
+- **Alternatives:** KaTeX's own error output; rejected, red text that means nothing to the reader.

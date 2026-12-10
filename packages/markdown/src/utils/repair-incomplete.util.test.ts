@@ -124,6 +124,13 @@ const MATH: Case[] = [
   // Nor are markers inside finished math anything to repair.
   ["Take $a^*$ and **b", "Take $a^*$ and **b**"],
   ["Take $$a_*$$ and **b", "Take $$a_*$$ and **b**"],
+  ["Take $$$a_*$$$ and **b", "Take $$$a_*$$$ and **b**"],
+  // As the renderer reads it: closed, it's math though it starts like a price,
+  // and a backslash doesn't stop the `$` after it from closing it.
+  ["Take $5 + *x$ and **b", "Take $5 + *x$ and **b**"],
+  ["Take $a + *x\\$ and **b", "Take $a + *x\\$ and **b**"],
+  // And the next `$` closes it or nothing does.
+  ["It is $x or $ y, and **mu", "It is $x or $ y, and **mu**"],
 ];
 
 const HEAD = "| Name | Price |\n| --- | ---: |";

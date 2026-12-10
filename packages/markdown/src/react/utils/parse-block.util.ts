@@ -1,5 +1,6 @@
 import type { Root } from "hast";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import remarkRehype, { type Options } from "remark-rehype";
 import { unified } from "unified";
@@ -7,8 +8,10 @@ import { unified } from "unified";
 import { rehypeCitations } from "../../utils/rehype-citations.util";
 import { lineBreakHandler } from "./line-break-handler.util";
 import { rawHtmlHandler } from "./raw-html-handler.util";
+import { rehypeMath } from "./rehype-math.util";
 import { rehypeSafeLinks } from "./rehype-safe-links.util";
 import { rehypeShiftHeadings } from "./rehype-shift-headings.util";
+import { remarkKeepPrices } from "./remark-keep-prices.util";
 import { remarkNoReferences } from "./remark-no-references.util";
 
 /**
@@ -19,11 +22,15 @@ const createProcessor = (handlers: Options["handlers"]) =>
   unified()
     .use(remarkParse)
     .use(remarkGfm)
+    .use(remarkMath)
+    .use(remarkKeepPrices)
     .use(remarkNoReferences)
     .use(remarkRehype, { handlers })
     .use(rehypeSafeLinks)
     .use(rehypeShiftHeadings)
-    .use(rehypeCitations);
+    .use(rehypeCitations)
+    // Last, so that nothing above walks through what KaTeX draws.
+    .use(rehypeMath);
 
 const processor = createProcessor({ html: rawHtmlHandler });
 const lineBreakProcessor = createProcessor({
@@ -41,5 +48,6 @@ export const parseBlock = (
 ): Root => {
   const chosen = shouldKeepLineBreaks ? lineBreakProcessor : processor;
 
-  return chosen.runSync(chosen.parse(source));
+  // `rehypeMath` reads the source too.
+  return chosen.runSync(chosen.parse(source), source);
 };

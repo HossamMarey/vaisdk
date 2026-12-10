@@ -186,6 +186,46 @@ describe("a formatted Answer", () => {
   });
 });
 
+describe("math in an Answer", () => {
+  it("draws the quadratic formula's Scripted answer, with no raw `$`", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat();
+
+    await ask(STARTER_PROMPTS.quadraticFormula);
+    await waitForEnd();
+    const answer = getAnswer();
+
+    expect(answer.querySelectorAll('[data-math="display"] math').length).toBe(
+      3,
+    );
+    expect(answer.querySelector("table math")).not.toBeNull();
+    expect(answer.querySelector("h3 math")).not.toBeNull();
+    expect(answer.textContent).not.toContain("$");
+    // Broken math would show as code.
+    expect(answer.querySelector("code")).toBeNull();
+  }, 30_000);
+
+  it.each(["en", "ar"] as const)(
+    "runs left to right inside an Arabic Answer in the %s UI",
+    async (locale) => {
+      const { ask, getAnswer, waitForEnd } = await openChat(
+        answeringText("الحل هو $x = 3$ دائما.\n\n$$\nx^2 = 9\n$$"),
+        locale,
+      );
+
+      await ask("Go");
+      await waitForEnd();
+      const islands = getAnswer().querySelectorAll("[data-math]");
+
+      expect(getAnswer().getAttribute("lang")).toBe("ar");
+      expect(islands).toHaveLength(2);
+      for (const island of islands) {
+        expect(island.getAttribute("dir")).toBe("ltr");
+        expect(island.getAttribute("lang")).toBe("en");
+      }
+    },
+  );
+});
+
 describe("a formatted Answer's direction", () => {
   const ARABIC = [
     "استخدم `Intl.Segmenter` هنا.",
