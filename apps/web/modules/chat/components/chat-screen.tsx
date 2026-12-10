@@ -14,6 +14,7 @@ import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { StarterSuggestions } from "./starter-suggestions";
 
 /** Every Conversation is in Demo mode until there is an API key to use. */
 const TRANSPORT = new DefaultChatTransport<ChatMessage>({
@@ -40,7 +41,14 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
   const hasVisibleAnswer =
     lastMessage?.role === "assistant" && hasVisiblePart(lastMessage);
   const isWaiting = isAnswering && !hasVisibleAnswer;
+  const shouldShowSuggestions = messages.length === 0 && !isAnswering;
   const copy = CHAT_COPY[locale];
+
+  const handleSelectSuggestion = (prompt: string) => {
+    // Suggestions unmount once the Conversation starts, so hand focus to the composer.
+    composerInputRef.current?.focus();
+    void sendMessage({ text: prompt });
+  };
 
   return (
     <div className="flex h-dvh flex-col bg-surface text-on-surface">
@@ -79,6 +87,13 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
                 />
               ) : null}
             </MessageList>
+            {shouldShowSuggestions ? (
+              <StarterSuggestions
+                locale={locale}
+                label={copy.starterSuggestionsLabel}
+                onSelect={handleSelectSuggestion}
+              />
+            ) : null}
           </div>
         </div>
 
