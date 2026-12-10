@@ -78,9 +78,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## What lint counts as a raw design value
 
-- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and utilities with a bracketed value such as `p-[13px]`. Brackets in a variant, such as `data-[state=open]:`, pass.
-- **Why:** Tailwind builds CSS for a class found anywhere in the source, so a class kept in a constant counts too. A variant selects when a style applies and sets no value.
+- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and anything Tailwind takes in brackets as a value: utilities (`p-[13px]`), properties (`[padding:13px]`), modifiers (`bg-primary/[0.15]`) and breakpoints (`max-[600px]:`). Brackets in other variants, such as `data-[state=open]:`, pass, and so does an anchor such as `#add` in an `href`.
+- **Why:** Tailwind builds CSS for a class found anywhere in the source, so a class kept in a constant counts too. A variant such as `data-[state=open]:` selects when a style applies and sets no value.
 - **Alternatives:** check only `className`, `cn()` and `cva()`; rejected, moving a class into a variable would get around the rule.
+
+## What the raw design value check misses
+
+- **Decision:** accept two known limits. CSS files are not checked, so a raw value in a `.css` file in `apps/*` passes. Named colors pass too, whether written as CSS (`color: "red"`) or as Tailwind's own palette (`text-white`, `bg-red-500`).
+- **Why:** the check is an ESLint rule over JavaScript and TypeScript. Color names are ordinary words, so matching them in every string would flag plain text.
+- **Alternatives:** Stylelint for CSS, and removing Tailwind's default palette from the theme; both can be added if raw values slip through review.
 
 ## Our own rules for Module boundaries
 
