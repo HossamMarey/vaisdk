@@ -22,6 +22,8 @@ const LOCALES = {
     cancel: "Cancel",
     editingMessage: "Editing message",
     editingQueued: "Editing queued message",
+    scrollToBottom: "Scroll to bottom",
+    newContent: "New content",
   },
   ar: {
     composer: "الرسالة",
@@ -37,6 +39,8 @@ const LOCALES = {
     cancel: "إلغاء",
     editingMessage: "تعديل رسالة مُرسَلة",
     editingQueued: "تعديل رسالة في الانتظار",
+    scrollToBottom: "الانتقال إلى الأسفل",
+    newContent: "محتوى جديد",
   },
 };
 
@@ -268,6 +272,59 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
         await cancel.tap();
         await expect(cancel).toBeHidden({ timeout: 200 });
       }).toPass();
+    });
+
+    test("gives the scroll-to-bottom button a 44px touch target", async ({
+      page,
+    }) => {
+      await seedSettings(page, { mode: "demo" });
+      const composer = await openEditor(page, locale, copy);
+      const area = page.locator("[data-scroll-area]");
+
+      /** A swipe's events, and then the scroll it would have caused. */
+      const swipeDown = () =>
+        area.evaluate((element) => {
+          const touch = (type: string, clientY: number) => {
+            const event = new Event(type, { bubbles: true });
+            Object.defineProperty(event, "touches", {
+              value: [{ clientX: 100, clientY }],
+            });
+            element.querySelector("article:last-of-type")!.dispatchEvent(event);
+          };
+          touch("touchstart", 100);
+          touch("touchmove", 160);
+          element.scrollTop -= 300;
+        });
+
+      await composer.tap();
+      // Its Scripted answer is long, so it's still arriving after the swipe.
+      await page.keyboard.type("How do React components work?");
+      await page.getByRole("button", { name: copy.send }).tap();
+      await expect
+        .poll(
+          () =>
+            area.evaluate(
+              (element) => element.scrollHeight - element.clientHeight,
+            ),
+          { timeout: 30_000 },
+        )
+        .toBeGreaterThan(400);
+      await swipeDown();
+
+      const newContent = page.getByRole("button", { name: copy.newContent });
+      await expect(newContent).toBeVisible();
+      await expectTouchTarget(newContent);
+
+      // With nothing more arriving, it's the arrow alone.
+      await page.getByRole("button", { name: copy.stop }).tap();
+      await expect(page.getByRole("button", { name: copy.stop })).toBeHidden();
+      await newContent.tap();
+      await expect(newContent).toBeHidden();
+      await swipeDown();
+
+      const arrow = page.getByRole("button", { name: copy.scrollToBottom });
+      await expect(arrow).toBeVisible();
+      await expectTouchTarget(arrow);
     });
 
     test("stays above the on-screen keyboard and clears the safe area", async ({
