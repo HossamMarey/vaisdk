@@ -99,3 +99,33 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the Google Fonts, brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
 - **Why:** this is logic with its own edge cases that neither seam reaches.
 - **Alternatives:** delete them to match the spec; rejected, it loses coverage and gains nothing.
+
+## Tests set the replay's pace through the chat handler
+
+- **Decision:** `route.ts` is `export const POST = createChatHandler()`. Tests build the same handler with their own `pace`, a function called before every chunk, which resolves at once or holds the stream right there. `createChatTestServer` (beside the route) wraps it for both test seams.
+- **Why:** a Next.js route file may export only route things, and a test has to stop a stream at a chosen point without waiting on, or racing, real time.
+- **Alternatives:** fake timers everywhere; rejected, they can say "after 2 seconds" but not "just before the Tool call's result". They are still used to check the real speed and that an abort leaves no timer.
+
+## Scripted answers are checked by a test of their own
+
+- **Decision:** `scripted-answers.test.ts` in `@sahm/shared` parses everything in `SCRIPTED_ANSWERS` with `scriptedAnswerSchema`, outside the spec's two test seams.
+- **Why:** types can't catch blank text, a Source address that isn't a web page, or two answers with one ID.
+- **Alternatives:** parse each answer when the route replays it; rejected, a broken answer would fail for the person instead of in CI.
+
+## How a Message matches a Scripted answer's keywords
+
+- **Decision:** a keyword matches a whole word, also with a plural "s", and in Arabic also with a joined "و", "ف", "ب", "ك", "ل" or "ال" in front. Each script's keywords are in its own language.
+- **Why:** matching any substring would find "react" in "reactions". An Arabic speaker whose topic no Arabic script covers should get an answer they can read.
+- **Alternatives:** Arabic keywords on the English scripts; rejected, an Arabic question would get an English answer. A stemming library; rejected, too much for a handful of scripts.
+
+## A chart's `series` names a key and a label
+
+- **Decision:** in a ` ```chart ` block, `series` is a list of `{ "key", "label" }`: `key` names the field in each `data` row, and `label` is what the legend shows. `type`, `data` and `xKey` are as in `plan.md` Phase 3.
+- **Why:** `plan.md` doesn't say what a series holds, and the Scripted answers need a shape before Phase 3 writes the schema.
+- **Alternatives:** a list of field names; rejected, the legend would show `population` with no unit.
+
+## `rtl:` goes by `lang`, not `dir`
+
+- **Decision:** the web app redefines the variant as `:where(:lang(ar))`. A **Message** and the composer get a `lang` from their text's first strong letter, the one `dir="auto"` takes the direction from. Anything that sets its own `dir` sets `lang` too.
+- **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Message** included.
+- **Alternatives:** raise the browser targets so `:dir()` survives; rejected, it drops older browsers. A second `ar:` variant for typography; rejected, two variants that always agree.
