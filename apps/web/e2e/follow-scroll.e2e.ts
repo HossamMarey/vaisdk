@@ -1,28 +1,63 @@
 /**
- * The chat follows a streaming Answer until the person scrolls away. The long
- * Conversation page is already taller than any screen.
+ * The chat follows a streaming Answer until the person scrolls away. Each test
+ * starts on a Conversation already taller than the screen.
+ *
+ * It isn't the long Conversation page: until that is virtualised (#61), WebKit
+ * takes seconds to draw each frame of it.
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+/** A short window, so a Conversation soon outgrows it. */
+test.use({ viewport: { width: 1280, height: 600 } });
+// Each test waits for one Scripted answer, and then streams another.
+test.describe.configure({ timeout: 90_000 });
+
+/** Its Scripted answer has a tall diagram and a code block. */
+const OPENING_QUESTION =
+  "Draw a flowchart of how an LLM answer streams from server to browser";
 /** Its Scripted answer is long, so there is time to act while it streams. */
 const QUESTION = "How do React components work?";
-/** Its Scripted answer ends within seconds. */
+/** Its Scripted answer has a table, and ends within seconds. */
 const SHORT_QUESTION =
   "Explain the quadratic formula and solve 2x² − 4x − 6 = 0 step by step";
 
-const openLongConversation = async (page: Page, locale = "en") => {
-  await page.goto(`/${locale}/long-conversation`);
-  await page
-    .getByRole("button", { name: /Try demo mode|جرّب الوضع التجريبي/ })
-    .click();
-};
+const getAnswers = (page: Page) =>
+  page.getByRole("article", { name: /^(Answer|الإجابة)$/ });
 
 const send = async (page: Page, text: string) => {
   const composer = page.getByRole("textbox");
 
   await composer.fill(text);
   await composer.press("Enter");
+};
+
+/** Sends a Message, and waits for its Answer to start arriving. */
+const ask = async (page: Page, text: string) => {
+  const count = await getAnswers(page).count();
+
+  await send(page, text);
+  await expect(getAnswers(page)).toHaveCount(count + 1);
+};
+
+/** Waits until no Answer is streaming. */
+const waitForTheEnd = (page: Page) =>
+  expect(
+    page.getByRole("button", { name: /^(Regenerate|إعادة التوليد)$/ }),
+  ).toBeVisible({ timeout: 40_000 });
+
+const openTallConversation = async (page: Page, locale = "en") => {
+  await page.goto(`/${locale}/chat`);
+  await page
+    .getByRole("button", { name: /Try demo mode|جرّب الوضع التجريبي/ })
+    .click();
+  await ask(page, OPENING_QUESTION);
+  await waitForTheEnd(page);
+  // The diagram is drawn after its text has arrived, and is the tall part.
+  await expect(page.getByRole("figure", { name: /Diagram|مخطط/ })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expectAtBottom(page);
 };
 
 /** The element that scrolls the Conversation. */
@@ -71,8 +106,7 @@ const expectToStayPut = async (page: Page) => {
 const expectAtBottom = (page: Page) =>
   expect.poll(() => getDistanceFromBottom(page)).toBeLessThan(2);
 
-const getStreamingText = (page: Page) =>
-  page.getByRole("article", { name: "Answer" }).last().innerText();
+const getStreamingText = (page: Page) => getAnswers(page).last().innerText();
 
 /** Waits until the streaming Answer has grown by this many characters. */
 const waitForGrowth = async (page: Page, characters = 200) => {
@@ -86,10 +120,9 @@ const waitForGrowth = async (page: Page, characters = 200) => {
 };
 
 test("follows an Answer as it streams", async ({ page }) => {
-  await openLongConversation(page);
-  await expectAtBottom(page);
+  await openTallConversation(page);
 
-  await send(page, QUESTION);
+  await ask(page, QUESTION);
 
   await expect(
     page.getByRole("article", { name: "You" }).last(),
@@ -101,8 +134,8 @@ test("follows an Answer as it streams", async ({ page }) => {
 });
 
 test("stops following when the person turns the wheel up", async ({ page }) => {
-  await openLongConversation(page);
-  await send(page, QUESTION);
+  await openTallConversation(page);
+  await ask(page, QUESTION);
   await waitForGrowth(page);
 
   await turnWheel(page, -600);
@@ -114,9 +147,8 @@ test("stops following when the person turns the wheel up", async ({ page }) => {
 test("resumes with the button, which is shown only while away", async ({
   page,
 }) => {
-  await openLongConversation(page);
+  await openTallConversation(page);
   const button = page.getByRole("button", { name: "Scroll to bottom" });
-  await expectAtBottom(page);
   await expect(button).toBeHidden();
 
   await turnWheel(page, -600);
@@ -124,7 +156,7 @@ test("resumes with the button, which is shown only while away", async ({
 
   await expectAtBottom(page);
   await expect(button).toBeHidden();
-  await send(page, QUESTION);
+  await ask(page, QUESTION);
   await waitForGrowth(page);
   await expectAtBottom(page);
 });
@@ -136,9 +168,7 @@ for (const { locale, plain, withNews } of [
   test(`says there is new content once some arrives, in /${locale}`, async ({
     page,
   }) => {
-    await openLongConversation(page, locale);
-    const answers = page.getByRole("article", { name: /^(Answer|الإجابة)$/ });
-    await expectAtBottom(page);
+    await openTallConversation(page, locale);
 
     // Nothing is arriving yet.
     await turnWheel(page, -600);
@@ -146,8 +176,8 @@ for (const { locale, plain, withNews } of [
     await page.getByRole("button", { name: plain }).click();
     await expectAtBottom(page);
 
-    await send(page, QUESTION);
-    await expect(answers.last()).toContainText("component", {
+    await ask(page, QUESTION);
+    await expect(getAnswers(page).last()).toContainText("component", {
       timeout: 30_000,
     });
     await turnWheel(page, -600);
@@ -161,8 +191,8 @@ for (const { locale, plain, withNews } of [
 }
 
 test("resumes when the person scrolls back to the bottom", async ({ page }) => {
-  await openLongConversation(page);
-  await send(page, QUESTION);
+  await openTallConversation(page);
+  await ask(page, QUESTION);
   await waitForGrowth(page);
   await turnWheel(page, -600);
   await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(500);
@@ -177,12 +207,15 @@ test("resumes when the person scrolls back to the bottom", async ({ page }) => {
 });
 
 test("takes a person who sends a Message to it", async ({ page }) => {
-  await openLongConversation(page);
-  await expectAtBottom(page);
-  await turnWheel(page, -3000);
-  await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(2000);
+  await openTallConversation(page);
+  // One flick all the way to the top.
+  await turnWheel(page, -100_000);
+  await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(500);
+  await expect(
+    page.getByRole("button", { name: "Scroll to bottom" }),
+  ).toBeVisible();
 
-  await send(page, QUESTION);
+  await ask(page, QUESTION);
 
   await expect(
     page.getByRole("article", { name: "You" }).last(),
@@ -194,9 +227,9 @@ test("takes a person who sends a Message to it", async ({ page }) => {
 test("leaves the person in place when a Queued message sends itself", async ({
   page,
 }) => {
-  await openLongConversation(page);
+  await openTallConversation(page);
   const questions = page.getByRole("article", { name: "You" });
-  await send(page, SHORT_QUESTION);
+  await ask(page, SHORT_QUESTION);
   await send(page, QUESTION);
   const queue = page.getByRole("list", { name: "Queued messages" });
   await expect(queue).toBeVisible();
@@ -214,8 +247,8 @@ test("leaves the person in place when a Queued message sends itself", async ({
 
 for (const key of ["PageUp", "ArrowUp", "Home", "Shift+Space"]) {
   test(`stops following when the person presses ${key}`, async ({ page }) => {
-    await openLongConversation(page);
-    await send(page, QUESTION);
+    await openTallConversation(page);
+    await ask(page, QUESTION);
     await waitForGrowth(page);
 
     // Focus in the Conversation, where keys scroll it.
@@ -231,8 +264,8 @@ for (const key of ["PageUp", "ArrowUp", "Home", "Shift+Space"]) {
 }
 
 test("stops following when the person swipes down", async ({ page }) => {
-  await openLongConversation(page);
-  await send(page, QUESTION);
+  await openTallConversation(page);
+  await ask(page, QUESTION);
   await waitForGrowth(page);
 
   // Playwright can't swipe in both browsers, so this is a swipe's events, and
@@ -257,8 +290,8 @@ test("stops following when the person swipes down", async ({ page }) => {
 test("stops following when the person drags the scrollbar up", async ({
   page,
 }) => {
-  await openLongConversation(page);
-  await send(page, QUESTION);
+  await openTallConversation(page);
+  await ask(page, QUESTION);
   await waitForGrowth(page);
   const box = (await getScrollArea(page).boundingBox())!;
 
@@ -278,20 +311,23 @@ test("stops following when the person drags the scrollbar up", async ({
 test("keeps following while the person scrolls inside a code block, a table or a diagram", async ({
   page,
 }) => {
-  await openLongConversation(page);
-  await send(page, QUESTION);
+  test.slow();
+  await openTallConversation(page);
+  await ask(page, SHORT_QUESTION);
+  await waitForTheEnd(page);
+  await ask(page, QUESTION);
   await waitForGrowth(page);
 
-  // Sideways, as in a wide code block or table. These are off screen, so the
-  // events are sent to them directly.
+  // Sideways, as in a wide code block or table. These may be off screen, so
+  // the events are sent to them directly.
   for (const selector of ["pre", "table"]) {
     const block = page.locator(selector).first();
 
     await block.dispatchEvent("wheel", { deltaX: -200, deltaY: -20 });
     await block.dispatchEvent("keydown", { key: "ArrowLeft" });
   }
-  // Up inside a tall diagram, which scrolls it and not the Conversation.
-  const diagram = page.getByRole("figure", { name: "Diagram" }).first();
+  // Up inside the tall diagram, which scrolls it and not the Conversation.
+  const diagram = page.getByRole("figure", { name: "Diagram" });
   await diagram.evaluate((figure) => {
     figure.scrollTop = 100;
   });
@@ -305,8 +341,7 @@ test("keeps following while the person scrolls inside a code block, a table or a
 test("keeps the newest text in view when the composer grows", async ({
   page,
 }) => {
-  await openLongConversation(page);
-  await expectAtBottom(page);
+  await openTallConversation(page);
   const area = getScrollArea(page);
   const height = () => area.evaluate((element) => element.clientHeight);
   const before = await height();
@@ -326,9 +361,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion });
-    await openLongConversation(page);
-    await expectAtBottom(page);
-    await turnWheel(page, -3000);
+    await openTallConversation(page);
+    await turnWheel(page, -100_000);
     await getRestingScrollTop(page);
 
     // How far there still is to go, the moment it's been pressed.
@@ -344,7 +378,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     if (reducedMotion === "reduce") {
       expect(left).toBeLessThan(2);
     } else {
-      expect(left).toBeGreaterThan(1000);
+      expect(left).toBeGreaterThan(500);
     }
     await expectAtBottom(page);
   });
@@ -353,8 +387,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 test("hands focus to the composer when the keyboard presses the button", async ({
   page,
 }) => {
-  await openLongConversation(page);
-  await expectAtBottom(page);
+  await openTallConversation(page);
   await turnWheel(page, -600);
   const button = page.getByRole("button", { name: "Scroll to bottom" });
 
