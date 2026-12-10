@@ -70,6 +70,12 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** the React Native tokens hold pixel numbers only.
 - **Alternatives:** leave the token out of `tokens.ts`; rejected, mobile would silently lack a Brand token the web has.
 
+## Spacing tokens take over Tailwind's named widths
+
+- **Decision:** keep the design.md export's `--spacing-xs` … `--spacing-3xl`, although they replace Tailwind's named widths of the same names. In the compiled CSS, `max-w-sm` is `8px`, not `24rem`; `w-*`, `min-w-*`, `basis-*`, `inline-*` and `max-inline-*` behave the same. For a width, add a named token to `DESIGN.md` (like `message-max-width`), and replace such classes in a copied shadcn component. `columns-*`, `@sm:`, `sm:` and `max-w-4xl` and up are unaffected.
+- **Why:** those variables are what make `p-md` work, and Tailwind looks for a width in `--spacing-*` before `--container-*`.
+- **Alternatives:** also emit `--max-width-sm: var(--container-sm)` and so on; rejected, seven names for each of several Tailwind namespaces, all to bring back widths that aren't Brand tokens. Renaming the spacing tokens; rejected, it loses `p-md`.
+
 ## What lint counts as a raw design value
 
 - **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and utilities with a bracketed value such as `p-[13px]`. Brackets in a variant, such as `data-[state=open]:`, pass.
