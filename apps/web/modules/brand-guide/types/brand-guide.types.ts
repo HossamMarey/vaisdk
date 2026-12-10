@@ -15,6 +15,8 @@ export interface ColorSwatchEntry {
   readonly pairedTokenName: string | null;
   readonly lightPairHex: string | null;
   readonly darkPairHex: string | null;
+  readonly lightLabelHex: string | null;
+  readonly darkLabelHex: string | null;
   readonly lightContrast: number | null;
   readonly darkContrast: number | null;
   readonly isTextToken: boolean;

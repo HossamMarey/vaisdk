@@ -115,6 +115,27 @@ const findPairedToken = (
   return null;
 };
 
+const pickContrastingInk = (
+  backgroundHex: string,
+  colors: Readonly<Record<string, string>>,
+): string | null => {
+  const candidates = [colors["on-surface"], colors["on-surface-dark"]].filter(
+    (value): value is string => typeof value === "string",
+  );
+  if (candidates.length === 0) return null;
+
+  let bestInk = candidates[0] ?? null;
+  let bestContrast = -1;
+  for (const candidate of candidates) {
+    const ratio = getContrastRatio(candidate, backgroundHex);
+    if (ratio > bestContrast) {
+      bestContrast = ratio;
+      bestInk = candidate;
+    }
+  }
+  return bestInk;
+};
+
 /** Groups all color tokens into light/dark pairs with WCAG contrast ratios. */
 export const buildColorGroups = (
   colors: Readonly<Record<string, string>>,
@@ -136,6 +157,12 @@ export const buildColorGroups = (
     const isBorderToken = name === "border";
     const isTextToken = TEXT_COLOR_TOKENS.has(name) || name.startsWith("on-");
 
+    const lightLabelHex = isBorderToken
+      ? pickContrastingInk(lightHex, colors)
+      : null;
+    const darkLabelHex =
+      isBorderToken && darkHex ? pickContrastingInk(darkHex, colors) : null;
+
     const lightContrast =
       !isBorderToken && lightPairHex
         ? getContrastRatio(lightHex, lightPairHex)
@@ -154,6 +181,8 @@ export const buildColorGroups = (
       pairedTokenName,
       lightPairHex,
       darkPairHex,
+      lightLabelHex,
+      darkLabelHex,
       lightContrast,
       darkContrast,
       isTextToken,

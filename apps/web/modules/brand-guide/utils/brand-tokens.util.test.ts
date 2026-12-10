@@ -33,6 +33,11 @@ describe("brand-tokens.util", () => {
     expect(disabledBg?.darkHex).toBeNull();
     expect(disabledBg?.pairedTokenName).toBe("on-disabled");
     expect(disabledBg?.lightContrast).toBeGreaterThanOrEqual(4.5);
+
+    const border = entries.find((entry) => entry.name === "border");
+    expect(border?.isBorderToken).toBe(true);
+    expect(border?.lightLabelHex).toBe(tokens.colors["on-surface"]);
+    expect(border?.darkLabelHex).toBe(tokens.colors["on-surface-dark"]);
   });
 
   it("pairs every Latin typography token with its Arabic sibling and keeps code separate", () => {
