@@ -5,6 +5,7 @@ import type { ChatMessage } from "@sahm/shared";
 import type { Locale } from "@/config/locales.const";
 
 import { getAnswerText } from "../utils/get-answer-text.util";
+import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
 import { MessageItem } from "./message-item";
 
@@ -29,12 +30,6 @@ interface MessageListProps {
   children?: ReactNode;
 }
 
-const hasVisibleParts = (message: ChatMessage): boolean =>
-  message.role === "user" ||
-  message.parts.some((part) =>
-    part.type === "text" ? part.text.length > 0 : part.type !== "step-start",
-  );
-
 export const MessageList = ({
   messages,
   locale,
@@ -52,11 +47,14 @@ export const MessageList = ({
   onRegenerate,
   children,
 }: MessageListProps) => {
-  const visibleMessages = messages.filter(hasVisibleParts);
+  // An Answer that has only just started has nothing to show yet.
+  const visibleMessages = messages.filter(
+    (message) => message.role === "user" || hasVisiblePart(message),
+  );
   const lastMessage = messages.at(-1);
   /** Unset after stopping before any text: there is no Answer to be seen. */
   const latestAnswerId =
-    lastMessage?.role === "assistant" && hasVisibleParts(lastMessage)
+    lastMessage?.role === "assistant" && hasVisiblePart(lastMessage)
       ? lastMessage.id
       : undefined;
   const actionLabels = { copyLabel, copiedLabel, regenerateLabel };

@@ -10,6 +10,7 @@ import type { ChatMessage } from "@sahm/shared";
 import type { Locale } from "@/config/locales.const";
 
 import { CHAT_API_PATH } from "../constants/chat.const";
+import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
@@ -35,12 +36,9 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
   };
   const isAnswering = status === "submitted" || status === "streaming";
   const lastMessage = messages.at(-1);
-  const hasVisibleAnswerPart =
-    lastMessage?.role === "assistant" &&
-    lastMessage.parts.some((part) =>
-      part.type === "text" ? part.text.length > 0 : part.type !== "step-start",
-    );
-  const isWaiting = isAnswering && !hasVisibleAnswerPart;
+  const hasVisibleAnswer =
+    lastMessage?.role === "assistant" && hasVisiblePart(lastMessage);
+  const isWaiting = isAnswering && !hasVisibleAnswer;
   const copy = CHAT_COPY[locale];
 
   return (
