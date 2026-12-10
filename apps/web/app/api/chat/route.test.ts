@@ -37,6 +37,41 @@ describe("POST /api/chat in Demo mode", () => {
     expect(text).toContain("$ax^2 + bx + c = 0$");
     expect(text).toMatch(/\n\|[ :-]+\|[ :|-]+\n/);
   });
+
+  it("streams the Arabic React 19 Scripted answer with its Tool call, Sources, Citations, and TypeScript code", async () => {
+    const response = await askInDemoMode(
+      "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر",
+    );
+
+    expect(response.status).toBe(200);
+
+    const chunks = await readChunks(response);
+    const nonDeltaTypes = chunks
+      .filter((chunk) => chunk.type !== "text-delta")
+      .map((chunk) => chunk.type);
+    const sourceChunks = chunks.filter((chunk) => chunk.type === "source-url");
+    const text = joinText(chunks);
+
+    expect(nonDeltaTypes.slice(0, 3)).toEqual([
+      "start",
+      "tool-input-available",
+      "tool-output-available",
+    ]);
+    expect(sourceChunks.length).toBeGreaterThanOrEqual(3);
+    expect(nonDeltaTypes.indexOf("source-url")).toBeLessThan(
+      nonDeltaTypes.indexOf("text-start"),
+    );
+    expect(nonDeltaTypes.slice(-2)).toEqual(["text-end", "finish"]);
+
+    // Citations match the 1-based Source positions, and a TypeScript code block is included.
+    expect(text).toContain("[1]");
+    expect(text).toContain("[2]");
+    expect(text).toContain("[3]");
+    expect(text).toMatch(/```tsx?\n/);
+    for (const source of sourceChunks) {
+      expect(source.url).toMatch(/^https:\/\/react\.dev\//);
+    }
+  });
 });
 
 /** The chunks of a replay of these steps, leaving out the pieces of text. */

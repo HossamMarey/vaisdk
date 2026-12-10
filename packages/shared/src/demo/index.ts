@@ -7,6 +7,7 @@ export {
   type ChooseScriptedAnswer,
 } from "./choose-scripted-answer.util";
 export { QUADRATIC_FORMULA_ANSWER } from "./quadratic-formula-answer.const";
+export { REACT_19_FEATURES_ANSWER } from "./react-19-features-answer.const";
 export {
   scriptedAnswerSchema,
   type ScriptedAnswer,
