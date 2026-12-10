@@ -130,6 +130,10 @@ export const createFind = ({
   };
 
   const findAll = () => {
+    // Nothing to look for, so no Message needs reading.
+    if (needle === "") {
+      return [];
+    }
     const last = chat.messages.at(-1);
     const isAnswering =
       chat.status === "submitted" || chat.status === "streaming";
@@ -204,19 +208,24 @@ export const createFind = ({
     recountTimer ??= setTimeout(recount, FIND_RECOUNT_MS);
   };
 
-  const setQuery = (query: string) => {
+  /** Looks for `query` from where the person is, without moving there yet. */
+  const lookFor = (query: string) => {
     store.setState({ query });
     needle = foldSearchText(query).text;
     matches = findAll();
     isShown = false;
     const area = getArea();
 
-    if (matches.length === 0 || !area) {
-      stopRevealing?.();
-      publish(undefined);
-      return;
-    }
-    publish(findFirstInView(area, matches, chat.messages, needle));
+    publish(
+      matches.length > 0 && area
+        ? findFirstInView(area, matches, chat.messages, needle)
+        : undefined,
+    );
+  };
+
+  const setQuery = (query: string) => {
+    stopRevealing?.();
+    lookFor(query);
     show();
   };
 
@@ -269,9 +278,8 @@ export const createFind = ({
       }
       opener = from;
       stopWatching = watch();
-      // What was last looked for, counted again without moving anywhere.
-      needle = foldSearchText(query).text;
-      recount();
+      // What was last looked for.
+      lookFor(query);
     },
     close: () => {
       if (!store.getState().isOpen) {
