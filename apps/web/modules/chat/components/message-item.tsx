@@ -13,8 +13,7 @@ import {
   type ToolCallStatus,
 } from "@/modules/tool-calls";
 
-import { getAnswerText } from "../utils/get-answer-text.util";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { getMessageLang } from "../utils/get-message-lang.util";
 import { isVisiblePart } from "../utils/has-visible-part.util";
 import { ReasoningBlock } from "./reasoning-block";
 
@@ -87,7 +86,7 @@ export const MessageItem = ({
     <article
       dir="auto"
       // Picks the typography; `dir="auto"` alone can't be styled in every browser.
-      lang={getTextLang(getAnswerText(message))}
+      lang={getMessageLang(message)}
       aria-label={isUser ? copy.userMessageLabel : copy.answerLabel}
       className={cn(
         "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",

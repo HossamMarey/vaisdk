@@ -213,3 +213,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Markdown renderer turns an image into a link with its alt text (or its address, when it has none), opening in a new tab. At an address that isn't `http`, `https` or `mailto`, and inside another link, only the words are left.
 - **Why:** an **Answer** is text from a **Model**, and loading an image from it would tell another site that, and when, the person read it. The address itself could carry parts of the **Conversation**.
 - **Alternatives:** load images through a proxy on Sahm's server; rejected, more to build and run for a chat that never needs pictures. Drop them; rejected, the person would lose the link.
+
+## A Message's language is read from the drawn Markdown
+
+- **Decision:** a **Message**'s `lang` comes from the first letter of its parsed Markdown outside code and links, which `dir="auto"` passes over because they set `dir` or sit in a `<bdi>`. A **Message** whose letters are all in there is `en`. The composer and **Reasoning** are plain text and still go by their first letter.
+- **Why:** the typography has to agree with the direction the browser picks. So anything else drawn inside a **Message**, such as a button or a label, needs its own `dir`.
+- **Alternatives:** strip code from the source with patterns; rejected, it would disagree with the parser on unsafe links, raw HTML and open fences.

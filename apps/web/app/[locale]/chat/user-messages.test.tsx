@@ -85,10 +85,7 @@ describe("a formatted user Message", () => {
   });
 
   it("keeps a single line break, which an Answer doesn't", async () => {
-    const { send, getMessage, getAnswer } = await openChat(
-      "en",
-      "Three\nFour",
-    );
+    const { send, getMessage, getAnswer } = await openChat("en", "Three\nFour");
 
     await send("One\nTwo");
 
@@ -117,4 +114,79 @@ describe("a formatted user Message", () => {
     expect(within(getMessage()).queryByRole("link")).toBeNull();
     expect(within(getMessage()).queryByRole("button")).toBeNull();
   });
+});
+
+/**
+ * The first letter `dir="auto"` goes by: it passes over `<bdi>` and whatever
+ * sets its own direction (the HTML standard's rule, which jsdom doesn't run).
+ */
+const findDirectionLetter = (element: Element): string | undefined => {
+  for (const node of element.childNodes) {
+    if (node instanceof Element) {
+      if (node.tagName === "BDI" || node.hasAttribute("dir")) {
+        continue;
+      }
+      const letter = findDirectionLetter(node);
+
+      if (letter) {
+        return letter;
+      }
+    } else {
+      const letter = /\p{L}/u.exec(node.textContent ?? "")?.[0];
+
+      if (letter) {
+        return letter;
+      }
+    }
+  }
+
+  return undefined;
+};
+
+describe("a Message's direction and language", () => {
+  /** Each begins with code and a link in the other script. */
+  const MESSAGES = {
+    ar: "```ts\nconst total = 0;\n```\n\n`total` في [React](https://react.dev) لا يتغير.",
+    en: "```py\n# المجموع\ntotal = 0\n```\n\n`المجموع` in [الدليل](https://react.dev) stays zero.",
+  };
+
+  it.each([
+    ["ar", "en", /\p{Script=Arabic}/u],
+    ["ar", "ar", /\p{Script=Arabic}/u],
+    ["en", "en", /\p{Script=Latin}/u],
+    ["en", "ar", /\p{Script=Latin}/u],
+  ] as const)(
+    "come from the prose of an %s Message that begins with code, in the %s UI",
+    async (language, locale, script) => {
+      const { send, getMessage, getAnswer } = await openChat(
+        locale,
+        MESSAGES[language],
+      );
+
+      await send(MESSAGES[language]);
+
+      for (const article of [getMessage(), getAnswer()]) {
+        expect(article.getAttribute("dir")).toBe("auto");
+        expect(article.getAttribute("lang")).toBe(language);
+        // The typography agrees with the direction the browser picks.
+        expect(findDirectionLetter(article)).toMatch(script);
+        for (const code of article.querySelectorAll("pre, p code")) {
+          expect(code.getAttribute("dir")).toBe("ltr");
+          expect(code.getAttribute("lang")).toBe("en");
+        }
+      }
+    },
+  );
+
+  it.each(["en", "ar"] as const)(
+    "run left to right when a Message is only code, in the %s UI",
+    async (locale) => {
+      const { send, getMessage } = await openChat(locale);
+
+      await send("```\nسهم\n```");
+
+      expect(findDirectionLetter(getMessage())).toBeUndefined();
+      expect(getMessage().getAttribute("lang")).toBe("en");
+    },
+  );
 });

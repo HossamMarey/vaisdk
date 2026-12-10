@@ -23,9 +23,7 @@ describe("shouldKeepLineBreaks", () => {
     ["a hard break, once", "One  \nTwo\\\nThree", "p", ["One⏎Two⏎Three"]],
     ["a blank line, as two paragraphs", "One\n\nTwo", "p", ["One", "Two"]],
   ])("keeps the line breaks of %s", (_, text, selector, expected) => {
-    const { container } = render(
-      <Markdown text={text} shouldKeepLineBreaks />,
-    );
+    const { container } = render(<Markdown text={text} shouldKeepLineBreaks />);
 
     expect(readLines(container, selector)).toEqual(expected);
   });
