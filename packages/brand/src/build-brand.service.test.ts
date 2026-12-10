@@ -166,12 +166,27 @@ describe("a DESIGN.md without a Brand token the shadcn variables need", () => {
       expect.objectContaining({ severity: "error", path }),
     );
   });
+});
 
-  it("does not build when the front matter cannot be parsed", () => {
-    const result = buildBrand("---\ncolors: [\n---\n");
+describe("a DESIGN.md whose front matter cannot be parsed", () => {
+  // One closing quote deleted from the real file.
+  const result = buildBrand(
+    DESIGN_MD.replace('"oklch(0.50 0.17 252)"', '"oklch(0.50 0.17 252)'),
+  );
 
+  it("does not build", () => {
     expect(result.ok).toBe(false);
     expect(result.files).toEqual({});
+  });
+
+  it("reports the YAML problem as the one error", () => {
+    expect(
+      result.findings.filter((finding) => finding.severity === "error"),
+    ).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining('Missing closing "quote'),
+      }),
+    ]);
   });
 });
 
