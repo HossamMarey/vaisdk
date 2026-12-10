@@ -27,24 +27,53 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
     transport: TRANSPORT,
   });
   const isAnswering = status === "submitted" || status === "streaming";
+  const lastMessage = messages.at(-1);
+  const hasVisibleAnswerPart =
+    lastMessage?.role === "assistant" &&
+    lastMessage.parts.some((part) =>
+      part.type === "text" ? part.text.length > 0 : part.type !== "step-start",
+    );
+  const isWaiting = isAnswering && !hasVisibleAnswerPart;
   const copy = CHAT_COPY[locale];
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-message-max-width flex-col gap-lg p-lg">
-      <h1 className="text-heading-md font-semibold">{APP_NAME[locale]}</h1>
-      <MessageList
-        messages={messages}
-        userMessageLabel={copy.userMessageLabel}
-        answerLabel={copy.answerLabel}
-        demoNote={copy.demoNote}
-      />
-      <Composer
-        label={copy.composerLabel}
-        placeholder={copy.composerPlaceholder}
-        sendLabel={copy.sendLabel}
-        isAnswering={isAnswering}
-        onSend={(text) => void sendMessage({ text })}
-      />
-    </main>
+    <div className="flex h-dvh flex-col bg-surface text-on-surface">
+      <header className="shrink-0 border-b border-border bg-surface/95 px-lg py-md backdrop-blur-sm sm:px-xl">
+        <div className="mx-auto flex w-full max-w-message-max-width items-center justify-between">
+          <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
+            {APP_NAME[locale]}
+          </h1>
+        </div>
+      </header>
+
+      <main className="flex min-h-0 flex-1 flex-col">
+        <div className="flex-1 overflow-y-auto px-lg py-xl sm:px-xl">
+          <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
+            <MessageList
+              messages={messages}
+              userMessageLabel={copy.userMessageLabel}
+              answerLabel={copy.answerLabel}
+              demoNote={copy.demoNote}
+              welcomeTitle={copy.welcomeTitle}
+              welcomeSubtitle={copy.welcomeSubtitle}
+              waitingLabel={copy.waitingLabel}
+              isWaiting={isWaiting}
+            />
+          </div>
+        </div>
+
+        <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">
+          <div className="mx-auto w-full max-w-message-max-width">
+            <Composer
+              label={copy.composerLabel}
+              placeholder={copy.composerPlaceholder}
+              sendLabel={copy.sendLabel}
+              isAnswering={isAnswering}
+              onSend={(text) => void sendMessage({ text })}
+            />
+          </div>
+        </div>
+      </main>
+    </div>
   );
 };

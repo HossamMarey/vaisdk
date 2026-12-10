@@ -62,14 +62,13 @@ describe("the Demo mode note", () => {
     expect(getAnswers()[0]?.contains(screen.getByRole("note"))).toBe(true);
   });
 
-  it("shows before the Answer's text arrives", async () => {
-    const { server, send, getAnswers, getNotes } = await renderChat("en");
-    server.holdBefore((next) => next.type === "text-start");
+  it("shows while the Answer is still arriving", async () => {
+    const { server, send, getNotes } = await renderChat("en");
+    server.holdBefore((_, sentText) => sentText.length > 0);
 
     await send("How do I solve a quadratic equation?");
 
     await waitFor(() => expect(getNotes()).toEqual([LOCALES.en.note]));
-    expect(getAnswers()[0]?.textContent).toBe(LOCALES.en.note);
     server.release();
   });
 

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 /** The chat screen, with its requests answered by the real chat route. */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -45,6 +51,37 @@ afterEach(() => {
 });
 
 describe("chat screen", () => {
+  it("shows a short welcome in an empty Conversation and hides it after sending", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((next) => next.type === "start");
+
+    expect(
+      screen.getByRole("heading", { name: "What would you like to know?" }),
+    ).toBeDefined();
+
+    await user.type(getComposer(), "Explain the quadratic formula");
+    await user.click(getSendButton());
+
+    expect(
+      screen.queryByRole("heading", { name: "What would you like to know?" }),
+    ).toBeNull();
+  });
+
+  it("shows a waiting state between sending and the first word", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((next) => next.type === "start");
+
+    await user.type(getComposer(), "Explain the quadratic formula");
+    await user.click(getSendButton());
+
+    expect(screen.getByRole("status").textContent).toContain("Answering…");
+
+    server.release();
+    await waitForAnswers(1);
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("shows the Message at once and clears the composer", async () => {
     const { server, user } = await renderChat();
     server.holdBefore((next) => next.type === "start");
@@ -138,9 +175,76 @@ describe("chat screen", () => {
     server.release();
     await waitForAnswers(1);
   });
+
+  it("sends on Enter and adds a line on Shift+Enter", async () => {
+    const { fetch, user } = await renderChat();
+
+    await user.type(
+      getComposer(),
+      "Quadratic line{Shift>}{Enter}{/Shift}Second",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getComposer().value).toBe("Quadratic line\nSecond");
+
+    await user.keyboard("{Enter}");
+
+    expect(getMessages()).toEqual(["Quadratic line\nSecond"]);
+    expect(getComposer().value).toBe("");
+    await waitForAnswers(1);
+  });
+
+  it("ignores Enter during input method composition", async () => {
+    const { fetch, user } = await renderChat();
+    const composer = getComposer();
+
+    await user.type(composer, "مرحبا");
+    fireEvent.compositionStart(composer);
+    const enterEvent = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    composer.dispatchEvent(enterEvent);
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getMessages()).toEqual([]);
+    expect(composer.value).toBe("مرحبا");
+    expect(enterEvent.defaultPrevented).toBe(false);
+
+    fireEvent.compositionEnd(composer);
+    await user.keyboard("{Enter}");
+
+    expect(getMessages()).toEqual(["مرحبا"]);
+    await waitFor(() => expect(getAnswers()[0]).toContain(ARABIC_ANSWER_END));
+  });
 });
 
 describe("chat screen in Arabic", () => {
+  it("shows Arabic welcome and waiting copy before the Answer arrives", async () => {
+    const { server, user } = await renderChat("ar");
+    server.holdBefore((next) => next.type === "start");
+
+    expect(
+      screen.getByRole("heading", { name: "ما الذي تود معرفته؟" }),
+    ).toBeDefined();
+
+    await user.type(
+      screen.getByRole("textbox", { name: "الرسالة" }),
+      "اعكس هذا النص",
+    );
+    await user.click(screen.getByRole("button", { name: "إرسال" }));
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "جارٍ كتابة الإجابة…",
+    );
+
+    server.release();
+    await waitFor(() =>
+      expect(getTexts("الإجابة")[0]).toContain(ARABIC_ANSWER_END),
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("streams the Scripted answer, with the controls in Arabic", async () => {
     const { user } = await renderChat("ar");
 
@@ -154,5 +258,29 @@ describe("chat screen in Arabic", () => {
     await waitFor(() =>
       expect(getTexts("الإجابة")[0]).toContain(ARABIC_ANSWER_END),
     );
+  });
+
+  it("gives each Message its own direction and mirrors the directional send icon in RTL", async () => {
+    const { user } = await renderChat("ar");
+
+    const sendButton = screen.getByRole("button", { name: "إرسال" });
+    const sendIcon = sendButton.querySelector("svg");
+    expect(sendIcon).not.toBeNull();
+    expect(sendIcon?.getAttribute("class")).toContain("rtl:-scale-x-100");
+
+    await user.type(
+      screen.getByRole("textbox", { name: "الرسالة" }),
+      "اعكس هذا النص",
+    );
+    await user.click(sendButton);
+
+    await waitFor(() =>
+      expect(getTexts("الإجابة")[0]).toContain(ARABIC_ANSWER_END),
+    );
+
+    const userArticle = screen.getByRole("article", { name: "أنت" });
+    const answerArticle = screen.getByRole("article", { name: "الإجابة" });
+    expect(userArticle.getAttribute("dir")).toBe("auto");
+    expect(answerArticle.getAttribute("dir")).toBe("auto");
   });
 });
