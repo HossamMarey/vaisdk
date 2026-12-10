@@ -23,7 +23,8 @@ const LOCALES = {
 type Copy = (typeof LOCALES)["en"];
 
 const openChat = async (page: Page, locale: string, copy: Copy) => {
-  await page.goto(`/${locale}/chat`);
+  // Not until "load", which waits for the editor's script when it comes early.
+  await page.goto(`/${locale}/chat`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: copy.tryDemo }).click();
 
   return page.getByRole("textbox", { name: copy.composer });
@@ -97,6 +98,39 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
 
       expect(sent).toBe(copy.typed.join("\n"));
       await expect(composer).toHaveText("");
+    });
+
+    test("leaves alone an Enter that belongs to an input method", async ({
+      page,
+    }) => {
+      const composer = await openEditor(page, locale, copy);
+      await composer.click();
+      await page.keyboard.type(copy.early);
+      let requestCount = 0;
+      page.on("request", (request) => {
+        requestCount += request.url().endsWith("/api/chat") ? 1 : 0;
+      });
+
+      // Safari can report the Enter that ends a word with `isComposing` false.
+      for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+        const isLeftAlone = await composer.evaluate(
+          (box, options) =>
+            box.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key: "Enter",
+                bubbles: true,
+                cancelable: true,
+                ...options,
+              }),
+            ),
+          init,
+        );
+        expect(isLeftAlone).toBe(true);
+      }
+
+      await expect(composer.locator("p")).toHaveCount(1);
+      await expect(composer).toHaveText(copy.early);
+      expect(requestCount).toBe(0);
     });
 
     test("keeps the text, cursor and focus of what was typed before the editor loaded", async ({

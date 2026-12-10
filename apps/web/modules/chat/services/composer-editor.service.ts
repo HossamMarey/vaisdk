@@ -14,6 +14,7 @@ import { splitBlock } from "@tiptap/pm/commands";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import { isImeKey } from "../utils/is-ime-key.util";
 
 export interface ComposerEditor extends ComposerDraft {
   destroy: () => void;
@@ -78,6 +79,10 @@ export const createComposerEditor = ({
       handleDOMEvents: {
         // Ahead of ProseMirror's own handling, which on iOS loses Shift.
         keydown: (view, event) => {
+          // An input method's Enter: ProseMirror mustn't add a line either.
+          if (event.key === "Enter" && isImeKey(event)) {
+            return true;
+          }
           if (onKeyDown(event)) {
             return true;
           }

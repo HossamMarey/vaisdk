@@ -255,6 +255,26 @@ describe("chat screen", () => {
   });
 });
 
+describe("the Enter that belongs to an input method", () => {
+  it.each([
+    ["isComposing is true", { isComposing: true }],
+    // Safari can report the Enter that ends a word with `isComposing` false.
+    ["keyCode is 229", { keyCode: 229 }],
+  ])("does nothing when %s", async (_, init) => {
+    const { fetch, user } = await renderChat();
+    await user.type(getComposer(), "مرحبا");
+
+    const isLeftAlone = fireEvent.keyDown(getComposer(), {
+      key: "Enter",
+      ...init,
+    });
+
+    expect(isLeftAlone).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getComposer().value).toBe("مرحبا");
+  });
+});
+
 describe("stopping an Answer", () => {
   it("keeps the text that arrived and ends the server's replay", async () => {
     const { server, user } = await renderChat();

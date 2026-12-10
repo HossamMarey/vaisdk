@@ -13,6 +13,7 @@ import { cn } from "@/common/utils/cn.util";
 import { useComposerEditor } from "../hooks/use-composer-editor";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getTextLang } from "../utils/get-text-lang.util";
+import { isImeKey } from "../utils/is-ime-key.util";
 
 interface DraftFieldProps {
   ref: Ref<ComposerDraft>;
@@ -57,7 +58,7 @@ export const DraftField = ({
   useLayoutEffect(() => reportEarlyText(), []);
 
   const handleKeyDown = (event: KeyboardEvent): boolean => {
-    if (event.isComposing || isComposingRef.current) {
+    if (isImeKey(event) || isComposingRef.current) {
       return false;
     }
     return onKeyDown(event);
