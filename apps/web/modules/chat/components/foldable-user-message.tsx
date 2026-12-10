@@ -26,11 +26,11 @@ interface FoldableUserMessageProps {
 const DEFAULT_FOLD_HEIGHT_REM = 11;
 const DEFAULT_ROOT_FONT_SIZE_PX = 16;
 
-interface PendingScrollAnchor {
+type PendingScrollAnchor = {
   scroller: HTMLElement;
   anchor: HTMLElement;
   topBefore: number;
-}
+};
 
 /** Nearest vertically scrollable ancestor, if any. */
 const findScrollContainer = (element: HTMLElement): HTMLElement | null => {
