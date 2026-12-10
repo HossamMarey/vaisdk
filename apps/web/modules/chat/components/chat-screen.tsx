@@ -131,7 +131,8 @@ const Chat = ({ locale }: ChatScreenProps) => {
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col">
-        <div className="flex-1 overflow-y-auto px-lg py-xl sm:px-xl">
+        {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
+        <div className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl">
           <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
             <MessageList
               chat={chat}

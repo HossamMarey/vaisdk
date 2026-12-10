@@ -114,6 +114,16 @@ describe("chat screen", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("keeps room for the scrollbar, so its arrival doesn't rewrap the text", async () => {
+    await renderChat();
+    const scroller = screen.getByRole("main").firstElementChild;
+
+    // jsdom has no scrollbars, so the class that keeps their room stands for it.
+    expect(scroller?.classList).toContain("overflow-y-auto");
+    // On both sides, so the Conversation stays in line with the composer.
+    expect(scroller?.classList).toContain("scrollbar-gutter-both");
+  });
+
   it("shows the Message at once and clears the composer", async () => {
     const { server, user } = await renderChat();
     server.holdBefore((next) => next.type === "start");
