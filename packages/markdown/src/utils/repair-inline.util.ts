@@ -8,6 +8,8 @@ const SPACE = /\s/;
 const PUNCTUATION = /[\p{P}\p{S}]/u;
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 const DIGIT = /\p{N}/u;
+/** The digits that stop a `$` from closing math. */
+const DECIMAL_DIGIT = /\p{Nd}/u;
 
 /**
  * A price such as `$5`, `$1,000.50` or `$5k`: a number that nothing mathematical
@@ -67,9 +69,17 @@ const readFlanks = (text: string, start: number, end: number) => {
   return { canOpen: isLeft && !isProduct, canClose: isRight };
 };
 
-/** Where a code span's closing run of exactly `length` backticks ends. */
-const findCodeEnd = (text: string, from: number, length: number) => {
-  for (const match of text.slice(from).matchAll(/`+/g)) {
+/**
+ * Where the next run of exactly `length` markers ends, such as the backticks
+ * that close a code span. `runs` matches a run of the marker.
+ */
+const findRunEnd = (
+  text: string,
+  from: number,
+  runs: RegExp,
+  length: number,
+) => {
+  for (const match of text.slice(from).matchAll(runs)) {
     if (match[0].length === length) {
       return from + match.index + length;
     }
@@ -104,32 +114,33 @@ const dropBracket = (text: string, bracket: number, end = text.length) =>
   text.slice(bracket + 1, end);
 
 /**
- * Where the math that a `$` or `$$` at `start` opens ends. `start` itself when
- * it opens none, and undefined while its end hasn't arrived.
+ * Where the math that a run of `$` at `start` opens ends. `start` itself when it
+ * opens none, and undefined while its end hasn't arrived. What has arrived whole
+ * is read as the renderer reads it (`remarkKeepPrices`): the next run as long
+ * closes it or nothing does, and no backslash stops it.
  */
 const findMathEnd = (text: string, start: number, length: number) => {
   const after = text[start + length] ?? "";
+  const isSingle = length === 1;
 
-  if (length > 2) {
+  // A single `$` opens math only with no space after it.
+  if (isSingle && (after === "" || SPACE.test(after))) {
     return start;
   }
-  if (length === 2) {
-    const closing = text.indexOf("$$", start + 2);
+  const end = findRunEnd(text, start + length, /\$+/g, length);
 
-    if (closing !== -1) {
-      return closing + 2;
-    }
+  if (end === undefined) {
+    // So far it may be a price, or `$$` standing on its own.
+    const isText = isSingle ? PRICE.test(text.slice(start)) : SPACE.test(after);
 
-    return SPACE.test(after) ? start : undefined;
+    return isText ? start : undefined;
   }
-  if (after === "" || SPACE.test(after) || PRICE.test(text.slice(start))) {
-    return start;
-  }
-  // The closing `$` has no space before it and no digit after it.
-  const closing = /(?<![\s\\])\$(?!\d)/g;
-  closing.lastIndex = start + 1;
+  // It closes a single `$` only with no space before it and no digit after.
+  const isRefused =
+    isSingle &&
+    (SPACE.test(text.charAt(end - 2)) || DECIMAL_DIGIT.test(text.charAt(end)));
 
-  return closing.exec(text) ? closing.lastIndex : undefined;
+  return isRefused ? start : end;
 };
 
 /** Pairs a closing run with the openers it ends. Returns how much it used. */
@@ -173,7 +184,7 @@ export const repairInline = (text: string): string => {
     }
     if (char === "`") {
       const length = countRun(text, index);
-      const codeEnd = findCodeEnd(text, index + length, length);
+      const codeEnd = findRunEnd(text, index + length, /`+/g, length);
 
       if (codeEnd !== undefined) {
         index = codeEnd;

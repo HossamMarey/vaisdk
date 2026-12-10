@@ -22,9 +22,9 @@ import {
 } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
 
-/** The first and last words of the quadratic formula Scripted answer. */
+/** Words from the first and last sentences of the quadratic formula Scripted answer. */
 const ANSWER_START = "The quadratic formula solves";
-const ANSWER_END = "So the solutions are $x = 3$ and $x = -1$.";
+const ANSWER_END = "So the solutions are";
 const REACT_19_PROMPT = "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر";
 /** The last words of the Arabic Scripted answer about reversing text. */
 const ARABIC_ANSWER_END = "التفاصيل في توثيق MDN.";
