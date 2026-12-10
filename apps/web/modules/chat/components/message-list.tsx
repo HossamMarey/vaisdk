@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { ChatMessage } from "@sahm/shared";
 
 import { MessageItem } from "./message-item";
@@ -11,6 +13,8 @@ interface MessageListProps {
   welcomeSubtitle: string;
   waitingLabel: string;
   isWaiting: boolean;
+  /** Shown after the last Message, such as an error. */
+  children?: ReactNode;
 }
 
 const hasVisibleParts = (message: ChatMessage): boolean =>
@@ -28,6 +32,7 @@ export const MessageList = ({
   welcomeSubtitle,
   waitingLabel,
   isWaiting,
+  children,
 }: MessageListProps) => {
   const visibleMessages = messages.filter(hasVisibleParts);
 
@@ -68,6 +73,7 @@ export const MessageList = ({
           <span>{waitingLabel}</span>
         </div>
       ) : null}
+      {children}
     </div>
   );
 };
