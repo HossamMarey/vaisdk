@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
 
+import { useParsedBlock } from "../hooks/use-parsed-block";
 import { MarkdownBlockContext } from "../store/markdown-block-context";
 import type { MarkdownComponents } from "../types/markdown-components.types";
 import { BlockContent } from "./block-content";
@@ -17,11 +18,12 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   components,
 }: MarkdownBlockProps) {
   const block = useMemo(() => ({ source, isLive }), [source, isLive]);
+  const tree = useParsedBlock(source, isLive);
 
   return (
     <MarkdownBlockContext value={block}>
       <div data-live={isLive ? "" : undefined}>
-        <BlockContent source={source} components={components} />
+        <BlockContent tree={tree} components={components} />
       </div>
     </MarkdownBlockContext>
   );
