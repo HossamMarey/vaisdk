@@ -4,6 +4,7 @@ import {
   lint,
 } from "@google/design.md/linter";
 
+import { generateComponentsTs } from "./component-tokens.util.ts";
 import { generateTokensJson } from "./dtcg-json.util.ts";
 import { generateTokensTs } from "./native-tokens.util.ts";
 import { findUnconvertibleSizes } from "./native-values.util.ts";
@@ -29,6 +30,7 @@ const GENERATORS: Record<string, (designSystem: DesignSystemState) => string> =
     "shadcn.css": generateShadcnCss,
     "tokens.json": generateTokensJson,
     "tokens.ts": generateTokensTs,
+    "components.ts": generateComponentsTs,
   };
 
 /** Turns the text of a DESIGN.md into the generated brand files. */

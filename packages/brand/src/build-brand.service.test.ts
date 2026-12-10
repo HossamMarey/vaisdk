@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -17,6 +20,16 @@ describe("the real DESIGN.md", () => {
 
   it("builds", () => {
     expect(result.ok).toBe(true);
+  });
+
+  it("produces all five generated files", () => {
+    expect(Object.keys(result.files).sort()).toEqual([
+      "components.ts",
+      "shadcn.css",
+      "theme.css",
+      "tokens.json",
+      "tokens.ts",
+    ]);
   });
 
   it("produces a Tailwind v4 theme with the generated header", () => {
@@ -143,6 +156,89 @@ describe("a DESIGN.md with a size that has no pixel value", () => {
     expect(result.findings).toContainEqual(
       expect.objectContaining({ severity: "error", path }),
     );
+  });
+});
+
+describe("the component tokens", async () => {
+  const source =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files[
+      "components.ts"
+    ] ?? "";
+  const components = await loadExport(source, "components");
+
+  it("start with the generated header", () => {
+    expect(source.startsWith(HEADER)).toBe(true);
+  });
+
+  it("resolve every reference to its value, in pixels", () => {
+    // button-primary points at colors, rounded, spacing and typography tokens.
+    expect(components["button-primary"]).toEqual({
+      backgroundColor: "#112233",
+      textColor: expect.stringMatching(/^#[0-9a-f]{6}$/),
+      typography: {
+        fontFamily: "IBM Plex Sans",
+        fontSize: 13,
+        fontWeight: 500,
+        letterSpacing: 0,
+      },
+      rounded: 9999,
+      padding: 12,
+      height: 36,
+    });
+    expect(source).not.toMatch(/\{(colors|typography|rounded|spacing)\./);
+  });
+
+  it("keep each state as its own entry", () => {
+    expect(Object.keys(components)).toEqual(
+      expect.arrayContaining([
+        "button-primary-hover",
+        "button-primary-pressed",
+        "button-primary-disabled",
+      ]),
+    );
+  });
+
+  it("keep a size with no pixel value as written", async () => {
+    const designMd = DESIGN_MD.replace("    height: 36px", "    height: 100%");
+    const built = buildBrand(designMd).files["components.ts"] ?? "";
+
+    expect(
+      (await loadExport(built, "components"))["button-primary"].height,
+    ).toBe("100%");
+  });
+});
+
+describe("the generated TypeScript", () => {
+  it("compiles under the workspace's strict settings", () => {
+    const { files } = buildBrand(DESIGN_MD);
+    const directory = mkdtempSync(join(tmpdir(), "sahm-brand-"));
+
+    try {
+      const paths = ["tokens.ts", "components.ts"].map((name) => {
+        const path = join(directory, name);
+        expect(files[name]).toBeDefined();
+        writeFileSync(path, files[name] ?? "");
+        return path;
+      });
+      const config = ts.getParsedCommandLineOfConfigFile(
+        fileURLToPath(import.meta.resolve("@sahm/config/tsconfig/base.json")),
+        {},
+        { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
+      );
+      expect(config?.options.strict).toBe(true);
+
+      const program = ts.createProgram(paths, config?.options ?? {});
+
+      expect(
+        ts
+          .getPreEmitDiagnostics(program)
+          .map((diagnostic) =>
+            ts.flattenDiagnosticMessageText(diagnostic.messageText, " "),
+          ),
+      ).toEqual([]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
 
