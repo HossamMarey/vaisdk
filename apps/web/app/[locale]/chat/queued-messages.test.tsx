@@ -433,3 +433,45 @@ describe("just after Stop", () => {
     await waitFor(() => expect(getMessages()).toHaveLength(2));
   });
 });
+
+describe("the queue in Arabic", () => {
+  it("names its controls in Arabic, and gives each Queued message its own direction", async () => {
+    const { server, user } = await openChat("ar");
+    server.holdBefore((_, sentText) => sentText.length > 0);
+    const composer = () => screen.getByRole("textbox", { name: "الرسالة" });
+    await user.type(composer(), "Explain the quadratic formula{Enter}");
+    await waitFor(() =>
+      expect(screen.getByRole("article", { name: "الإجابة" })).toBeDefined(),
+    );
+
+    await user.type(composer(), "مرحبا");
+    expect(screen.getByRole("button", { name: "إيقاف" })).toBeDefined();
+    await user.click(
+      screen.getByRole("button", { name: "إضافة إلى الانتظار" }),
+    );
+    await user.type(composer(), "Hello{Enter}");
+
+    const queue = screen.getByRole("list", { name: "رسائل في الانتظار" });
+    expect(screen.getByText("التالي")).toBeDefined();
+    expect(
+      within(queue).getAllByRole("button", { name: "إزالة" }),
+    ).toHaveLength(2);
+    expect(
+      ["مرحبا", "Hello"].map((text) => {
+        const line = within(queue).getByText(text);
+
+        return [line.getAttribute("dir"), line.getAttribute("lang")];
+      }),
+    ).toEqual([
+      ["auto", "ar"],
+      ["auto", "en"],
+    ]);
+
+    await user.click(screen.getByRole("button", { name: "إيقاف" }));
+
+    expect(
+      await screen.findByRole("button", { name: "إرسال المنتظِرة" }),
+    ).toBeDefined();
+    expect(screen.getByText("قائمة الانتظار متوقفة مؤقتًا")).toBeDefined();
+  });
+});
