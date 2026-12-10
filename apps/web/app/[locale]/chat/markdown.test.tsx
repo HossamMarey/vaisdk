@@ -319,3 +319,55 @@ describe("copying a formatted Answer", () => {
     expect(await navigator.clipboard.readText()).toBe(text);
   });
 });
+
+describe("code blocks", () => {
+  it("shows plain code before its fence closes, then highlights it with Brand tokens", async () => {
+    const { server, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```ts\nconst answer = 42;\n```"),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("const answer = 42;"));
+
+    await ask("Go");
+
+    await waitFor(() =>
+      expect(getAnswer().querySelector("pre")?.textContent).toContain(
+        "const answer = 42;",
+      ),
+    );
+    // Language header is shown and code is still plain (no highlighted spans).
+    expect(within(getAnswer()).getByText("ts")).toBeDefined();
+    expect(getAnswer().querySelector("pre span[style]")).toBeNull();
+
+    server.release();
+    await waitForEnd();
+
+    // Once the fence closes, Shiki highlights using Sahm's Brand token variables.
+    await waitFor(() => {
+      const styledSpans = Array.from(
+        getAnswer().querySelectorAll("pre span[style]"),
+      );
+      expect(styledSpans.length).toBeGreaterThan(0);
+      expect(
+        styledSpans.some((span) =>
+          span.getAttribute("style")?.includes("var(--color-syntax-"),
+        ),
+      ).toBe(true);
+    });
+    expect(getAnswer().querySelector("pre")?.textContent).toBe(
+      "const answer = 42;",
+    );
+  });
+
+  it("shows an unknown language as plain code", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```madeuplang\nhello world\n```"),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    expect(within(getAnswer()).getByText("madeuplang")).toBeDefined();
+    expect(getAnswer().querySelector("pre")?.textContent).toBe("hello world");
+    expect(getAnswer().querySelector("pre span[style]")).toBeNull();
+  });
+});
