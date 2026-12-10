@@ -4,6 +4,9 @@ import { defineConfig } from "eslint/config";
 const HEX_COLOR =
   /(?<![\w&/])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/i;
 
+/** A link to a place on the same page, such as `#add`. */
+const ANCHOR = /^#[\w-]+$/;
+
 /** `rgb()`, `hsl()` and `oklch()`, matched at the opening parenthesis. */
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|oklch)\(/i;
 
@@ -108,6 +111,20 @@ const tokenFor = (utility) => {
   return match?.token ?? "a Brand token";
 };
 
+/**
+ * Whether `node` is where a link points: `href="…"` or `{ href: "…" }`.
+ * @param {any} node A string or template literal. ESLint's types lack JSX.
+ */
+const isHref = (node) => {
+  const parent =
+    node.parent.type === "JSXExpressionContainer" ? node.parent : node;
+  const holder = parent.parent;
+
+  if (holder.type === "JSXAttribute") return holder.name.name === "href";
+
+  return holder.type === "Property" && holder.key.name === "href";
+};
+
 /** @type {import("eslint").Rule.RuleModule} */
 const noRawDesignValues = {
   meta: {
@@ -130,7 +147,8 @@ const noRawDesignValues = {
      * @param {string} text
      */
     const check = (node, text) => {
-      const color = findColor(text);
+      // `#add` reads as a hex color, but an href never holds one.
+      const color = ANCHOR.test(text) && isHref(node) ? null : findColor(text);
       if (color) {
         context.report({ node, messageId: "color", data: { value: color } });
       }

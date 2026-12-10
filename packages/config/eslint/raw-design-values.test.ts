@@ -50,6 +50,27 @@ describe("raw design values in apps", () => {
   });
 
   it.each([
+    ["a JSX href", 'export const Jump = () => <a href="#add">Add</a>;'],
+    ["a braced href", 'export const Jump = () => <a href={"#add"}>Add</a>;'],
+    ["a template href", "export const Jump = () => <a href={`#add`}>Add</a>;"],
+    ["an href property", 'export const link = { href: "#add" };'],
+  ])("accepts a link anchor in %s", async (_, source) => {
+    expect(await findings(`${source}\n`)).toEqual([]);
+  });
+
+  it.each([
+    ["a constant", 'export const value = "#add";'],
+    ["another attribute", 'export const Dot = () => <circle fill="#add" />;'],
+    ["a color property", 'export const style = { color: "#add" };'],
+    [
+      "an href that holds more than the anchor",
+      "export const Icon = () => <a href=\"data:image/svg+xml,<svg fill='#add'/>\" />;",
+    ],
+  ])("still rejects #add in %s", async (_, source) => {
+    expect(await findings(`${source}\n`)).toEqual([RULE]);
+  });
+
+  it.each([
     "/docs#add",
     "/#faq",
     "#dead-end",
