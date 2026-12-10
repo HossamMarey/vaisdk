@@ -20,13 +20,13 @@ export const useErrorId = ({
   errorId,
 }: ErrorResponse): string | undefined => {
   const [ownErrorId] = useState(createErrorId);
-  const needsOwnId = error === "unknown" && errorId === undefined;
+  const hasNoId = error === "unknown" && errorId === undefined;
 
   useEffect(() => {
-    if (needsOwnId) {
+    if (hasNoId) {
       console.error("The Answer failed:", ownErrorId);
     }
-  }, [needsOwnId, ownErrorId]);
+  }, [hasNoId, ownErrorId]);
 
-  return needsOwnId ? ownErrorId : errorId;
+  return hasNoId ? ownErrorId : errorId;
 };
