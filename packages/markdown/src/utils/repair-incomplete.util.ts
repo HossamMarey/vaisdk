@@ -24,6 +24,10 @@ const closeFence = (lines: Line[], first: number, marker: string) => {
   ].join("\n");
 };
 
+/** Whether the fence that `line` opens holds math, which is drawn as such. */
+const isMathFence = ({ text, prefix }: Line, marker: string) =>
+  /^[ \t]*math(?:\s|$)/.test(text.slice(prefix.length + marker.length));
+
 /** Escapes every character Markdown or math could read as syntax. */
 const escape = (text: string) => text.replace(/[!-/:-@[-`{-~]/g, "\\$&");
 
@@ -90,7 +94,10 @@ export const repairIncomplete = (source: string): string => {
 
   switch (end.type) {
     case "fence":
-      return closeFence(end.lines, end.first, end.marker);
+      // Closed here, half a formula would be drawn, or shown as broken.
+      return isMathFence(end.lines[end.first]!, end.marker)
+        ? writeAsText(text, end.lines, end.first)
+        : closeFence(end.lines, end.first, end.marker);
     case "math":
       return writeAsText(text, end.lines, end.first);
     case "text":

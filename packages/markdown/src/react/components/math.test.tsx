@@ -184,13 +184,27 @@ describe("math in the Live block", () => {
     expect(container.querySelector("strong")?.textContent).toBe("b");
   });
 
-  it.each(["Take $x^2 + ", "$$x^2 + ", "$$\nx^2 + \\frac{1}"])(
-    "is plain text until it's finished: %j",
-    (text) => {
-      const { container } = render(<Markdown text={text} isStreaming />);
+  it.each([
+    "Take $x^2 + ",
+    "$$x^2 + ",
+    "$$\nx^2 + \\frac{1}",
+    "```math",
+    // This much could be drawn, and would turn back into source as it grows.
+    "```math\nx^2",
+    "~~~ math\nx^2 + \\frac{1}",
+    "```math\nx^2\n``",
+  ])("is plain text until it's finished: %j", (text) => {
+    const { container } = render(<Markdown text={text} isStreaming />);
 
-      expect(container.querySelector(".katex, code")).toBeNull();
-      expect(container.textContent).toBe(text.trimEnd());
-    },
-  );
+    expect(container.querySelector(".katex, code")).toBeNull();
+    expect(container.textContent).toBe(text.trimEnd());
+  });
+
+  it("is drawn as soon as its `math` fence closes", () => {
+    const { container } = render(
+      <Markdown text={"```math\nx = 1\n```"} isStreaming />,
+    );
+
+    expect(formulasOf(container)).toEqual(["x = 1"]);
+  });
 });

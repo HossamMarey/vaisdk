@@ -111,6 +111,8 @@ const MATH: Case[] = [
   ["$$x = 1", "\\$\\$x \\= 1"],
   ["$$\n\\frac{a_1}{2", "\\$\\$\n\\\\frac\\{a\\_1\\}\\{2"],
   ["$$\nx\n$", "\\$\\$\nx\n\\$"],
+  // So is one written as a fence.
+  ["```math\nx = 1", "\\`\\`\\`math\nx \\= 1"],
   // Math in a sentence is plain text already, so its markers are left in it.
   ["Take $x^*", "Take $x^*"],
   ["Take $f(x) = [a](", "Take $f(x) = [a]("],
