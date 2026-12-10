@@ -9,6 +9,8 @@ export const CHAT_COPY = {
     welcomeSubtitle:
       "Ask a question in English or Arabic to start a conversation.",
     waitingLabel: "Answering…",
+    errorMessage: "Something went wrong, and the answer didn't finish.",
+    retryLabel: "Retry",
   },
   ar: {
     composerLabel: "الرسالة",
@@ -19,5 +21,7 @@ export const CHAT_COPY = {
     welcomeTitle: "ما الذي تود معرفته؟",
     welcomeSubtitle: "اطرح سؤالاً بالعربية أو الإنجليزية لبدء المحادثة.",
     waitingLabel: "جارٍ كتابة الإجابة…",
+    errorMessage: "حدث خطأ، ولم تكتمل الإجابة.",
+    retryLabel: "إعادة المحاولة",
   },
 } as const;
