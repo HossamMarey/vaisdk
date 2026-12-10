@@ -53,7 +53,7 @@ export const ErrorCard = ({
         {detail}
       </div>
     </div>
-    <div className="ms-auto flex flex-wrap justify-end gap-sm">
+    <div className="ms-auto flex flex-wrap justify-end gap-sm empty:hidden">
       {actions.map(({ label, icon: ActionIcon, onClick, isDisabled }) => (
         <button
           key={label}

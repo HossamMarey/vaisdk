@@ -1,8 +1,10 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { type ReactNode, type RefObject, useState } from "react";
 
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import type { ComposerEdit } from "../types/composer-edit.interface";
 import { ComposerButtons } from "./composer-buttons";
 import { DraftField } from "./draft-field";
 
@@ -16,6 +18,8 @@ interface ComposerProps {
   isAnswering: boolean;
   /** Reads, sets and focuses the draft from outside. */
   draftRef: RefObject<ComposerDraft | null>;
+  /** Set while the composer holds something being edited. */
+  edit?: ComposerEdit | undefined;
   /** Optional controls shown on the inline-start side of the composer toolbar. */
   controls?: ReactNode;
   onSend: (text: string) => void;
@@ -30,6 +34,7 @@ export const Composer = ({
   stopLabel,
   isAnswering,
   draftRef,
+  edit,
   controls,
   onSend,
   onStop,
@@ -44,8 +49,9 @@ export const Composer = ({
     if (text.trim() === "") {
       return;
     }
-    onSend(text);
+    // Cleared first: sending an edit puts the person's draft back.
     draftRef.current?.setText("");
+    onSend(text);
   };
 
   const handleStop = () => {
@@ -70,6 +76,22 @@ export const Composer = ({
         handleSend();
       }}
     >
+      {/* Always there, so that its words are read out as they arrive. */}
+      <p
+        aria-live="polite"
+        className={
+          edit
+            ? "flex items-center gap-sm font-label text-label leading-label font-medium text-primary rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            : "sr-only"
+        }
+      >
+        {edit ? (
+          <>
+            <Pencil className="size-4 shrink-0" aria-hidden="true" />
+            {edit.title}
+          </>
+        ) : null}
+      </p>
       <DraftField
         ref={draftRef}
         label={label}
@@ -87,6 +109,7 @@ export const Composer = ({
           isAnswering={isAnswering}
           hasText={hasText}
           draftRef={draftRef}
+          edit={edit}
           onStop={handleStop}
         />
       </div>

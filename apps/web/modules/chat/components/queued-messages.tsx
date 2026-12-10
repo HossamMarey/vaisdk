@@ -1,12 +1,13 @@
 "use client";
 
-import { SendHorizontal, X } from "lucide-react";
+import { Pencil, SendHorizontal, X } from "lucide-react";
 import { useId } from "react";
 import { useStore } from "zustand";
 
 import { CHAT_COPY } from "@sahm/i18n";
 
 import { Button } from "@/common/components/ui/button";
+import { cn } from "@/common/utils/cn.util";
 import type { Locale } from "@/config/locales.const";
 
 import type { MessageQueueStore } from "../store/message-queue-store";
@@ -15,10 +16,17 @@ import { getTextLang } from "../utils/get-text-lang.util";
 interface QueuedMessagesProps {
   queue: MessageQueueStore;
   locale: Locale;
-  /** While true, the queue waits for the Answer, so it can't be sent. */
-  isAnswering: boolean;
+  /**
+   * False while the queue has something to wait for, such as a streaming
+   * Answer, so its Send button is hidden.
+   */
+  canSend: boolean;
+  /** The one being edited in the composer, if any. */
+  editedId?: string | undefined;
   /** Sends the next Queued message, ending a pause. */
   onSend: () => void;
+  onEdit: (id: string) => void;
+  onRemove: (id: string) => void;
   /** Called when the control with focus goes away. */
   onFocusLost: () => void;
 }
@@ -27,8 +35,11 @@ interface QueuedMessagesProps {
 export const QueuedMessages = ({
   queue,
   locale,
-  isAnswering,
+  canSend,
+  editedId,
   onSend,
+  onEdit,
+  onRemove,
   onFocusLost,
 }: QueuedMessagesProps) => {
   const messages = useStore(queue, (state) => state.messages);
@@ -44,7 +55,7 @@ export const QueuedMessages = ({
     onFocusLost();
   };
   const handleRemove = (id: string) => {
-    queue.getState().remove(id);
+    onRemove(id);
     onFocusLost();
   };
 
@@ -57,7 +68,8 @@ export const QueuedMessages = ({
         >
           {isPaused ? copy.queuePausedLabel : copy.queueWaitingLabel}
         </p>
-        {isAnswering ? null : (
+        {/* The first one can't go while it's being changed. */}
+        {canSend && messages[0]?.id !== editedId ? (
           <Button
             variant="outline"
             size="lg"
@@ -71,7 +83,7 @@ export const QueuedMessages = ({
             />
             {copy.sendQueuedLabel}
           </Button>
-        )}
+        ) : null}
       </div>
       <ol
         aria-label={copy.queuedMessagesLabel}
@@ -80,7 +92,11 @@ export const QueuedMessages = ({
         {messages.map(({ id, text }) => (
           <li
             key={id}
-            className="flex items-center gap-sm rounded-md border border-border bg-surface-muted py-xs ps-md pe-xs"
+            aria-current={id === editedId ? "true" : undefined}
+            className={cn(
+              "flex items-center gap-sm rounded-md border bg-surface-muted py-xs ps-md pe-xs",
+              id === editedId ? "border-primary" : "border-border",
+            )}
           >
             <p
               id={`${idPrefix}-${id}`}
@@ -90,6 +106,18 @@ export const QueuedMessages = ({
             >
               {text}
             </p>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              type="button"
+              aria-label={copy.editLabel}
+              aria-describedby={`${idPrefix}-${id}`}
+              title={copy.editLabel}
+              onClick={() => onEdit(id)}
+              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+            >
+              <Pencil className="size-lg" aria-hidden="true" />
+            </Button>
             <Button
               variant="ghost"
               size="icon-lg"

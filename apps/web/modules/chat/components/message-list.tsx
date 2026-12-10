@@ -23,6 +23,8 @@ interface MessageListProps {
   isAnswering: boolean;
   /** Left out when there is nothing to regenerate. */
   onRegenerate?: (() => void) | undefined;
+  /** Edits one of the person's Messages. */
+  onEdit: (messageId: string) => void;
   /** Shown after the last Message, such as an error. */
   children?: ReactNode;
 }
@@ -42,6 +44,7 @@ export const MessageList = ({
   isWaiting,
   isAnswering,
   onRegenerate,
+  onEdit,
   children,
 }: MessageListProps) => {
   const copy = CHAT_COPY[locale];
@@ -90,6 +93,7 @@ export const MessageList = ({
             onConnectAi={onConnectAi}
             isStreaming={isLatest && isAnswering}
             onRegenerate={isLatest ? onRegenerate : undefined}
+            onEdit={onEdit}
           />
         );
       })}

@@ -13,6 +13,7 @@ import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
 import { AnswerEndLabel } from "./answer-end-label";
 import { MessageItem } from "./message-item";
+import { UserMessageActions } from "./user-message-actions";
 
 interface ConversationMessageProps {
   chat: Chat<ChatMessage>;
@@ -24,11 +25,12 @@ interface ConversationMessageProps {
   isStreaming: boolean;
   /** Left out when this Message can't be regenerated. */
   onRegenerate?: (() => void) | undefined;
+  /** Edits one of the person's Messages. */
+  onEdit: (messageId: string) => void;
 }
 
 /**
- * One Message of the Conversation, and what goes under it if it's an Answer.
- * It follows its own Message, so arriving text renders only the Answer it
+ * One Message of the Conversation, and what goes under it. It follows its own Message, so arriving text renders only the Answer it
  * belongs to.
  */
 export const ConversationMessage = memo(function ConversationMessage({
@@ -38,6 +40,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   onConnectAi,
   isStreaming,
   onRegenerate,
+  onEdit,
 }: ConversationMessageProps) {
   const message = useChatSelector(chat, ({ messages }) =>
     messages.find((candidate) => candidate.id === id),
@@ -48,7 +51,17 @@ export const ConversationMessage = memo(function ConversationMessage({
     return null;
   }
   if (message.role === "user") {
-    return <MessageItem message={message} locale={locale} />;
+    return (
+      <div className="flex flex-col gap-xs">
+        <MessageItem message={message} locale={locale} />
+        <UserMessageActions
+          chat={chat}
+          messageId={id}
+          locale={locale}
+          onEdit={onEdit}
+        />
+      </div>
+    );
   }
   const copy = CHAT_COPY[locale];
   const end = getAnswerEnd(message);

@@ -1,10 +1,12 @@
-import { ListPlus, SendHorizontal, Square } from "lucide-react";
+import { Check, ListPlus, SendHorizontal, Square } from "lucide-react";
 import { type MouseEvent, type RefObject, useCallback, useRef } from "react";
 
+import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 
 import { STOP_CLICK_GUARD_MS } from "../constants/chat.const";
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import type { ComposerEdit } from "../types/composer-edit.interface";
 
 interface ComposerButtonsProps {
   sendLabel: string;
@@ -16,6 +18,8 @@ interface ComposerButtonsProps {
   hasText: boolean;
   /** The draft, which takes focus from a button that disappears. */
   draftRef: RefObject<ComposerDraft | null>;
+  /** Set while editing: the main button then saves or sends the edit. */
+  edit?: ComposerEdit | undefined;
   onStop: () => void;
 }
 
@@ -24,8 +28,9 @@ const BUTTON_CLASS =
 
 /**
  * Send, or Stop while an Answer streams. With text typed then, it's Queue, with
- * Stop beside it. The main button stays the same element throughout, so
- * keyboard focus survives each switch.
+ * Stop beside it. While editing, it's Save or Send, with Cancel, and Stop too
+ * while an Answer streams. The main button stays the same element throughout,
+ * so keyboard focus survives each switch.
  *
  * Just after Stop they ignore clicks, so that a double-click on it can't land
  * on what took its place and send.
@@ -37,10 +42,17 @@ export const ComposerButtons = ({
   isAnswering,
   hasText,
   draftRef,
+  edit,
   onStop,
 }: ComposerButtonsProps) => {
-  const isStop = isAnswering && !hasText;
-  const label = isStop ? stopLabel : isAnswering ? queueLabel : sendLabel;
+  const isStop = isAnswering && !hasText && !edit;
+  const isQueue = isAnswering && hasText && !edit;
+  const isSave = edit?.saveLabel !== undefined;
+  const label = isStop
+    ? stopLabel
+    : isQueue
+      ? queueLabel
+      : (edit?.saveLabel ?? sendLabel);
   const sideStopRef = useCallback(
     (button: HTMLButtonElement) => () => {
       if (document.activeElement === button) {
@@ -66,7 +78,19 @@ export const ComposerButtons = ({
       className="flex shrink-0 items-center gap-sm"
       onClickCapture={handleClickCapture}
     >
-      {isAnswering && hasText ? (
+      {edit ? (
+        <Button
+          key="cancel"
+          variant="ghost"
+          size="lg"
+          type="button"
+          onClick={edit.onCancel}
+          className="rounded-full px-md font-label text-label leading-label text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+        >
+          {edit.cancelLabel}
+        </Button>
+      ) : null}
+      {isAnswering && !isStop ? (
         <button
           key="side-stop"
           ref={sideStopRef}
@@ -87,7 +111,7 @@ export const ComposerButtons = ({
         type={isStop ? "button" : "submit"}
         aria-label={label}
         title={label}
-        disabled={!isAnswering && !hasText}
+        disabled={!hasText && !isStop}
         onClick={isStop ? handleStop : undefined}
         className={cn(
           BUTTON_CLASS,
@@ -96,8 +120,10 @@ export const ComposerButtons = ({
       >
         {isStop ? (
           <Square className="size-md fill-current" aria-hidden="true" />
-        ) : isAnswering ? (
+        ) : isQueue ? (
           <ListPlus className="size-lg rtl:-scale-x-100" aria-hidden="true" />
+        ) : isSave ? (
+          <Check className="size-lg" aria-hidden="true" />
         ) : (
           <SendHorizontal
             className="size-lg rtl:-scale-x-100"
