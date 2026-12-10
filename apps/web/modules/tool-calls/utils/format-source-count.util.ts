@@ -4,29 +4,35 @@ import type { Locale } from "@/config/locales.const";
 
 const AR_PLURAL_RULES = new Intl.PluralRules("ar");
 
-export const formatSourceCount = (count: number, locale: Locale): string => {
+export const formatSearchedSources = (
+  count: number,
+  locale: Locale,
+): string => {
   if (locale === "en") {
     const copy = TOOL_CALLS_COPY.en;
 
     return count === 1
-      ? copy.sourceCountOne
-      : copy.sourceCountOther.replace("{count}", String(count));
+      ? copy.searchedSourcesOne
+      : copy.searchedSourcesOther.replace("{count}", String(count));
   }
 
   const copy = TOOL_CALLS_COPY.ar;
   const category = AR_PLURAL_RULES.select(count);
 
   if (category === "one") {
-    return copy.sourceCountOne;
+    return copy.searchedSourcesOne;
   }
   if (category === "two") {
-    return copy.sourceCountTwo;
+    return copy.searchedSourcesTwo;
   }
   if (category === "few") {
-    return copy.sourceCountFew.replace("{count}", String(count));
+    return copy.searchedSourcesFew.replace("{count}", String(count));
+  }
+  if (category === "many") {
+    return copy.searchedSourcesMany.replace("{count}", String(count));
   }
 
-  return copy.sourceCountOther.replace("{count}", String(count));
+  return copy.searchedSourcesOther.replace("{count}", String(count));
 };
 
 export const extractSourceHost = (url: string): string => {
