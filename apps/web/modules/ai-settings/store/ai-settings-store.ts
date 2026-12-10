@@ -1,6 +1,9 @@
 import { createStore } from "zustand/vanilla";
 import { persist } from "zustand/middleware";
 
+import { findModel } from "@sahm/shared";
+import type { Effort } from "@sahm/shared";
+
 import { AI_SETTINGS_STORAGE_KEY } from "../constants/ai-settings-storage.const";
 import type { AiSettings } from "../services/ai-settings.schema";
 import { aiSettingsStorage } from "../services/ai-settings-storage.service";
@@ -12,8 +15,12 @@ export interface AiSettingsState {
   /** False until the saved settings are read, which only the browser can do. */
   isLoaded: boolean;
   isDialogOpen: boolean;
+  isModelPickerOpen: boolean;
   saveSettings: (settings: AiSettings) => void;
+  setModel: (model: string) => void;
+  setEffort: (effort: Effort) => void;
   setIsDialogOpen: (isDialogOpen: boolean) => void;
+  setIsModelPickerOpen: (isModelPickerOpen: boolean) => void;
 }
 
 /**
@@ -27,8 +34,27 @@ export const createAiSettingsStore = () =>
         settings: null,
         isLoaded: false,
         isDialogOpen: false,
+        isModelPickerOpen: false,
         saveSettings: (settings) => set({ settings }),
+        setModel: (model) =>
+          set((state) => {
+            if (
+              state.settings?.mode !== "live" ||
+              findModel(state.settings.provider, model) === undefined
+            ) {
+              return state;
+            }
+            return { settings: { ...state.settings, model } };
+          }),
+        setEffort: (effort) =>
+          set((state) => {
+            if (state.settings?.mode !== "live") {
+              return state;
+            }
+            return { settings: { ...state.settings, effort } };
+          }),
         setIsDialogOpen: (isDialogOpen) => set({ isDialogOpen }),
+        setIsModelPickerOpen: (isModelPickerOpen) => set({ isModelPickerOpen }),
       }),
       {
         name: AI_SETTINGS_STORAGE_KEY,

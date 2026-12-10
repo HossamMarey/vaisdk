@@ -16,6 +16,7 @@ interface UseAiSettingsResult {
   /** The settings right now, for code that runs outside a render. */
   getSettings: () => AiSettings | null;
   openDialog: () => void;
+  openModelPicker: () => void;
 }
 
 export const useAiSettings = (): UseAiSettingsResult => {
@@ -27,6 +28,10 @@ export const useAiSettings = (): UseAiSettingsResult => {
     () => store.getState().setIsDialogOpen(true),
     [store],
   );
+  const openModelPicker = useCallback(
+    () => store.getState().setIsModelPickerOpen(true),
+    [store],
+  );
 
-  return { settings, isLoaded, getSettings, openDialog };
+  return { settings, isLoaded, getSettings, openDialog, openModelPicker };
 };

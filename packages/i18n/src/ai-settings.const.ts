@@ -20,6 +20,14 @@ export const AI_SETTINGS_COPY = {
     checkingLabel: "Checking your key…",
     cancelLabel: "Cancel",
     closeLabel: "Close",
+    modelLabel: "Model",
+    modelsHeading: "{provider} models",
+    effortLabel: "Effort",
+    efforts: {
+      low: "Low",
+      medium: "Medium",
+      high: "High",
+    },
     errors: {
       invalid_key: "Your API key was rejected.",
       provider_unavailable: "The provider is having trouble. Try again.",
@@ -48,6 +56,14 @@ export const AI_SETTINGS_COPY = {
     checkingLabel: "جارٍ التحقق من المفتاح…",
     cancelLabel: "إلغاء",
     closeLabel: "إغلاق",
+    modelLabel: "النموذج",
+    modelsHeading: "نماذج {provider}",
+    effortLabel: "الجهد",
+    efforts: {
+      low: "منخفض",
+      medium: "متوسط",
+      high: "عالٍ",
+    },
     errors: {
       invalid_key: "تم رفض مفتاح API.",
       provider_unavailable: "يواجه المزوّد مشكلة. حاول مرة أخرى.",
