@@ -4,5 +4,6 @@
  * renderer is `@sahm/markdown/react`.
  */
 export type { Block } from "./types/block.types";
+export { rehypeCitations } from "./utils/rehype-citations.util";
 export { repairIncomplete } from "./utils/repair-incomplete.util";
 export { splitBlocks } from "./utils/split-blocks.util";
