@@ -1,5 +1,5 @@
 /** The composer on a phone-sized touch screen, in Chromium and WebKit. */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -11,15 +11,30 @@ const LOCALES = {
   en: {
     composer: "Message",
     send: "Send",
+    stop: "Stop",
+    queue: "Queue",
+    removeQueued: "Remove",
+    sendQueued: "Send queued",
     modelPicker: /^Model:/,
     effortPicker: /^Effort:/,
   },
   ar: {
     composer: "الرسالة",
     send: "إرسال",
+    stop: "إيقاف",
+    queue: "إضافة إلى الانتظار",
+    removeQueued: "إزالة",
+    sendQueued: "إرسال المنتظِرة",
     modelPicker: /^النموذج:/,
     effortPicker: /^الجهد:/,
   },
+};
+
+const expectTouchTarget = async (button: Locator) => {
+  const box = await button.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 };
 
 type Copy = (typeof LOCALES)["en"];
@@ -89,6 +104,58 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       await page.keyboard.type("Draft text");
       await composer.blur();
       await expect(modelPicker).toBeVisible();
+    });
+
+    test("makes composer buttons and the buttons above it at least 44px on a touch screen", async ({
+      page,
+    }) => {
+      await seedSettings(page, {
+        mode: "live",
+        provider: "google",
+        apiKey: "test-key",
+        model: "gemini-3.5-flash-lite",
+        effort: "medium",
+      });
+      const composer = await openEditor(page, locale, copy);
+      await composer.tap();
+
+      await expectTouchTarget(page.getByRole("button", { name: copy.send }));
+      await expectTouchTarget(
+        page.getByRole("button", { name: copy.modelPicker }),
+      );
+      await expectTouchTarget(
+        page.getByRole("button", { name: copy.effortPicker }),
+      );
+
+      // Switch to Demo mode to verify streaming Stop, Queue, and Queued message buttons.
+      await seedSettings(page, { mode: "demo" });
+      const demoComposer = await openEditor(page, locale, copy);
+      await demoComposer.tap();
+      await page.keyboard.type("Hello");
+      await page.getByRole("button", { name: copy.send }).tap();
+
+      const stopButton = page.getByRole("button", { name: copy.stop });
+      await expect(stopButton).toBeVisible();
+      await expectTouchTarget(stopButton);
+
+      await demoComposer.tap();
+      await page.keyboard.type("Follow-up");
+      const queueButton = page.getByRole("button", { name: copy.queue });
+      await expect(queueButton).toBeVisible();
+      await expectTouchTarget(queueButton);
+      await expectTouchTarget(stopButton);
+
+      await queueButton.tap();
+      const removeQueued = page.getByRole("button", {
+        name: copy.removeQueued,
+      });
+      await expect(removeQueued).toBeVisible();
+      await expectTouchTarget(removeQueued);
+
+      await stopButton.tap();
+      const sendQueued = page.getByRole("button", { name: copy.sendQueued });
+      await expect(sendQueued).toBeVisible();
+      await expectTouchTarget(sendQueued);
     });
   });
 }

@@ -39,7 +39,7 @@ export const StarterSuggestions = ({
               lang={suggestion.language}
               dir={LOCALE_DIRECTIONS[suggestion.language]}
               onClick={() => onSelect(suggestion.prompt)}
-              className="group flex h-full w-full cursor-pointer items-start justify-between gap-sm rounded-lg border border-border bg-surface-elevated px-lg py-md text-start font-body-sm text-body-sm leading-body-sm tracking-body-sm text-on-surface transition-colors duration-150 hover:border-primary/40 hover:bg-surface-muted active:bg-accent/50 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar rtl:tracking-body-sm-ar motion-reduce:transition-none"
+              className="group flex h-full w-full cursor-pointer items-start justify-between gap-sm rounded-lg border border-border bg-surface-elevated px-lg py-md text-start font-body-sm text-body-sm leading-body-sm tracking-body-sm text-on-surface transition-colors duration-150 hover:border-primary/40 hover:bg-surface-muted active:bg-accent/50 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:min-h-touch-target rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar rtl:tracking-body-sm-ar motion-reduce:transition-none"
             >
               <span className="min-w-0 flex-1">{suggestion.prompt}</span>
               <ArrowUpRight
