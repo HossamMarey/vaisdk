@@ -307,7 +307,11 @@ describe("the Live block on the chat screen", () => {
 
     await ask("Go");
 
-    await screen.findByText("Searching the web…");
+    await waitFor(() =>
+      expect(document.querySelector("[aria-busy='true']")?.textContent).toBe(
+        "Searching for streaming…",
+      ),
+    );
     expect(getLiveTexts()).toEqual([]);
 
     server.holdBefore((_, sentText) => sentText.includes("detail"));

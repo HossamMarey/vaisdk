@@ -267,3 +267,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** a second test seam beside the chat screen in jsdom: `pnpm test:browser` builds the app, and Playwright tests it in **Demo mode**, in Chromium and WebKit, in both **UI locales**. The tests are `apps/web/e2e/*.e2e.ts`, so `pnpm test` doesn't run them. The server starts on port 0, and Playwright reads the port it got from its output.
 - **Why:** jsdom has no layout, so it can't show whether the chat follows an **Answer**, which **Messages** a long **Conversation** draws, or how the composer behaves in a real browser. With a free port, several worktrees can run the tests at once.
 - **Alternatives:** Vitest's browser mode; rejected, it tests components, not the built app with its routes and Content-Security-Policy. A fixed port; rejected, two worktrees would collide.
+
+## The queue stays paused until the person says so
+
+- **Decision:** Stop or a failed **Answer** pauses the queue of **Queued messages**. It stays paused, even after a retry or a newer **Message** gets an **Answer**, until the person presses its Send button or empties it. A **Message** sent from the composer meanwhile goes at once, ahead of the queue.
+- **Why:** after stopping or a failure the person may no longer want what they queued, and sending it unasked spends their credit. The AI SDK's own `experimental_queue` isn't used: it resumes on the next send and drops the queue on Regenerate.
+- **Alternatives:** resume once an **Answer** succeeds; rejected, a retry would set off **Messages** the person thought were on hold.

@@ -11,7 +11,7 @@ import {
 } from "react";
 
 import { getTextLang } from "../utils/get-text-lang.util";
-import { ComposerButton } from "./composer-button";
+import { ComposerButtons } from "./composer-buttons";
 
 export type ComposerHandle = {
   /** Puts `text` in the composer, unless something is typed there already. */
@@ -23,8 +23,9 @@ interface ComposerProps {
   label: string;
   placeholder: string;
   sendLabel: string;
+  queueLabel: string;
   stopLabel: string;
-  /** While true, the person can type but not send. */
+  /** While true, what is sent waits for the Answer to end. */
   isAnswering: boolean;
   /** The text box, so that a control that disappears can hand focus to it. */
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -39,6 +40,7 @@ export const Composer = ({
   label,
   placeholder,
   sendLabel,
+  queueLabel,
   stopLabel,
   isAnswering,
   inputRef,
@@ -49,7 +51,7 @@ export const Composer = ({
   const [draft, setDraft] = useState("");
   const isComposingRef = useRef(false);
   const text = draft.trim();
-  const canSend = !isAnswering && text !== "";
+  const canSend = text !== "";
 
   useImperativeHandle(
     ref,
@@ -91,10 +93,6 @@ export const Composer = ({
       className="flex min-h-composer-height flex-col gap-sm rounded-xl border border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
       onSubmit={(event) => {
         event.preventDefault();
-        if (isAnswering) {
-          handleStop();
-          return;
-        }
         handleSend();
       }}
     >
@@ -118,11 +116,14 @@ export const Composer = ({
       />
       <div className="flex items-center justify-between gap-sm">
         <div className="min-w-0 flex-1">{controls}</div>
-        <ComposerButton
+        <ComposerButtons
           sendLabel={sendLabel}
+          queueLabel={queueLabel}
           stopLabel={stopLabel}
           isAnswering={isAnswering}
-          canSend={canSend}
+          hasText={canSend}
+          inputRef={inputRef}
+          onStop={handleStop}
         />
       </div>
     </form>
