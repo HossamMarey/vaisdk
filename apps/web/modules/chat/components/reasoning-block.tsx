@@ -1,14 +1,17 @@
 "use client";
 
 import { Brain, ChevronDown, Loader2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
+import { useOpenDetail } from "../hooks/use-open-detail";
 import { getTextLang } from "../utils/get-text-lang.util";
 
 interface ReasoningBlockProps {
+  /** Names this block among all those in the Conversation. */
+  id: string;
   /** The Reasoning that has arrived. */
   text: string;
   locale: Locale;
@@ -20,12 +23,13 @@ interface ReasoningBlockProps {
 
 /** An Answer's Reasoning, folded until the person opens it. */
 export const ReasoningBlock = ({
+  id,
   text,
   locale,
   label,
   isThinking,
 }: ReasoningBlockProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, toggle } = useOpenDetail(id);
   const contentId = useId();
 
   return (
@@ -39,7 +43,7 @@ export const ReasoningBlock = ({
         type="button"
         aria-expanded={isOpen}
         aria-controls={isOpen ? contentId : undefined}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={toggle}
         className="flex w-full cursor-pointer items-center gap-sm rounded-md px-md py-sm font-label text-label leading-label font-medium text-on-surface transition-colors duration-150 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
       >
         {isThinking ? (
