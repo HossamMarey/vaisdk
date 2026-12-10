@@ -129,3 +129,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the web app redefines the variant as `:where(:lang(ar))`. A **Message** and the composer get a `lang` from their text's first strong letter, the one `dir="auto"` takes the direction from. Anything that sets its own `dir` sets `lang` too.
 - **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Message** included.
 - **Alternatives:** raise the browser targets so `:dir()` survives; rejected, it drops older browsers. A second `ar:` variant for typography; rejected, two variants that always agree.
+
+## A nonce Content-Security-Policy, so pages render per request
+
+- **Decision:** `proxy.ts` gives every page a policy with a fresh nonce, and the `[locale]` layout is `force-dynamic`. Scripts come from Sahm's own address or carry the nonce (no `'strict-dynamic'`), and the browser connects only to Sahm. `instrumentation-client.ts` sets Zod to `jitless`, because Zod otherwise tries `eval`.
+- **Why:** the **API key** is kept in the browser, so an injected script must not run. Next.js writes inline scripts into each page, and only a page rendered for the request can put the nonce on them.
+- **Alternatives:** `'unsafe-inline'` scripts with static pages; rejected, it lets an injected script run. Next.js's hash-based integrity; rejected, experimental.
+
+## What the Content-Security-Policy leaves open
+
+- **Decision:** inline styles are allowed, and styles and fonts may also come from Google Fonts. Next.js's built-in 404 for an unmatched path (such as `/en/nothing`) stays static, so its scripts are blocked and only its HTML shows.
+- **Why:** the brand page uses `style` attributes, and Radix adds `<style>` tags for dialogs and menus. Styles can't read the **API key**. The 404 needs no script.
+- **Alternatives:** a nonce for styles too; rejected, it blocks `style` attributes. A custom `global-not-found`; rejected, experimental, for a page that already reads correctly.
