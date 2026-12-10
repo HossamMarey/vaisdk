@@ -129,3 +129,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the web app redefines the variant as `:where(:lang(ar))`. A **Message** and the composer get a `lang` from their text's first strong letter, the one `dir="auto"` takes the direction from. Anything that sets its own `dir` sets `lang` too.
 - **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Message** included.
 - **Alternatives:** raise the browser targets so `:dir()` survives; rejected, it drops older browsers. A second `ar:` variant for typography; rejected, two variants that always agree.
+
+## Effort is the AI SDK's `reasoning` setting
+
+- **Decision:** the chosen **Effort** is passed to `streamText` as `reasoning`, and only for a **Model** that reasons. This replaces the per-Provider mapping table in `plan.md` Phase 2.5.
+- **Why:** AI SDK 7 turns the one setting into what each **Provider** expects (for Google, `thinkingLevel`).
+- **Alternatives:** `providerOptions` per **Provider**; rejected, a table to keep up with every new **Model**.
+
+## Routes pass the Provider adapters in
+
+- **Decision:** each **Provider**'s server code is an adapter in `common/services/`, marked `server-only`. `app/api/key-check/route.ts` passes them to the `ai-settings` Module's handler, which imports only their type.
+- **Why:** the browser imports that Module's **Public API**, so anything the handler imports reaches the bundle; importing the adapters put all of `@ai-sdk/google` in it.
+- **Alternatives:** a second, server-only entry point per Module; rejected, ADR 0007 allows one **Public API**.
+
+## Tests replace a Provider's server, not the AI SDK
+
+- **Decision:** the chat and key check handlers take a `providerFetch`. Tests pass `createProviderStandIn()` (`app/api/provider-stand-in.ts`), which answers in each **Provider**'s own wire format and refuses any other host.
+- **Why:** what the **Provider** receives, and how its failures are read, are only covered if the AI SDK runs for real.
+- **Alternatives:** the AI SDK's mock models; rejected, they skip the request, the headers and the error parsing.
