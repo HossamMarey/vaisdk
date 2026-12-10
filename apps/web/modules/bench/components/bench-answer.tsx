@@ -57,7 +57,7 @@ export const BenchAnswer = ({
       tabIndex={0}
       role="region"
       aria-label={label}
-      className="flex h-96 flex-col-reverse overflow-y-auto rounded-md border border-border bg-surface px-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex h-96 flex-col-reverse overflow-y-auto scrollbar-gutter-stable rounded-md border border-border bg-surface px-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <article
         dir="auto"
