@@ -859,34 +859,54 @@ describe("Tool calls and Sources", () => {
     }
   });
 
-  it("shows a failed Tool call with its error and no Sources", async () => {
-    const failedAnswer: ScriptedAnswer = {
-      id: "failed-search",
-      language: "en",
-      prompt: "Search for React 19",
-      keywords: ["react"],
-      steps: [
-        {
-          type: "tool-call",
-          toolName: "webSearch",
-          input: { query: "React 19" },
-          error: "Search service timed out.",
-        },
-      ],
-    };
-    const { user } = await renderChat("en", {
-      chooseAnswer: () => ({ answer: failedAnswer, isExactMatch: true }),
-    });
+  it.each([
+    [
+      "en",
+      "Message",
+      "Send",
+      "Search failed",
+      "Couldn't get results from the web.",
+    ],
+    [
+      "ar",
+      "الرسالة",
+      "إرسال",
+      "فشل البحث",
+      "تعذّر الحصول على نتائج من الويب.",
+    ],
+  ])(
+    "shows a failed Tool call in %s, with no technical detail and no Sources",
+    async (locale, composerLabel, sendLabel, label, explanation) => {
+      const failedAnswer: ScriptedAnswer = {
+        id: "failed-search",
+        language: "en",
+        prompt: "Search for React 19",
+        keywords: ["react"],
+        steps: [
+          {
+            type: "tool-call",
+            toolName: "webSearch",
+            input: { query: "React 19" },
+            error: "ETIMEDOUT 10.0.0.7:443",
+          },
+        ],
+      };
+      const { user } = await renderChat(locale, {
+        chooseAnswer: () => ({ answer: failedAnswer, isExactMatch: true }),
+      });
 
-    await user.type(getComposer(), "Search for React 19");
-    await user.click(getSendButton());
+      await user.type(
+        screen.getByRole("textbox", { name: composerLabel }),
+        "Search for React 19",
+      );
+      await user.click(screen.getByRole("button", { name: sendLabel }));
 
-    await waitFor(() =>
-      expect(screen.getByText("Search failed")).toBeDefined(),
-    );
-    expect(screen.getByText("Search service timed out.")).toBeDefined();
-    expect(screen.queryByRole("list", { name: "Sources" })).toBeNull();
-  });
+      await waitFor(() => expect(screen.getByText(label)).toBeDefined());
+      expect(screen.getByText(explanation)).toBeDefined();
+      expect(document.body.textContent).not.toContain("ETIMEDOUT");
+      expect(screen.queryByRole("list")).toBeNull();
+    },
+  );
 
   it("stops showing a Tool call as running when the stream ends before its result", async () => {
     const server = createChatTestServer();

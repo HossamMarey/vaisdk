@@ -13,7 +13,6 @@ interface ToolCallCardProps {
   locale: Locale;
   query?: string;
   sourceCount?: number;
-  errorText?: string;
 }
 
 const getStatusLabel = (status: ToolCallStatus, locale: Locale): string => {
@@ -36,7 +35,6 @@ export const ToolCallCard = ({
   locale,
   query,
   sourceCount,
-  errorText,
 }: ToolCallCardProps) => {
   const isPending = status === "pending";
   const isDone = status === "done";
@@ -93,9 +91,10 @@ export const ToolCallCard = ({
         ) : null}
       </div>
 
-      {isError && errorText ? (
+      {/* Never the stream's own error text: that is technical detail. */}
+      {isError ? (
         <p className="mt-xs text-danger">
-          <bdi>{errorText}</bdi>
+          {TOOL_CALLS_COPY[locale].errorMessage}
         </p>
       ) : null}
     </div>

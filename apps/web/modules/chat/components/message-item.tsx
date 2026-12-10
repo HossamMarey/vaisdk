@@ -112,8 +112,6 @@ export const MessageItem = ({
             part.state === "output-available"
               ? part.output.sources.length
               : undefined;
-          const errorText =
-            part.state === "output-error" ? part.errorText : undefined;
 
           return (
             <ToolCallCard
@@ -122,7 +120,6 @@ export const MessageItem = ({
               locale={locale}
               {...(query !== undefined ? { query } : {})}
               {...(sourceCount !== undefined ? { sourceCount } : {})}
-              {...(errorText !== undefined ? { errorText } : {})}
             />
           );
         }
