@@ -211,3 +211,42 @@ describe("headings", () => {
     ).toEqual(["H2 One", "H3 Two", "H4 Three", "H5 Four", "H6 Five", "H6 Six"]);
   });
 });
+
+describe("citations", () => {
+  it("keeps markers as plain text when no citation component is provided", () => {
+    const container = renderMarkdown("Claim [1] and [2][3].");
+
+    expect(container.textContent).toBe("Claim [1] and [2][3].");
+    expect(container.querySelector("a, button")).toBeNull();
+  });
+
+  it("draws prose markers through citation-marker while leaving code, links and raw HTML alone", () => {
+    const { container } = render(
+      <Markdown
+        text={[
+          "Fact [1][2] and `arr[3]` and [see [4]](https://example.com).",
+          "",
+          "<div>[5]</div>",
+        ].join("\n")}
+        components={{
+          "citation-marker": ({ "data-citation": citation, children }) => (
+            <span data-chip={citation}>{children}</span>
+          ),
+        }}
+      />,
+    );
+
+    expect(
+      Array.from(container.querySelectorAll("[data-chip]"), (el) => [
+        el.getAttribute("data-chip"),
+        el.textContent,
+      ]),
+    ).toEqual([
+      ["1", "[1]"],
+      ["2", "[2]"],
+    ]);
+    expect(container.querySelector("code")?.textContent).toBe("arr[3]");
+    expect(container.querySelector("a")?.textContent).toBe("see [4]");
+    expect(container.textContent).toContain("<div>[5]</div>");
+  });
+});
