@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { tokens } from "@sahm/brand/tokens";
 import { MARKDOWN_COPY } from "@sahm/i18n";
 import { type ChartSpec, parseChartSpec } from "@sahm/markdown";
 
@@ -21,28 +22,42 @@ const SERIES_COLORS = [
   "var(--chart-5)",
 ] as const;
 
-const CHART_MARGIN = { top: 8, right: 12, left: 0, bottom: 4 };
+// Recharts takes numbers, so sizes are read from the Brand tokens themselves.
+const { rounded, spacing, typography } = tokens;
+const LABEL_SIZE = typography.label.fontSize;
+
+const CHART_MARGIN = {
+  top: spacing.sm,
+  right: spacing.md,
+  left: 0,
+  bottom: spacing.xs,
+};
 
 const TICK_STYLE = {
   fill: "var(--muted-foreground)",
-  fontSize: 12,
+  fontSize: LABEL_SIZE,
 };
 
 const TOOLTIP_STYLE = {
   backgroundColor: "var(--popover)",
   borderColor: "var(--border)",
-  borderRadius: "var(--radius)",
+  borderRadius: rounded.md,
   color: "var(--popover-foreground)",
-  fontSize: "0.8125rem",
+  fontSize: LABEL_SIZE,
 };
 
 const LEGEND_STYLE = {
-  paddingTop: 12,
-  fontSize: "0.8125rem",
+  paddingTop: spacing.md,
+  fontSize: LABEL_SIZE,
   color: "var(--foreground)",
 };
 
-const BAR_RADIUS: [number, number, number, number] = [6, 6, 0, 0];
+const BAR_RADIUS: [number, number, number, number] = [
+  rounded.sm,
+  rounded.sm,
+  0,
+  0,
+];
 
 const getSeriesColor = (index: number): string =>
   SERIES_COLORS[index % SERIES_COLORS.length] ?? SERIES_COLORS[0];
@@ -112,14 +127,14 @@ const ChartCanvas = ({
         axisLine={false}
         tickLine={false}
         tick={TICK_STYLE}
-        tickMargin={8}
+        tickMargin={spacing.sm}
       />
       <YAxis
         axisLine={false}
         tickLine={false}
         tick={TICK_STYLE}
-        tickMargin={8}
-        width={48}
+        tickMargin={spacing.sm}
+        width={spacing["3xl"]}
       />
       <Tooltip
         contentStyle={TOOLTIP_STYLE}
@@ -146,7 +161,7 @@ const ChartCanvas = ({
                 name={entry.label}
                 fill={getSeriesColor(index)}
                 radius={BAR_RADIUS}
-                maxBarSize={48}
+                maxBarSize={spacing["3xl"]}
                 isAnimationActive={isAnimated}
               />
             ))}
