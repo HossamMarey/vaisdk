@@ -4,6 +4,7 @@ export const AI_SETTINGS_COPY = {
     title: "AI settings",
     description:
       "Paste your API key to chat with a real AI. Without one, Sahm stays in demo mode.",
+    providerLabel: "Provider",
     apiKeyLabel: "{provider} API key",
     saveLabel: "Save and start",
     checkingLabel: "Checking your key…",
@@ -21,6 +22,7 @@ export const AI_SETTINGS_COPY = {
     title: "إعدادات الذكاء الاصطناعي",
     description:
       "الصق مفتاح API الخاص بك للدردشة مع ذكاء اصطناعي حقيقي. بدونه يبقى سهم في الوضع التجريبي.",
+    providerLabel: "المزوّد",
     apiKeyLabel: "مفتاح API من {provider}",
     saveLabel: "احفظ وابدأ",
     checkingLabel: "جارٍ التحقق من المفتاح…",

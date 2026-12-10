@@ -1,4 +1,4 @@
-import type { LanguageModel } from "ai";
+import type { LanguageModel, streamText } from "ai";
 
 import type { ErrorCode } from "@sahm/shared";
 
@@ -10,6 +10,10 @@ export interface ProviderAdapter {
     modelId: string;
     fetch: typeof fetch;
   }) => LanguageModel;
+  /** Settings only this Provider knows, sent with every request for an Answer. */
+  providerOptions?: NonNullable<
+    Parameters<typeof streamText>[0]["providerOptions"]
+  >;
   /** Asks for the list of Models: a free request only a good key can make. */
   listModels: (options: {
     apiKey: string;

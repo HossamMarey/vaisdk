@@ -11,17 +11,21 @@ import type { Locale } from "@/config/locales.const";
 
 import { useKeyCheck } from "../hooks/use-key-check";
 import { useAiSettingsStore } from "../store/ai-settings-provider";
-
-/** The only Provider so far, so there is nothing to choose between. */
-const PROVIDER: ProviderId = "google";
+import { ProviderField } from "./provider-field";
 
 interface ApiKeyFormProps {
   locale: Locale;
   onSaved: () => void;
 }
 
-/** Takes an API key, tests it, and saves it only if it works. */
+/** Takes a Provider's API key, tests it, and saves it only if it works. */
 export const ApiKeyForm = ({ locale, onSaved }: ApiKeyFormProps) => {
+  const savedProviderId = useAiSettingsStore((state) =>
+    state.settings?.mode === "live" ? state.settings.provider : undefined,
+  );
+  const [providerId, setProviderId] = useState<ProviderId>(
+    savedProviderId ?? "google",
+  );
   const [apiKey, setApiKey] = useState("");
   const saveSettings = useAiSettingsStore((state) => state.saveSettings);
   const { isChecking, errorCode, check, cancel } = useKeyCheck();
@@ -29,23 +33,30 @@ export const ApiKeyForm = ({ locale, onSaved }: ApiKeyFormProps) => {
   const inputId = useId();
   const errorId = useId();
   const copy = AI_SETTINGS_COPY[locale];
-  const provider = PROVIDERS[PROVIDER];
+  const provider = PROVIDERS[providerId];
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const key = apiKey.trim();
 
-    if (!key || isChecking || !(await check(PROVIDER, key))) {
+    if (!key || isChecking || !(await check(providerId, key))) {
       return;
     }
     saveSettings({
       mode: "live",
-      provider: PROVIDER,
+      provider: providerId,
       apiKey: key,
       model: provider.defaultModelId,
       effort: DEFAULT_EFFORT,
     });
     onSaved();
+  };
+
+  const handleProviderChange = (next: ProviderId) => {
+    // A key belongs to one company, and must never be sent to another.
+    cancel();
+    setApiKey("");
+    setProviderId(next);
   };
 
   const handleCancel = () => {
@@ -56,6 +67,11 @@ export const ApiKeyForm = ({ locale, onSaved }: ApiKeyFormProps) => {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-md">
+      <ProviderField
+        locale={locale}
+        value={providerId}
+        onChange={handleProviderChange}
+      />
       <div className="flex flex-col gap-xs">
         <label
           htmlFor={inputId}

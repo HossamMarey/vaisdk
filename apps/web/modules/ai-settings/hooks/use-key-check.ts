@@ -12,6 +12,7 @@ interface UseKeyCheckResult {
   errorCode: ErrorCode | undefined;
   /** Resolves to true if the key works, false if not or if cancelled. */
   check: (provider: ProviderId, apiKey: string) => Promise<boolean>;
+  /** Ends a running check, and forgets why the last one failed. */
   cancel: () => void;
 }
 
@@ -46,6 +47,7 @@ export const useKeyCheck = (): UseKeyCheckResult => {
   const cancel = () => {
     runningRef.current?.abort();
     setIsChecking(false);
+    setErrorCode(undefined);
   };
 
   return { isChecking, errorCode, check, cancel };

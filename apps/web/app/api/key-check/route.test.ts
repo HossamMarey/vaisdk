@@ -187,3 +187,95 @@ describe("POST /api/key-check", () => {
     },
   );
 });
+
+const OTHER_PROVIDERS = [
+  {
+    name: "OpenAI",
+    provider: "openai",
+    url: "https://api.openai.com/v1/models",
+    keyHeader: ["authorization", `Bearer ${GOOD_API_KEY}`] as const,
+  },
+  {
+    name: "Anthropic",
+    provider: "anthropic",
+    url: "https://api.anthropic.com/v1/models",
+    keyHeader: ["x-api-key", GOOD_API_KEY] as const,
+  },
+];
+
+describe.each(OTHER_PROVIDERS)(
+  "POST /api/key-check for $name",
+  ({ provider: id, url, keyHeader }) => {
+    it("accepts a good key, asking only for the list of Models", async () => {
+      const { provider, check } = startServer();
+
+      const response = await check(buildKeyCheck({ provider: id }));
+
+      expect(await response.json()).toEqual({ isValid: true });
+      const [asked, ...others] = provider.requests;
+      expect(others).toEqual([]);
+      expect(asked?.method).toBe("GET");
+      expect(asked?.url.href.split("?")[0]).toBe(url);
+      expect(asked?.headers.get(keyHeader[0])).toBe(keyHeader[1]);
+      expect(asked?.url.href).not.toContain(GOOD_API_KEY);
+    });
+
+    it("answers a key the Provider rejects with invalid_key", async () => {
+      const { check } = startServer();
+
+      const response = await check(
+        buildKeyCheck({ provider: id }, { apiKey: "a-wrong-key" }),
+      );
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: "invalid_key" });
+    });
+
+    it.each([
+      [401, "invalid_key"],
+      [403, "invalid_key"],
+      [500, "provider_unavailable"],
+      // Anthropic's "overloaded".
+      [529, "provider_unavailable"],
+      [418, "unknown"],
+    ])(
+      "answers its %i with %s, never repeating the key it quotes",
+      async (status, error) => {
+        const fakeKey = "fake-key-do-not-leak-7f3a9c";
+        const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+          (method) => vi.spyOn(console, method).mockImplementation(() => {}),
+        );
+        const { provider, check } = startServer();
+        provider.respondWith(status, {
+          error: { message: `Bad key ${fakeKey}` },
+        });
+
+        const response = await check(
+          buildKeyCheck({ provider: id }, { apiKey: fakeKey }),
+        );
+
+        expect(JSON.stringify([...response.headers])).not.toContain(fakeKey);
+        expect(await response.json()).toEqual({ error });
+        expect(inspect(spies.flatMap((spy) => spy.mock.calls))).not.toContain(
+          fakeKey,
+        );
+        expect(provider.requests[0]?.url.href).not.toContain(fakeKey);
+      },
+    );
+
+    it("stops asking when the visitor cancels", async () => {
+      const { provider, check } = startServer();
+      provider.hang();
+      const cancel = new AbortController();
+
+      const response = check(
+        buildKeyCheck({ provider: id }, { signal: cancel.signal }),
+      );
+      await vi.waitFor(() => expect(provider.requests).toHaveLength(1));
+      cancel.abort();
+
+      await response;
+      expect(provider.isCallAborted()).toBe(true);
+    });
+  },
+);
