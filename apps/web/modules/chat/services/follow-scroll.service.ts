@@ -101,7 +101,11 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     };
     /** The person moved up from `target`, if that moves the Conversation. */
     const moveUp = (target: EventTarget | null) => {
-      if (area.scrollTop > 0 && !canScrollUpWithin(target, area)) {
+      // Not `scrollTop > 0`: the browser may scroll all the way to the top
+      // before it says the wheel turned.
+      const canScroll = area.scrollHeight > area.clientHeight;
+
+      if (canScroll && !canScrollUpWithin(target, area)) {
         release();
       }
     };
