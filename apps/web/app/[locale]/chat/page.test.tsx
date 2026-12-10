@@ -180,6 +180,21 @@ describe("chat screen", () => {
     },
   );
 
+  it("sends the text untrimmed, character for character", async () => {
+    const { fetch, user } = await renderChat();
+    const typed = "  Quadratic  **first**  \n\n    indented\n";
+
+    await user.click(getComposer());
+    await user.paste(typed);
+    await user.keyboard("{Enter}");
+
+    const { messages } = JSON.parse(String(fetch.mock.lastCall?.[1]?.body)) as {
+      messages: { parts: { text: string }[] }[];
+    };
+    expect(messages.at(-1)?.parts.map(({ text }) => text)).toEqual([typed]);
+    await waitForAnswers(1);
+  });
+
   it("sends several Messages in one Conversation", async () => {
     const { user } = await renderChat();
 

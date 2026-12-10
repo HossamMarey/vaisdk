@@ -4,6 +4,7 @@ import { type MouseEvent, type RefObject, useCallback, useRef } from "react";
 import { cn } from "@/common/utils/cn.util";
 
 import { STOP_CLICK_GUARD_MS } from "../constants/chat.const";
+import type { ComposerDraft } from "../types/composer-draft.interface";
 
 interface ComposerButtonsProps {
   sendLabel: string;
@@ -13,8 +14,8 @@ interface ComposerButtonsProps {
   isAnswering: boolean;
   /** Whether the composer holds something to send. */
   hasText: boolean;
-  /** The text box, which takes focus from a button that disappears. */
-  inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** The draft, which takes focus from a button that disappears. */
+  draftRef: RefObject<ComposerDraft | null>;
   onStop: () => void;
 }
 
@@ -35,7 +36,7 @@ export const ComposerButtons = ({
   stopLabel,
   isAnswering,
   hasText,
-  inputRef,
+  draftRef,
   onStop,
 }: ComposerButtonsProps) => {
   const isStop = isAnswering && !hasText;
@@ -43,10 +44,10 @@ export const ComposerButtons = ({
   const sideStopRef = useCallback(
     (button: HTMLButtonElement) => () => {
       if (document.activeElement === button) {
-        inputRef.current?.focus();
+        draftRef.current?.focus();
       }
     },
-    [inputRef],
+    [draftRef],
   );
   const stoppedAtRef = useRef(0);
   const handleStop = () => {

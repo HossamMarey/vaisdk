@@ -1,0 +1,120 @@
+"use client";
+
+import { type Ref, useImperativeHandle, useRef } from "react";
+
+import { cn } from "@/common/utils/cn.util";
+
+import { useComposerEditor } from "../hooks/use-composer-editor";
+import type { ComposerDraft } from "../types/composer-draft.interface";
+import { getTextLang } from "../utils/get-text-lang.util";
+
+interface DraftFieldProps {
+  ref: Ref<ComposerDraft>;
+  label: string;
+  placeholder: string;
+  /** The draft, as last reported by `onTextChange`. */
+  text: string;
+  onTextChange: (text: string) => void;
+  /** Offered each key first. True means it was dealt with. */
+  onKeyDown: (event: KeyboardEvent) => boolean;
+}
+
+const TEXT_CLASS =
+  "text-start font-body-md text-body-md leading-body-md tracking-body-md rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar";
+
+const BOX_CLASS = "block w-full min-w-0 text-on-surface focus:outline-none";
+
+/**
+ * Where the draft is typed: a plain box at first, then the editor in its place,
+ * once that has loaded.
+ */
+export const DraftField = ({
+  ref,
+  label,
+  placeholder,
+  text,
+  onTextChange,
+  onKeyDown,
+}: DraftFieldProps) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const isComposingRef = useRef(false);
+
+  const handleKeyDown = (event: KeyboardEvent): boolean => {
+    if (event.isComposing || isComposingRef.current) {
+      return false;
+    }
+    return onKeyDown(event);
+  };
+  const { editor } = useComposerEditor({
+    hostRef,
+    textareaRef,
+    attributes: {
+      "aria-label": label,
+      "aria-multiline": "true",
+      "aria-placeholder": placeholder,
+      class: cn(BOX_CLASS, TEXT_CLASS, "whitespace-break-spaces"),
+    },
+    paragraphClass: TEXT_CLASS,
+    onTextChange,
+    onKeyDown: handleKeyDown,
+  });
+
+  useImperativeHandle(
+    ref,
+    () =>
+      editor ?? {
+        getText: () => textareaRef.current?.value ?? "",
+        setText: (next) => {
+          if (textareaRef.current) {
+            textareaRef.current.value = next;
+          }
+          onTextChange(next);
+        },
+        focus: () => textareaRef.current?.focus(),
+      },
+    [editor, onTextChange],
+  );
+
+  return (
+    <div className="relative min-w-0">
+      {editor ? (
+        text === "" ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              TEXT_CLASS,
+              "pointer-events-none absolute inset-x-0 top-0 truncate text-on-surface-muted",
+            )}
+          >
+            {placeholder}
+          </span>
+        ) : null
+      ) : (
+        <textarea
+          ref={textareaRef}
+          aria-label={label}
+          placeholder={placeholder}
+          dir={text === "" ? undefined : "auto"}
+          lang={getTextLang(text)}
+          rows={2}
+          value={text}
+          onChange={(event) => onTextChange(event.target.value)}
+          onKeyDown={(event) => handleKeyDown(event.nativeEvent)}
+          onCompositionStart={() => {
+            isComposingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            isComposingRef.current = false;
+          }}
+          className={cn(
+            BOX_CLASS,
+            TEXT_CLASS,
+            "resize-none bg-transparent placeholder:text-on-surface-muted",
+          )}
+        />
+      )}
+      <div ref={hostRef} />
+    </div>
+  );
+};

@@ -1,0 +1,108 @@
+/**
+ * The composer's editor (ADR 0008). Its document is the plain text, one
+ * paragraph for each line, and it has no formatting of its own, so what is read
+ * back is what was typed.
+ *
+ * Tiptap is large, so only `loadComposerEditor` imports this.
+ */
+import { Editor } from "@tiptap/core";
+import Document from "@tiptap/extension-document";
+import Paragraph from "@tiptap/extension-paragraph";
+import Text from "@tiptap/extension-text";
+import { UndoRedo } from "@tiptap/extensions";
+import { splitBlock } from "@tiptap/pm/commands";
+import { EditorState, TextSelection } from "@tiptap/pm/state";
+
+import type { ComposerDraft } from "../types/composer-draft.interface";
+
+export interface ComposerEditor extends ComposerDraft {
+  destroy: () => void;
+}
+
+export interface ComposerEditorOptions {
+  /** The editor's text box is added inside it. */
+  element: HTMLElement;
+  /** What it opens with. */
+  text: string;
+  /** The text box's own attributes, such as its label. */
+  attributes: Record<string, string>;
+  /** The class of each paragraph. */
+  paragraphClass: string;
+  onTextChange: (text: string) => void;
+  /** Offered each key first. True means it was dealt with. */
+  onKeyDown: (event: KeyboardEvent) => boolean;
+}
+
+const toDocument = (text: string) => ({
+  type: "doc",
+  content: text.split("\n").map((line) => ({
+    type: "paragraph",
+    content: line ? [{ type: "text", text: line }] : [],
+  })),
+});
+
+export const createComposerEditor = ({
+  element,
+  text,
+  attributes,
+  paragraphClass,
+  onTextChange,
+  onKeyDown,
+}: ComposerEditorOptions): ComposerEditor => {
+  const editor = new Editor({
+    element,
+    content: toDocument(text),
+    extensions: [
+      Document,
+      Paragraph.configure({ HTMLAttributes: { class: paragraphClass } }),
+      Text,
+      UndoRedo,
+    ],
+    // Its own style sheet turns ligatures off, which breaks Arabic.
+    injectCSS: false,
+    enableInputRules: false,
+    enablePasteRules: false,
+    editorProps: {
+      attributes,
+      handleDOMEvents: {
+        // Ahead of ProseMirror's own handling, which on iOS loses Shift.
+        keydown: (view, event) => {
+          if (onKeyDown(event)) {
+            return true;
+          }
+          if (event.key !== "Enter" || !event.shiftKey) {
+            return false;
+          }
+          event.preventDefault();
+          return splitBlock(view.state, view.dispatch);
+        },
+      },
+    },
+    onUpdate: () => onTextChange(getText()),
+  });
+
+  const getText = () =>
+    editor.state.doc.content.content
+      .map((paragraph) => paragraph.textContent)
+      .join("\n");
+
+  return {
+    getText,
+    setText: (next) => {
+      // A new state, so that Undo doesn't reach back into the replaced draft.
+      const doc = editor.schema.nodeFromJSON(toDocument(next));
+
+      editor.view.updateState(
+        EditorState.create({
+          doc,
+          selection: TextSelection.atEnd(doc),
+          plugins: editor.state.plugins,
+        }),
+      );
+      onTextChange(next);
+    },
+    // Not Tiptap's `focus` command, which waits for the next frame.
+    focus: () => editor.view.focus(),
+    destroy: () => editor.destroy(),
+  };
+};

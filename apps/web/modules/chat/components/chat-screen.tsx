@@ -19,13 +19,13 @@ import {
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { createChatTransport } from "../services/chat-transport.service";
 import { createMessageQueueStore } from "../store/message-queue-store";
+import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
-import type { ComposerHandle } from "./composer";
 import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
 import { StarterSuggestions } from "./starter-suggestions";
@@ -87,9 +87,8 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
 
     return last?.role === "assistant" && hasVisiblePart(last);
   });
-  const composerRef = useRef<ComposerHandle>(null);
-  const composerInputRef = useRef<HTMLTextAreaElement>(null);
-  const focusComposer = () => composerInputRef.current?.focus();
+  const draftRef = useRef<ComposerDraft>(null);
+  const focusComposer = () => draftRef.current?.focus();
   /** Asks for the latest Answer again, dropping whatever arrived of it. */
   const handleRegenerate = () => {
     // Regenerate or Retry goes away with this, so focus needs a new home.
@@ -129,9 +128,14 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const handleEditMessage = () => {
     const question = chat.messages.findLast(({ role }) => role === "user");
 
-    if (question) {
-      composerRef.current?.offerDraft(getAnswerText(question));
+    if (!question) {
+      return;
     }
+    // Something already typed is left alone.
+    if (draftRef.current?.getText().trim() === "") {
+      draftRef.current.setText(getAnswerText(question));
+    }
+    focusComposer();
   };
   const isAnswering = status === "submitted" || status === "streaming";
   const isWaiting = isAnswering && !hasVisibleAnswer;
@@ -204,14 +208,13 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
               onFocusLost={focusComposer}
             />
             <Composer
-              ref={composerRef}
               label={copy.composerLabel}
               placeholder={copy.composerPlaceholder}
               sendLabel={copy.sendLabel}
               queueLabel={copy.queueLabel}
               stopLabel={copy.stopLabel}
               isAnswering={isAnswering}
-              inputRef={composerInputRef}
+              draftRef={draftRef}
               controls={<ModelEffortPickers locale={locale} />}
               onSend={handleSend}
               onStop={() => void chat.stop()}
