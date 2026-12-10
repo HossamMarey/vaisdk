@@ -5,3 +5,11 @@ import { vi } from "vitest";
 vi.mock("./modules/chat/services/load-composer-editor.service", () => ({
   loadComposerEditor: () => new Promise(() => {}),
 }));
+
+// jsdom has no layout, so it has no `ResizeObserver` either. This one never
+// reports a size; following an Answer is tested in a real browser.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

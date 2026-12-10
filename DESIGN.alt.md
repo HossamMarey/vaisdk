@@ -227,6 +227,13 @@ components:
     typography: "{typography.body-sm}"
     rounded: "{rounded.md}"
     padding: "{spacing.sm}"
+  scroll-to-bottom:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "{spacing.md}"
+    height: 36px
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -291,7 +298,7 @@ The same spacing scale and proportions as `DESIGN.md`: logical utilities only, c
 
 ## Elevation & Depth
 
-Flat surfaces separated by `1px` `{colors.border}` hairlines. Only floating layers (composer, popovers, sheets) get a soft shadow.
+Flat surfaces separated by `1px` `{colors.border}` hairlines. Only floating layers (composer, the scroll-to-bottom button, popovers, sheets) get a soft shadow.
 
 ## Shapes
 
@@ -304,6 +311,7 @@ Corners are **tight and precise**: `sm` (`2px`) for chips, `md` (`4px`) for butt
 - **Composer, menus and sheets (`composer`, `popover-menu`, `sheet`)**: Elevated surfaces with a hairline outline. The composer's text box holds plain text, each line in its own direction, and grows to about 40% of the screen's height, then scrolls. While an answer streams, the composer's send button becomes Stop; once there is text, it becomes Queue, with an outlined Stop beside it. On a small screen, an empty unfocused composer collapses to a single-line row (`{spacing.composer-height}` minimum height) with the pickers hidden until tapped, stays above the on-screen keyboard and safe area, and enlarges its buttons and the buttons above it to at least `{spacing.touch-target}` on touch screens.
 - **Queued Messages (`queued-message`)**: Flat sand rows with a hairline outline above the composer, in sending order, under a muted label. Each has its text, an Edit button and a Remove button, and the one being edited takes a `{colors.primary}` outline; an outlined Send button appears when the queue can be sent.
 - **Editing**: While a message is edited, a `{typography.label}` line in `{colors.primary}` with a pencil heads the composer and says what's being edited, and a ghost Cancel sits beside the primary button, which sends, or saves with a checkmark. An editing composer never collapses to one line, and on touch screens Cancel and the Edit pencils are at least `{spacing.touch-target}`.
+- **Scroll to Bottom (`scroll-to-bottom`)**: An elevated round down-arrow, centered above the composer while the person is away from the newest text. It widens to say `New content` once something has arrived.
 - **Tool-Call Card (`tool-call-card`)**: Flat `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. Pending shows the active query with a `{colors.primary}` icon and a `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). Done with sources collapses to a single-line disclosure button (`{colors.success}` icon, tabular count, inline-end chevron, `{colors.primary}` focus ring) that opens to that tool call's unnumbered sources; done with no sources, error (`{colors.danger}`), and stopped (`{colors.on-surface-muted}`) stay flat and non-interactive.
 - **Source Chip, Code Block (`source-chip`, `code-block`)**: Compact, flat, and always `dir="ltr"` for code.
 

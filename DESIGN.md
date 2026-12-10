@@ -227,6 +227,13 @@ components:
     typography: "{typography.body-sm}"
     rounded: "{rounded.md}"
     padding: "{spacing.sm}"
+  scroll-to-bottom:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "{spacing.md}"
+    height: 36px
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -301,7 +308,7 @@ Sahm uses a paired humanist-grotesk family across scripts plus one monospace fac
 Depth is conveyed through **subtle tonal separation and crisp `1px` hairline borders**, reserving soft elevation shadows strictly for floating layers:
 
 - **Flat / Hairline (`1px solid {colors.border}`)**: Tool-call cards, code blocks, citation drawers, and sidebar dividers.
-- **Elevated floating layers**: The floating chat composer, model selector dropdown, nested flyout submenu, and modal sheets combine `{colors.surface-elevated}`, a `1px` `{colors.border}` outline, and a diffuse low-opacity ambient shadow (with a soft cobalt halo when the composer is focused).
+- **Elevated floating layers**: The floating chat composer, the scroll-to-bottom button, model selector dropdown, nested flyout submenu, and modal sheets combine `{colors.surface-elevated}`, a `1px` `{colors.border}` outline, and a diffuse low-opacity ambient shadow (with a soft cobalt halo when the composer is focused).
 
 ## Shapes
 
@@ -320,6 +327,7 @@ Sahm's geometry is **softly architectural**:
 - **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, the text box in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end). While an answer streams, the send button becomes Stop; once there is text, it becomes Queue (primary, list-plus icon), with Stop beside it on inline-start as a hairline-outlined `{colors.surface-elevated}` circle. The text box is a borderless editor holding plain text: at least two lines, growing with the text to about 40% of the screen's height, then scrolling. Each line takes its own direction (`dir="auto"`) and the type for its language; an empty one follows the page. The plain box shown while the editor loads looks the same, so the swap is invisible. On a small screen (`< 640px`), an empty composer without focus collapses to a single-line row (`{spacing.composer-height}` minimum height, `{spacing.sm}` block padding, `{spacing.lg}` inline-start and `{spacing.sm}` inline-end padding) with the pickers hidden and the action button inline at the end; tapping it opens it in full. Its dock stays above the on-screen keyboard and clears the bottom safe area (`{spacing.lg}` plus the safe-area or keyboard inset). On touch screens (`pointer: coarse`), the composer's buttons and the interactive buttons above it grow to at least `{spacing.touch-target}` (`44px`).
 - **Queued Messages (`queued-message`)**: Messages waiting their turn sit directly above the composer, in sending order. A muted label (`Up next`, or `Queue paused`) heads them, with an outlined Send button on inline-end only when the queue can be sent. Each is a flat `{colors.surface-muted}` row with a `1px` `{colors.border}` outline, its own `dir="auto"` text clamped to two lines, and ghost Edit (pencil) and Remove `×` buttons on inline-end. The one being edited takes a `{colors.primary}` outline. A long queue scrolls instead of pushing the conversation away.
 - **Editing**: While a sent or queued message is edited, the composer is headed by one `{typography.label}` line in `{colors.primary}` with a pencil icon, naming what's being edited (`Editing message`, or `Editing queued message`). A ghost pill `Cancel` in `{colors.on-surface-muted}` joins the toolbar's inline-end buttons, before the primary circle: a send arrow for a sent message, a checkmark (Save) for a queued one. While an answer streams, the outlined Stop sits between them. The person's own draft steps aside and returns afterwards. On a small screen an editing composer never collapses to one line, even emptied and without focus, so the editing line and `Cancel` stay in view; on touch screens `Cancel` and the Edit pencils are at least `{spacing.touch-target}`.
+- **Scroll to Bottom (`scroll-to-bottom`)**: While the person has scrolled away from the newest text, an elevated pill floats centered over the end of the conversation, just above the composer: `{colors.surface-elevated}`, a `1px` `{colors.border}` outline and a soft shadow. It is a round down-arrow, and widens to say `New content` once something has arrived since they left. It grows to `44px` on touch screens. Pressing it scrolls smoothly to the end, or jumps there under reduced motion.
 - **Popover Menu (`popover-menu`)**: Elevated `{rounded.lg}` panel for the model picker and its inline-end flyout submenu, with search input, muted section headers (`Optional`, `Models`), toggle rows, and a single-row selected state tinted with `{colors.accent}`.
 - **Tool-Call Card (`tool-call-card`)**: Compact `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. While pending, it shows the active query with a `{colors.primary}` icon and a soft `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). When done with sources, it collapses to a single-line disclosure button (`{colors.success}` icon, tabular source count in `{typography.label}` / `{typography.label-ar}`, and an inline-end chevron with a `{colors.primary}` focus ring) that expands to that tool call's unnumbered sources separated by `{colors.border}` dividers; with no sources, it stays a flat non-interactive line. Error (`{colors.danger}` tint and explanation) and stopped (`{colors.on-surface-muted}` icon) states remain flat and non-interactive.
 - **Source Chip (`source-chip`)**: Pill badge (`{colors.citation}` / `{colors.on-citation}`) wrapping inline citations with `<bdi>` isolation.

@@ -116,7 +116,9 @@ describe("chat screen", () => {
 
   it("keeps room for the scrollbar, so its arrival doesn't rewrap the text", async () => {
     await renderChat();
-    const scroller = screen.getByRole("main").firstElementChild;
+    const scroller = screen
+      .getByRole("main")
+      .querySelector("[data-scroll-area]");
 
     // jsdom has no scrollbars, so the class that keeps their room stands for it.
     expect(scroller?.classList).toContain("overflow-y-auto");

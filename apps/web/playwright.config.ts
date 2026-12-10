@@ -6,6 +6,9 @@ export default defineConfig({
   // Not `*.test.ts`, which would make `pnpm test` run them.
   testMatch: "**/*.e2e.ts",
   fullyParallel: true,
+  // Most tests wait on a replay in real time. With a worker for every other
+  // core, a big machine slows each page enough to time them out.
+  workers: process.env.CI ? 2 : 4,
   // A Scripted answer takes up to 20 seconds to replay.
   timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),

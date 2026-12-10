@@ -17,6 +17,7 @@ import {
 } from "@/modules/ai-settings";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
+import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { useKeyboardInset } from "../hooks/use-keyboard-inset";
 import { useMessageEdit } from "../hooks/use-message-edit";
 import { createChatTransport } from "../services/chat-transport.service";
@@ -34,6 +35,7 @@ import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
+import { ScrollToBottomButton } from "./scroll-to-bottom-button";
 import { StarterSuggestions } from "./starter-suggestions";
 
 interface ChatScreenProps {
@@ -91,6 +93,12 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
 
     return last?.role === "assistant" && hasVisiblePart(last);
   });
+  const { followScroll, areaRef, contentRef } = useFollowScroll(chat);
+  // Opening or closing a fold keeps the reader's place, so stop following.
+  useEffect(
+    () => foldStore.subscribe(followScroll.release),
+    [foldStore, followScroll],
+  );
   const draftRef = useRef<ComposerDraft>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   useKeyboardInset(dockRef);
@@ -121,6 +129,9 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       return;
     }
     setHasAutoRetried(false);
+    // The person sent it, so take them to it. A Queued message that sends
+    // itself goes through `onFinish`, and leaves them where they are.
+    followScroll.resume();
     void chat.sendMessage({ text });
   };
   /** What the composer sends: a new Message, or the one being edited. */
@@ -131,8 +142,10 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       handleSend(text);
       return;
     }
+    // Sending an edited Message is sending one. Saving a Queued message isn't.
     if (edit.target === "sent") {
       setHasAutoRetried(false);
+      followScroll.resume();
     }
     editing.submit(text);
   };
@@ -197,49 +210,63 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col">
-        {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
-        <div className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl">
-          <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
-            <MessageFoldProvider store={foldStore}>
-              <MessageList
-                chat={chat}
-                locale={locale}
-                onConnectAi={isDemoMode ? openDialog : undefined}
-                isWaiting={isWaiting}
-                isAnswering={isAnswering}
-                onRegenerate={
-                  status === "ready" && !isEditingSent
-                    ? handleRegenerate
-                    : undefined
-                }
-                onEdit={editing.editMessage}
-              >
-                {status === "error" ? (
-                  <AnswerError
-                    key={failureCount}
-                    failure={readAnswerFailure(error)}
-                    locale={locale}
-                    onRetry={isEditingSent ? undefined : handleRegenerate}
-                    onAutoRetry={
-                      hasAutoRetried || isEditingSent
-                        ? undefined
-                        : handleAutoRetry
-                    }
-                    onCancelRetry={focusComposer}
-                    onNewConversation={handleNewConversation}
-                    onEditMessage={handleEditQuestion}
-                  />
-                ) : null}
-              </MessageList>
-            </MessageFoldProvider>
-            {shouldShowSuggestions ? (
-              <StarterSuggestions
-                locale={locale}
-                label={copy.starterSuggestionsLabel}
-                onSelect={handleSelectSuggestion}
-              />
-            ) : null}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
+          <div
+            ref={areaRef}
+            data-scroll-area=""
+            className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl"
+          >
+            <div
+              ref={contentRef}
+              className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col"
+            >
+              <MessageFoldProvider store={foldStore}>
+                <MessageList
+                  chat={chat}
+                  locale={locale}
+                  onConnectAi={isDemoMode ? openDialog : undefined}
+                  isWaiting={isWaiting}
+                  isAnswering={isAnswering}
+                  onRegenerate={
+                    status === "ready" && !isEditingSent
+                      ? handleRegenerate
+                      : undefined
+                  }
+                  onEdit={editing.editMessage}
+                >
+                  {status === "error" ? (
+                    <AnswerError
+                      key={failureCount}
+                      failure={readAnswerFailure(error)}
+                      locale={locale}
+                      onRetry={isEditingSent ? undefined : handleRegenerate}
+                      onAutoRetry={
+                        hasAutoRetried || isEditingSent
+                          ? undefined
+                          : handleAutoRetry
+                      }
+                      onCancelRetry={focusComposer}
+                      onNewConversation={handleNewConversation}
+                      onEditMessage={handleEditQuestion}
+                    />
+                  ) : null}
+                </MessageList>
+              </MessageFoldProvider>
+              {shouldShowSuggestions ? (
+                <StarterSuggestions
+                  locale={locale}
+                  label={copy.starterSuggestionsLabel}
+                  onSelect={handleSelectSuggestion}
+                />
+              ) : null}
+            </div>
           </div>
+          <ScrollToBottomButton
+            followScroll={followScroll}
+            locale={locale}
+            onFocusLost={focusComposer}
+          />
         </div>
 
         <div

@@ -121,6 +121,18 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
     expect(foldedBox!.height).toBeGreaterThan(176);
     expect(foldedBox!.height).toBeLessThan(290);
 
+    // Stop the Answer first: the chat follows it, which would move the
+    // Conversation under these measurements. Retried, because a click this soon
+    // after the last Stop is ignored.
+    await expect(async () => {
+      await page
+        .getByRole("button", { name: copy.stop })
+        .click({ timeout: 1000 });
+      await expect(
+        page.getByRole("button", { name: copy.regenerate }),
+      ).toBeVisible({ timeout: 1000 });
+    }).toPass();
+
     // Keep the reader's place when opening.
     await longMessage.evaluate((element) => {
       const scroller = element.closest(".overflow-y-auto");
