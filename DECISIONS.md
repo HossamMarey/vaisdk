@@ -183,3 +183,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** it's in the **Message**'s metadata. The route sets `isCutOff` when the finish reason is `length`. The chat sets `errorCode: "aborted"` on Stop, adding an empty **Answer** to carry it when nothing had arrived yet.
 - **Why:** a label belongs to one **Answer**: it stays as the **Conversation** goes on, and goes when Regenerate replaces that **Answer**. Only the browser knows about a Stop.
 - **Alternatives:** state beside the **Conversation**; rejected, a second list to keep in step, and to save in Phase 6.
+
+## A failure travels as the same JSON, before or during a stream
+
+- **Decision:** a refused request's body and a failed stream's `errorText` are both `{ error, retryAfter?, errorId? }` (`errorResponseSchema`). A stream that ends because of a safety filter, or closes before the **Answer** is complete, gets an error chunk in place of its finish.
+- **Why:** the AI SDK gives the browser one string for either, and neither of those two endings raises an error of its own, so a cut-off **Answer** would look complete.
+- **Alternatives:** send the wait time and error ID in the **Message**'s metadata; rejected, a refused request has no **Message**.
+
+## `network` is only the browser's own connection
+
+- **Decision:** the card says `network` when the request to Sahm's server fails or its stream breaks. When the server can't reach the **Provider**, or that connection drops, the code is `provider_unavailable`.
+- **Why:** "You're offline" would be wrong, and Retry is held back until the browser is online.
+- **Alternatives:** `network` for both; rejected, the person would check a connection that works.
+
+## Retry appears once the AI settings change
+
+- **Decision:** the cards for `invalid_key`, `insufficient_quota` and `model_not_found` offer only the fix. After the person saves a new key or picks another **Model**, the same card also offers Retry.
+- **Why:** without it the question would have to be typed again, and before it, Retry could only fail the same way.
+- **Alternatives:** retry by itself when the settings change; rejected, it spends the person's credit unasked.

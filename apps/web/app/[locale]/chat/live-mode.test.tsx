@@ -364,7 +364,7 @@ describe("chatting in Live mode", () => {
     await ask(user);
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Something went wrong, and the answer didn't finish.Retry",
+      "The provider is having trouble.RetrySwitch provider",
     );
     expect(document.body.textContent).not.toContain("Internal detail");
 

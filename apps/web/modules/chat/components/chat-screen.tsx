@@ -16,10 +16,13 @@ import {
 } from "@/modules/ai-settings";
 
 import { createChatTransport } from "../services/chat-transport.service";
+import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { markStopped } from "../utils/mark-stopped.util";
+import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
+import type { ComposerHandle } from "./composer";
 import { MessageList } from "./message-list";
 import { StarterSuggestions } from "./starter-suggestions";
 
@@ -30,21 +33,63 @@ interface ChatScreenProps {
 const Chat = ({ locale }: ChatScreenProps) => {
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
   const [transport] = useState(() => createChatTransport(getSettings));
-  const { messages, setMessages, sendMessage, regenerate, status, stop } =
-    useChat<ChatMessage>({
-      transport,
-      onFinish: ({ message, isAbort }) => {
-        if (isAbort) {
-          setMessages((current) => markStopped(current, message));
-        }
-      },
-    });
+  /** Tells one failure's card from the next, so each starts afresh. */
+  const [failureCount, setFailureCount] = useState(0);
+  /** A rate limit is retried automatically once, until an Answer gets through. */
+  const [hasAutoRetried, setHasAutoRetried] = useState(false);
+  const {
+    messages,
+    setMessages,
+    sendMessage,
+    regenerate,
+    status,
+    stop,
+    error,
+    clearError,
+  } = useChat<ChatMessage>({
+    transport,
+    onError: () => setFailureCount((count) => count + 1),
+    onFinish: ({ message, isAbort, isError }) => {
+      if (!isError) {
+        setHasAutoRetried(false);
+      }
+      if (isAbort) {
+        setMessages((current) => markStopped(current, message));
+      }
+    },
+  });
+  const composerRef = useRef<ComposerHandle>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
+  const focusComposer = () => composerInputRef.current?.focus();
   /** Asks for the latest Answer again, dropping whatever arrived of it. */
   const handleRegenerate = () => {
     // Regenerate or Retry goes away with this, so focus needs a new home.
-    composerInputRef.current?.focus();
+    focusComposer();
     void regenerate();
+  };
+  const handleAutoRetry = (hasFocus: boolean) => {
+    setHasAutoRetried(true);
+    if (hasFocus) {
+      focusComposer();
+    }
+    void regenerate();
+  };
+  const handleSend = (text: string) => {
+    setHasAutoRetried(false);
+    void sendMessage({ text });
+  };
+  const handleNewConversation = () => {
+    setHasAutoRetried(false);
+    setMessages([]);
+    clearError();
+    focusComposer();
+  };
+  const handleEditMessage = () => {
+    const question = messages.findLast(({ role }) => role === "user");
+
+    if (question) {
+      composerRef.current?.offerDraft(getAnswerText(question));
+    }
   };
   const isAnswering = status === "submitted" || status === "streaming";
   const lastMessage = messages.at(-1);
@@ -58,8 +103,8 @@ const Chat = ({ locale }: ChatScreenProps) => {
 
   const handleSelectSuggestion = (prompt: string) => {
     // Suggestions unmount once the Conversation starts, so hand focus to the composer.
-    composerInputRef.current?.focus();
-    void sendMessage({ text: prompt });
+    focusComposer();
+    handleSend(prompt);
   };
 
   return (
@@ -102,9 +147,14 @@ const Chat = ({ locale }: ChatScreenProps) => {
             >
               {status === "error" ? (
                 <AnswerError
-                  message={copy.errorMessage}
-                  retryLabel={copy.retryLabel}
+                  key={failureCount}
+                  failure={readAnswerFailure(error)}
+                  locale={locale}
                   onRetry={handleRegenerate}
+                  onAutoRetry={hasAutoRetried ? undefined : handleAutoRetry}
+                  onCancelRetry={focusComposer}
+                  onNewConversation={handleNewConversation}
+                  onEditMessage={handleEditMessage}
                 />
               ) : null}
             </MessageList>
@@ -121,6 +171,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
         <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">
           <div className="mx-auto w-full max-w-message-max-width">
             <Composer
+              ref={composerRef}
               label={copy.composerLabel}
               placeholder={copy.composerPlaceholder}
               sendLabel={copy.sendLabel}
@@ -128,7 +179,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
               isAnswering={isAnswering}
               inputRef={composerInputRef}
               controls={<ModelEffortPickers locale={locale} />}
-              onSend={(text) => void sendMessage({ text })}
+              onSend={handleSend}
               onStop={() => void stop()}
             />
           </div>
