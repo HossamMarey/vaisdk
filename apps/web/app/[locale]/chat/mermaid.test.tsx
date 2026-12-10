@@ -279,6 +279,33 @@ describe("Mermaid diagrams on the chat screen", () => {
     expect(figure.querySelector("svg")?.style.minWidth).toBe("990px");
   });
 
+  it("draws the diagram in the space the placeholder held, so nothing below it moves", async () => {
+    const { server, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```mermaid\nflowchart TD\n  A --> B\n```"),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("flowchart TD"));
+    // jsdom lays nothing out, so the classes that set a height stand for it.
+    const heightClasses = (element: Element) =>
+      Array.from(element.classList).filter((name) => /(^|-)h-/.test(name));
+
+    await ask("Go");
+    const placeholder = await within(getAnswer()).findByRole("status", {
+      name: "Rendering diagram…",
+    });
+
+    expect(heightClasses(placeholder)).toEqual(["h-96"]);
+
+    server.release();
+    await waitForEnd();
+    const figure = await within(getAnswer()).findByRole("figure", {
+      name: "Diagram",
+    });
+
+    expect(heightClasses(figure)).toEqual(["h-96"]);
+    // A taller diagram scrolls inside that space.
+    expect(figure.classList).toContain("overflow-auto");
+  });
+
   it("draws the Mermaid diagram in the long Scripted answer", async () => {
     const { ask, getAnswer, waitForEnd } = await openChat({
       chooseAnswer: () => ({ answer: LONG_ANSWER, isExactMatch: true }),

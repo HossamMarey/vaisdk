@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { MARKDOWN_COPY } from "@sahm/i18n";
 
 import { useLocale } from "@/common/hooks/use-locale";
+import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 import { renderMermaidDiagram } from "@/lib/mermaid.lib";
 
@@ -15,6 +16,13 @@ type RenderState =
   | { status: "idle" }
   | { status: "ready"; key: string; svg: string }
   | { status: "error"; key: string };
+
+/**
+ * The box of a diagram, drawn or not. Its height is fixed because a diagram's
+ * isn't known until it's drawn, and what's below must not move then.
+ */
+const FRAME_CLASS =
+  "my-sm flex h-96 w-full max-w-full min-w-0 rounded-md border border-border bg-surface-elevated p-lg";
 
 /** A diagram shrinks to fit down to this share of its size, then scrolls. */
 const MIN_SCALE = 0.75;
@@ -36,7 +44,7 @@ const readIsDarkScheme = (): boolean =>
 
 /**
  * Renders a `mermaid` fenced block as a diagram in Sahm's Brand colors.
- * Holds a same-height placeholder until the fence closes and SVG is ready;
+ * Holds a placeholder of the same height until the fence closes and SVG is ready;
  * falls back to `<CodeBlockView>` on syntax error or when cut off by Stop.
  */
 export const MermaidBlock = ({
@@ -125,11 +133,15 @@ export const MermaidBlock = ({
         lang="en"
         tabIndex={0}
         aria-label={copy.diagramLabel}
-        className="my-sm flex min-h-56 w-full max-w-full min-w-0 items-center overflow-x-auto rounded-md border border-border bg-surface-elevated p-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={cn(
+          FRAME_CLASS,
+          "overflow-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        )}
       >
         <div
           ref={keepLabelsReadable}
-          className="w-full [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto"
+          // Centres a small diagram, and still lets a tall one scroll to its top.
+          className="m-auto w-full [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto"
           dangerouslySetInnerHTML={{ __html: renderState.svg }}
         />
       </figure>
@@ -143,7 +155,7 @@ export const MermaidBlock = ({
       aria-label={copy.diagramLoadingLabel}
       dir={LOCALE_DIRECTIONS[locale]}
       lang={locale}
-      className="my-sm flex min-h-56 w-full max-w-full min-w-0 flex-col items-center justify-center gap-md rounded-md border border-border bg-surface-elevated p-lg"
+      className={cn(FRAME_CLASS, "flex-col items-center justify-center gap-md")}
     >
       <div
         aria-hidden="true"

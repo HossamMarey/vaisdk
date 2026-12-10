@@ -249,3 +249,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** a formula with an error, or with a command that loads or links to things (`\href`, `\includegraphics`, `\htmlClass` and the like), shows its TeX as code.
 - **Why:** an **Answer** is text from a **Model**, so those commands stay off. KaTeX draws a command it refuses in red instead of failing, so `rehypeMath` runs `rehype-katex` one formula at a time and looks for both.
 - **Alternatives:** KaTeX's own error output; rejected, red text that means nothing to the reader.
+
+## A diagram gets a box of one height
+
+- **Decision:** a Mermaid diagram and its placeholder are both `h-96` tall. A taller diagram scrolls inside the box. A wider one shrinks to fit down to three quarters of its size, then scrolls too.
+- **Why:** a diagram's size isn't known until it's drawn, and what's below it must not move then. The flowchart in the streaming Scripted answer is about 1,000px tall, and Mermaid would otherwise shrink a wide one until its labels can't be read.
+- **Alternatives:** let the box grow once the diagram is drawn; rejected, everything below jumps. Guess the height from the source; rejected, it depends on the diagram's kind and layout.
