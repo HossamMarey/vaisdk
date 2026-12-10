@@ -79,6 +79,14 @@ export const ApiKeyForm = ({
     setSelectedProvider(next);
   };
 
+  const handleKeyChange = (next: string) => {
+    // A running check is of the key as it was, and would save that one.
+    if (isChecking) {
+      cancel();
+    }
+    setApiKey(next);
+  };
+
   const handleCancel = () => {
     cancel();
     // Cancel goes away with this, so focus needs a new home.
@@ -131,7 +139,7 @@ export const ApiKeyForm = ({
             spellCheck={false}
             placeholder={maskedKey}
             value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
+            onChange={(event) => handleKeyChange(event.target.value)}
             aria-invalid={errorCode === "invalid_key"}
             aria-describedby={errorCode ? errorId : undefined}
             className="h-full min-w-0 flex-1 bg-transparent px-md text-body-md text-on-surface placeholder:text-on-surface-muted outline-none"

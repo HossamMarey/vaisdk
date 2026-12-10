@@ -178,6 +178,22 @@ describe("cancelling a key check", () => {
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
+  it("happens too when the key is edited, so what's saved is what's shown", async () => {
+    const { server, user } = await openChat();
+    server.provider.hang();
+    await submitKey(user, GOOD_API_KEY);
+    await waitFor(() => expect(server.provider.requests).toHaveLength(1));
+
+    await user.type(getKeyField(), "x");
+
+    expect(server.provider.isCallAborted()).toBe(true);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(getKeyField().value).toBe(`${GOOD_API_KEY}x`);
+    expect(document.activeElement).toBe(getKeyField());
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
   it("happens too when the dialog is closed", async () => {
     const { server, user } = await openChat();
     server.provider.hang();
