@@ -121,16 +121,14 @@ export const MessageItem = ({
       )}
       {message.parts.map((part, index) => {
         if (part.type === "text") {
-          return isUser ? (
-            <p key={index} className="whitespace-pre-wrap">
-              {part.text}
-            </p>
-          ) : (
+          return (
             <Markdown
               key={index}
               text={part.text}
               // Only the last part can still grow.
               isStreaming={isStreaming && index === message.parts.length - 1}
+              // The person's own lines stay as they typed them.
+              shouldKeepLineBreaks={isUser}
               components={MARKDOWN_COMPONENTS}
             />
           );
