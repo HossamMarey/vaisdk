@@ -313,7 +313,7 @@ describe("chatting in Live mode", () => {
   it("streams the Answer piece by piece", async () => {
     const { server } = await startAnswer();
 
-    expect(getAnswers()).toEqual(["Cairo "]);
+    expect(getAnswers()).toEqual(["Cairo"]);
     server.provider.release();
 
     await waitFor(() =>
@@ -327,7 +327,7 @@ describe("chatting in Live mode", () => {
     await user.click(screen.getByRole("button", { name: "Stop" }));
 
     await waitFor(() => expect(server.provider.isCallAborted()).toBe(true));
-    expect(getAnswers()).toEqual(["Cairo "]);
+    expect(getAnswers()).toEqual(["Cairo"]);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

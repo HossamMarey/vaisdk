@@ -186,7 +186,7 @@ describe("choosing Effort in Live mode", () => {
     server.provider.holdBefore((sentText) => sentText !== "");
 
     await ask(user, "First question");
-    await waitFor(() => expect(getAnswers()).toEqual(["First "]));
+    await waitFor(() => expect(getAnswers()).toEqual(["First"]));
 
     // Change both Model and Effort mid-stream.
     await user.click(

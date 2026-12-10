@@ -1,0 +1,321 @@
+// @vitest-environment jsdom
+/** Answers as formatted Markdown, streamed by the real chat route. */
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { STARTER_PROMPTS } from "@sahm/shared";
+import { LONG_ANSWER, type ScriptedAnswer } from "@sahm/shared/demo";
+
+import { createChatTestServer } from "../../api/chat/chat-test-server";
+import ChatPage from "./page";
+import { saveDemoSettings } from "./saved-settings";
+
+const LABELS = {
+  en: { composer: "Message", answer: "Answer", send: "Send" },
+  ar: { composer: "الرسالة", answer: "الإجابة", send: "إرسال" },
+};
+
+type Options = Parameters<typeof createChatTestServer>[0];
+
+const openChat = async (options?: Options, locale: "en" | "ar" = "en") => {
+  const server = createChatTestServer(options);
+  vi.stubGlobal("fetch", server.fetch);
+  render(await ChatPage({ params: Promise.resolve({ locale }) }));
+  const user = userEvent.setup();
+  const ask = (text: string) =>
+    user.type(
+      screen.getByRole("textbox", { name: LABELS[locale].composer }),
+      `${text}{Enter}`,
+    );
+  const getAnswer = () =>
+    screen.getByRole("article", { name: LABELS[locale].answer });
+  /** Waits for the whole Answer: Copy is offered once it has ended. */
+  const waitForEnd = () =>
+    screen.findByRole(
+      "button",
+      { name: locale === "en" ? "Copy" : "نسخ" },
+      { timeout: 10_000 },
+    );
+
+  return { server, user, ask, getAnswer, waitForEnd };
+};
+
+/** Answers every Message with these steps. */
+const answering = (...steps: ScriptedAnswer["steps"]): Options => ({
+  chooseAnswer: () => ({
+    answer: {
+      id: "test-answer",
+      language: "en",
+      prompt: "Go",
+      keywords: ["go"],
+      steps,
+    },
+    isExactMatch: true,
+  }),
+});
+
+const answeringText = (text: string) => answering({ type: "text", text });
+
+const textsOf = (element: Element, selector: string) =>
+  Array.from(element.querySelectorAll(selector), (found) => found.textContent);
+
+/** The text of the Live block, if there is one. */
+const getLiveTexts = () =>
+  Array.from(
+    document.querySelectorAll("[data-live]"),
+    (block) => block.textContent,
+  );
+
+beforeEach(saveDemoSettings);
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+describe("a formatted Answer", () => {
+  it("shows headings, a table, code and lists, with no raw markers", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat();
+
+    await ask(STARTER_PROMPTS.reactComponents);
+    await waitForEnd();
+    const answer = within(getAnswer());
+
+    expect(
+      answer.getByRole("heading", { level: 3, name: "Code example" }),
+    ).toBeDefined();
+    expect(answer.getByRole("table")).toBeDefined();
+    expect(answer.getAllByRole("list").length).toBeGreaterThanOrEqual(2);
+    expect(textsOf(getAnswer(), "pre")).toHaveLength(2);
+    expect(textsOf(getAnswer(), "strong")).toContain("Server Components");
+    expect(
+      answer.getByRole("link", { name: "Server Components" }),
+    ).toBeDefined();
+    expect(getAnswer().textContent).not.toMatch(/\*\*|##|```|\]\(|\| ---/);
+  });
+
+  it("formats the long Answer all the way through", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat({
+      chooseAnswer: () => ({ answer: LONG_ANSWER, isExactMatch: true }),
+    });
+
+    await ask("Go");
+    await waitForEnd();
+
+    expect(
+      within(getAnswer()).getByRole("heading", {
+        level: 2,
+        name: "Building a chat interface that stays fast while it streams",
+      }),
+    ).toBeDefined();
+    expect(textsOf(getAnswer(), "h3")).toContain("A checklist");
+    expect(getAnswer().querySelectorAll("table")).toHaveLength(2);
+    expect(getAnswer().querySelector("blockquote")?.textContent).toContain(
+      "A good streaming interface is one nobody notices.",
+    );
+    expect(
+      Array.from(
+        getAnswer().querySelectorAll("p"),
+        (p) => p.textContent,
+      ).join(),
+    ).not.toMatch(/\*\*|```/);
+  }, 30_000);
+
+  it("keeps headings below the page's own title", async () => {
+    const { ask, waitForEnd } = await openChat(answeringText("# Big news"));
+
+    await ask("Go");
+    await waitForEnd();
+
+    expect(
+      screen
+        .getAllByRole("heading", { level: 1 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Sahm"]);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Big news" }),
+    ).toBeDefined();
+  });
+
+  it("shows raw HTML as text and loads no image", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(
+        [
+          '<img src="https://tracker.test/pixel" onerror="alert(1)">',
+          "![A chart](https://tracker.test/chart.png)",
+        ].join("\n\n"),
+      ),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    expect(getAnswer().querySelector("img")).toBeNull();
+    expect(getAnswer().textContent).toContain(
+      '<img src="https://tracker.test/pixel" onerror="alert(1)">',
+    );
+    const link = within(getAnswer()).getByRole("link", { name: "A chart" });
+    expect(link.getAttribute("href")).toBe("https://tracker.test/chart.png");
+  });
+
+  it("makes only safe links clickable, in a new tab with no opener", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(
+        "[Safe](https://example.com), [mail](mailto:a@example.com) and [unsafe](javascript:alert(1)).",
+      ),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+    const links = within(getAnswer()).getAllByRole("link");
+
+    expect(links.map((link) => link.textContent)).toEqual(["Safe", "mail"]);
+    for (const link of links) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    }
+    expect(getAnswer().textContent).toContain("and unsafe.");
+  });
+});
+
+describe("a formatted Answer's direction", () => {
+  const ARABIC = [
+    "استخدم `Intl.Segmenter` هنا.",
+    "- أول\n- ثان",
+    "> اقتباس",
+    "| النص | العدد |\n| --- | --- |\n| أ | 1 |",
+    "```ts\nconst a = 1;\n```",
+  ].join("\n\n");
+
+  it.each(["en", "ar"] as const)(
+    "runs an Arabic Answer's lists, quotes and tables right to left in the %s UI",
+    async (locale) => {
+      const { ask, getAnswer, waitForEnd } = await openChat(
+        answeringText(ARABIC),
+        locale,
+      );
+
+      await ask("Go");
+      await waitForEnd();
+
+      // They take the Message's direction, so none sets its own.
+      expect(getAnswer().getAttribute("dir")).toBe("auto");
+      expect(getAnswer().getAttribute("lang")).toBe("ar");
+      for (const selector of ["ul", "blockquote", "table"]) {
+        const element = getAnswer().querySelector(selector);
+
+        expect(element).not.toBeNull();
+        expect(element?.closest("[dir]")).toBe(getAnswer());
+      }
+    },
+  );
+
+  it.each([
+    ["inline code", "p code"],
+    ["a code block", "pre"],
+  ])("keeps %s left to right, isolated from the sentence", async (_, code) => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(ARABIC),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+    const element = getAnswer().querySelector(code);
+
+    expect(element?.getAttribute("dir")).toBe("ltr");
+    expect(element?.getAttribute("lang")).toBe("en");
+  });
+});
+
+describe("the Live block on the chat screen", () => {
+  const SEARCHED = answering(
+    { type: "text", text: "Looking.\n\nSearching the web now." },
+    {
+      type: "tool-call",
+      toolName: "webSearch",
+      input: { query: "streaming" },
+      result: { sources: [] },
+    },
+    { type: "text", text: "Found it.\n\nHere is the detail." },
+  );
+
+  it("is the last Block of the text that is still arriving", async () => {
+    const { server, ask, waitForEnd } = await openChat(SEARCHED);
+    server.holdBefore((_, sentText) => sentText.includes("Searching"));
+
+    await ask("Go");
+
+    await waitFor(() => expect(getLiveTexts()).toEqual(["Searching"]));
+
+    server.release();
+    await waitForEnd();
+
+    expect(getLiveTexts()).toEqual([]);
+  });
+
+  it("is gone while a Tool call runs, and comes back with the text after it", async () => {
+    const { server, ask, waitForEnd } = await openChat(SEARCHED);
+    server.holdBefore((next) => next.type === "tool-output-available");
+
+    await ask("Go");
+
+    await screen.findByText("Searching the web…");
+    expect(getLiveTexts()).toEqual([]);
+
+    server.holdBefore((_, sentText) => sentText.includes("detail"));
+    server.release();
+
+    await waitFor(() => expect(getLiveTexts()).toEqual(["Here is the detail"]));
+
+    server.release();
+    await waitForEnd();
+  });
+
+  it("becomes final on Stop", async () => {
+    const { server, user, ask, getAnswer, waitForEnd } =
+      await openChat(SEARCHED);
+    server.holdBefore((_, sentText) => sentText.includes("Searching"));
+
+    await ask("Go");
+    await waitFor(() => expect(getLiveTexts()).toEqual(["Searching"]));
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitForEnd();
+
+    expect(getLiveTexts()).toEqual([]);
+    expect(getAnswer().textContent).toContain("Searching");
+  });
+
+  it("becomes final when the stream fails", async () => {
+    const { server, ask, getAnswer } = await openChat(SEARCHED);
+    server.holdBefore((_, sentText) => sentText.includes("Searching"));
+
+    await ask("Go");
+    await waitFor(() => expect(getLiveTexts()).toEqual(["Searching"]));
+    server.fail(new TypeError("socket hang up"));
+    await screen.findByRole("alert");
+
+    expect(getLiveTexts()).toEqual([]);
+    expect(getAnswer().textContent).toContain("Searching");
+  });
+});
+
+describe("copying a formatted Answer", () => {
+  it("gives its Markdown as written", async () => {
+    const text =
+      "## Title\n\nSome **bold** and `code`.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n<br>";
+    const { user, ask, waitForEnd } = await openChat(answeringText(text));
+
+    await ask("Go");
+    await user.click(await waitForEnd());
+
+    expect(await navigator.clipboard.readText()).toBe(text);
+  });
+});

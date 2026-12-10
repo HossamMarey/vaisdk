@@ -36,7 +36,7 @@ const EXPECTED_ANSWERS = [
   [ENGLISH_PROMPTS[2], "flowchart TD", "Using server-sent events"],
   [ENGLISH_PROMPTS[3], "38.9 million", "Population, total"],
   [ARABIC_PROMPTS[0], "useActionState", "Suspense"],
-  [ARABIC_PROMPTS[1], "Intl.Segmenter", "[توثيق MDN]"],
+  [ARABIC_PROMPTS[1], "Intl.Segmenter", "التفاصيل في توثيق MDN."],
 ] as const;
 
 const STORAGE_KEY = "sahm.ai-settings.v1";

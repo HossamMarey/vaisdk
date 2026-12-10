@@ -11,7 +11,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ScriptedAnswer } from "@sahm/shared/demo";
+import {
+  QUADRATIC_FORMULA_ANSWER,
+  type ScriptedAnswer,
+} from "@sahm/shared/demo";
 
 import {
   createChatTestServer,
@@ -20,11 +23,11 @@ import {
 import ChatPage from "./page";
 
 /** The first and last words of the quadratic formula Scripted answer. */
-const ANSWER_START = "The **quadratic formula** solves";
+const ANSWER_START = "The quadratic formula solves";
 const ANSWER_END = "So the solutions are $x = 3$ and $x = -1$.";
 const REACT_19_PROMPT = "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر";
 /** The last words of the Arabic Scripted answer about reversing text. */
-const ARABIC_ANSWER_END = "[توثيق MDN]";
+const ARABIC_ANSWER_END = "التفاصيل في توثيق MDN.";
 
 const STORAGE_KEY = "sahm.ai-settings.v1";
 const DEMO_SETTINGS = JSON.stringify({
@@ -139,7 +142,7 @@ describe("chat screen", () => {
     await waitForAnswers(1);
   });
 
-  it("keeps line breaks in Messages and Answers", async () => {
+  it("keeps line breaks in Messages", async () => {
     const { user } = await renderChat();
 
     await user.type(
@@ -150,9 +153,6 @@ describe("chat screen", () => {
 
     expect(getMessages()).toEqual(["Quadratic first\nSecond line"]);
     await waitForAnswers(1);
-    expect(getAnswers()[0]).toContain(
-      "$$\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n$$",
-    );
   });
 
   it.each(["", "   ", "{Shift>}{Enter}{Enter}{/Shift}"])(
@@ -558,10 +558,15 @@ describe("copying an Answer", () => {
     getCopyButton().focus();
     await user.keyboard(" ");
 
-    const note = screen.getByRole("note").textContent;
-    expect(`${note}${await navigator.clipboard.readText()}`).toBe(
-      getAnswers()[0],
-    );
+    // The Markdown as written, as far as it got.
+    const copied = await navigator.clipboard.readText();
+    const whole = QUADRATIC_FORMULA_ANSWER.steps
+      .map(({ text }) => text)
+      .join("");
+    expect(copied).toContain("The **quadratic formula** solves");
+    expect(copied).toContain("discriminant");
+    expect(whole.startsWith(copied)).toBe(true);
+    expect(copied).not.toBe(whole);
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Copied" }),
     );

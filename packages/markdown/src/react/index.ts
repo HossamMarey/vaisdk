@@ -5,4 +5,7 @@
 export { Markdown } from "./components/markdown";
 export { useMarkdownBlock } from "./hooks/use-markdown-block";
 export type { MarkdownBlockInfo } from "./types/markdown-block-info.interface";
-export type { MarkdownComponents } from "./types/markdown-components.types";
+export type {
+  MarkdownComponents,
+  MarkdownElementProps,
+} from "./types/markdown-components.types";

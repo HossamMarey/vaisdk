@@ -1,6 +1,8 @@
 import { AI_SETTINGS_COPY, CHAT_COPY } from "@sahm/i18n";
+import { Markdown } from "@sahm/markdown/react";
 import type { ChatMessage } from "@sahm/shared";
 
+import { MARKDOWN_COMPONENTS } from "@/common/components/features/markdown/markdown-components";
 import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
@@ -119,10 +121,18 @@ export const MessageItem = ({
       )}
       {message.parts.map((part, index) => {
         if (part.type === "text") {
-          return (
+          return isUser ? (
             <p key={index} className="whitespace-pre-wrap">
               {part.text}
             </p>
+          ) : (
+            <Markdown
+              key={index}
+              text={part.text}
+              // Only the last part can still grow.
+              isStreaming={isStreaming && index === message.parts.length - 1}
+              components={MARKDOWN_COMPONENTS}
+            />
           );
         }
 
