@@ -213,3 +213,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Markdown renderer turns an image into a link with its alt text (or its address, when it has none), opening in a new tab. At an address that isn't `http`, `https` or `mailto`, and inside another link, only the words are left.
 - **Why:** an **Answer** is text from a **Model**, and loading an image from it would tell another site that, and when, the person read it. The address itself could carry parts of the **Conversation**.
 - **Alternatives:** load images through a proxy on Sahm's server; rejected, more to build and run for a chat that never needs pictures. Drop them; rejected, the person would lose the link.
+
+## Syntax highlighting uses Brand tokens, not a ready-made Shiki theme
+
+- **Decision:** `DESIGN.md` and `DESIGN.alt.md` define six syntax color **Brand tokens** (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`, `syntax-function`, `syntax-type`), each with a `-dark` sibling. Shiki receives a custom theme whose token colors point at the generated `--color-syntax-*` CSS variables, so `.dark` and a rebrand both work with zero code edits.
+- **Why:** `plan.md` Phase 3 mentions Shiki's `github-light` and `github-dark` themes, but `CLAUDE.md` requires every color in `apps/*` to come from **Brand tokens** so swapping `DESIGN.md` restyles the whole app.
+- **Alternatives:** ship `github-light` and `github-dark`; rejected, code blocks would ignore a rebrand and carry hard-coded palette colors.
