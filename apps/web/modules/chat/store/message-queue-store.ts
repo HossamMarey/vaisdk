@@ -15,12 +15,17 @@ export interface MessageQueueState {
    */
   isPaused: boolean;
   add: (text: string) => void;
+  /** Changes what one says, and leaves it where it is. */
+  update: (id: string, text: string) => void;
   remove: (id: string) => void;
   clear: () => void;
   /** For an Answer that was stopped or failed. */
   pause: () => void;
-  /** Takes the next one out to be sent, unless the queue is paused. */
-  takeNext: () => QueuedMessage | undefined;
+  /**
+   * Takes the next one out to be sent, unless the queue is paused, or that one
+   * is `editedId`, which it waits for.
+   */
+  takeNext: (editedId?: string) => QueuedMessage | undefined;
   /** Ends a pause, and takes the next one out to be sent. */
   resume: () => QueuedMessage | undefined;
 }
@@ -34,6 +39,12 @@ export const createMessageQueueStore = () =>
       set(({ messages }) => ({
         messages: [...messages, { id: generateId(), text }],
       })),
+    update: (id, text) =>
+      set(({ messages }) => ({
+        messages: messages.map((message) =>
+          message.id === id ? { id, text } : message,
+        ),
+      })),
     remove: (id) =>
       set(({ messages, isPaused }) => {
         const rest = messages.filter((message) => message.id !== id);
@@ -42,11 +53,11 @@ export const createMessageQueueStore = () =>
       }),
     clear: () => set({ messages: [], isPaused: false }),
     pause: () => set(({ messages }) => ({ isPaused: messages.length > 0 })),
-    takeNext: () => {
+    takeNext: (editedId) => {
       const { messages, isPaused } = get();
       const [next, ...rest] = messages;
 
-      if (isPaused || !next) {
+      if (isPaused || !next || next.id === editedId) {
         return undefined;
       }
       set({ messages: rest });

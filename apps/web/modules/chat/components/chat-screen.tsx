@@ -18,12 +18,14 @@ import {
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { useFollowScroll } from "../hooks/use-follow-scroll";
+import { useMessageEdit } from "../hooks/use-message-edit";
 import { createChatTransport } from "../services/chat-transport.service";
+import { sendNextQueued } from "../services/send-next-queued.service";
+import { createMessageEditStore } from "../store/message-edit-store";
 import { MessageFoldProvider } from "../store/message-fold-provider";
 import { createMessageFoldStore } from "../store/message-fold-store";
 import { createMessageQueueStore } from "../store/message-queue-store";
 import type { ComposerDraft } from "../types/composer-draft.interface";
-import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
@@ -52,6 +54,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const [hasAutoRetried, setHasAutoRetried] = useState(false);
   const [foldStore] = useState(createMessageFoldStore);
   const [queue] = useState(createMessageQueueStore);
+  const [editStore] = useState(createMessageEditStore);
   const [chat] = useState(() => {
     const created: AiChat<ChatMessage> = new AiChat<ChatMessage>({
       messages: initialMessages,
@@ -69,11 +72,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           queue.getState().pause();
           return;
         }
-        const next = queue.getState().takeNext();
-
-        if (next) {
-          void created.sendMessage({ text: next.text });
-        }
+        sendNextQueued(created, queue, editStore);
       },
     });
 
@@ -100,6 +99,12 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   );
   const draftRef = useRef<ComposerDraft>(null);
   const focusComposer = () => draftRef.current?.focus();
+  const editing = useMessageEdit({
+    chat,
+    queue,
+    store: editStore,
+    draftRef,
+  });
   /** Asks for the latest Answer again, dropping whatever arrived of it. */
   const handleRegenerate = () => {
     // Regenerate or Retry goes away with this, so focus needs a new home.
@@ -125,6 +130,19 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
     followScroll.resume();
     void chat.sendMessage({ text });
   };
+  /** What the composer sends: a new Message, or the one being edited. */
+  const handleSubmit = (text: string) => {
+    const edit = editStore.getState().edit;
+
+    if (!edit) {
+      handleSend(text);
+      return;
+    }
+    if (edit.target === "sent") {
+      setHasAutoRetried(false);
+    }
+    editing.submit(text);
+  };
   const handleSendQueued = () => {
     const next = queue.getState().resume();
 
@@ -136,23 +154,24 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
     setHasAutoRetried(false);
     foldStore.reset();
     queue.getState().clear();
+    editing.cancel();
     chat.messages = [];
     chat.clearError();
     focusComposer();
   };
-  const handleEditMessage = () => {
+  /** Edits the question that failed, so sending replaces it. */
+  const handleEditQuestion = () => {
     const question = chat.messages.findLast(({ role }) => role === "user");
 
-    if (!question) {
-      return;
+    if (question) {
+      editing.editMessage(question.id);
     }
-    // Something already typed is left alone.
-    if (draftRef.current?.getText().trim() === "") {
-      draftRef.current.setText(getAnswerText(question));
-    }
-    focusComposer();
   };
   const isAnswering = status === "submitted" || status === "streaming";
+  // Until a sent Message's edit is over, nothing else may start an Answer.
+  const isEditingSent = editing.edit?.target === "sent";
+  const editedQueuedId =
+    editing.edit?.target === "queued" ? editing.edit.id : undefined;
   const isWaiting = isAnswering && !hasVisibleAnswer;
   const shouldShowSuggestions = isEmpty && !isAnswering;
   const isDemoMode = isLoaded && settings?.mode === "demo";
@@ -198,19 +217,26 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
                   isWaiting={isWaiting}
                   isAnswering={isAnswering}
                   onRegenerate={
-                    status === "ready" ? handleRegenerate : undefined
+                    status === "ready" && !isEditingSent
+                      ? handleRegenerate
+                      : undefined
                   }
+                  onEdit={editing.editMessage}
                 >
                   {status === "error" ? (
                     <AnswerError
                       key={failureCount}
                       failure={readAnswerFailure(error)}
                       locale={locale}
-                      onRetry={handleRegenerate}
-                      onAutoRetry={hasAutoRetried ? undefined : handleAutoRetry}
+                      onRetry={isEditingSent ? undefined : handleRegenerate}
+                      onAutoRetry={
+                        hasAutoRetried || isEditingSent
+                          ? undefined
+                          : handleAutoRetry
+                      }
                       onCancelRetry={focusComposer}
                       onNewConversation={handleNewConversation}
-                      onEditMessage={handleEditMessage}
+                      onEditMessage={handleEditQuestion}
                     />
                   ) : null}
                 </MessageList>
@@ -236,8 +262,11 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
             <QueuedMessages
               queue={queue}
               locale={locale}
-              isAnswering={isAnswering}
+              canSend={!isAnswering && !isEditingSent}
+              editedId={editedQueuedId}
               onSend={handleSendQueued}
+              onEdit={editing.editQueued}
+              onRemove={editing.removeQueued}
               onFocusLost={focusComposer}
             />
             <Composer
@@ -248,8 +277,20 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
               stopLabel={copy.stopLabel}
               isAnswering={isAnswering}
               draftRef={draftRef}
+              edit={
+                editing.edit
+                  ? {
+                      title: isEditingSent
+                        ? copy.editingMessageLabel
+                        : copy.editingQueuedLabel,
+                      saveLabel: isEditingSent ? undefined : copy.saveEditLabel,
+                      cancelLabel: copy.cancelEditLabel,
+                      onCancel: editing.cancel,
+                    }
+                  : undefined
+              }
               controls={<ModelEffortPickers locale={locale} />}
-              onSend={handleSend}
+              onSend={handleSubmit}
               onStop={() => void chat.stop()}
             />
           </div>

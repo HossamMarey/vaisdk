@@ -38,7 +38,7 @@ const ask = ({ user }: Chat, text = QUESTION) =>
 const findCard = () => screen.findByRole("alert");
 const getActions = (card: HTMLElement) =>
   within(card)
-    .getAllByRole("button")
+    .queryAllByRole("button")
     .map((button) => button.textContent);
 
 /** Makes Google turn the next requests down with this status. */
@@ -436,13 +436,22 @@ describe("a Conversation that is too long", () => {
 });
 
 describe("a declined question", () => {
-  it("goes back into an empty composer with Edit message", async () => {
+  it("goes into the composer with Edit message, to be changed and sent in its place", async () => {
     const chat = await askAndFail("content_filtered");
+    fix(chat);
 
     await click(chat, "Edit message");
 
     expect(getComposer().value).toBe(QUESTION);
     expect(document.activeElement).toBe(getComposer());
+    expect(screen.getByText("Editing message")).toBeDefined();
+
+    await chat.user.clear(getComposer());
+    await ask(chat, "And of Sudan?");
+
+    await waitFor(() => expect(getAnswers()).toEqual(["Cairo."]));
+    expect(getQuestions()).toEqual(["And of Sudan?"]);
+    expect(queryCard()).toBeNull();
   });
 
   it("goes back as it was typed, Markdown, HTML and line breaks and all", async () => {
@@ -459,14 +468,49 @@ describe("a declined question", () => {
     expect(getComposer().value).toBe(typed);
   });
 
-  it("doesn't replace something already typed", async () => {
+  it("sets aside something already typed until the edit is over", async () => {
     const chat = await askAndFail("content_filtered");
     await chat.user.type(getComposer(), "Something else");
 
     await click(chat, "Edit message");
+    expect(getComposer().value).toBe(QUESTION);
+
+    await click(chat, "Cancel");
 
     expect(getComposer().value).toBe("Something else");
-    expect(document.activeElement).toBe(getComposer());
+    expect(queryCard()).not.toBeNull();
+    expect(getQuestions()).toEqual([QUESTION]);
+  });
+});
+
+/** The Edit button under the person's latest Message. */
+const editLatest = ({ user }: Chat) =>
+  user.click(screen.getAllByRole("button", { name: "Edit" }).at(-1)!);
+
+describe("while the failed question is edited", () => {
+  it.each(["provider_unavailable", "network", "unknown"] as const)(
+    "Retry is hidden on the card for %s, until Cancel",
+    async (code) => {
+      const chat = await askAndFail(code);
+
+      await editLatest(chat);
+      expect(queryRetry()).toBeNull();
+
+      await click(chat, "Cancel");
+      expect(queryRetry()).not.toBeNull();
+    },
+  );
+
+  it("New conversation ends the edit, giving the draft back", async () => {
+    const chat = await askAndFail("context_too_long");
+    await chat.user.type(getComposer(), "Not sent yet");
+    await editLatest(chat);
+
+    await click(chat, "New conversation");
+
+    expect(getQuestions()).toEqual([]);
+    expect(screen.queryByText("Editing message")).toBeNull();
+    expect(getComposer().value).toBe("Not sent yet");
   });
 });
 
@@ -656,6 +700,20 @@ describe("a rate limit", () => {
     cleanup();
     await wait(10);
 
+    expect(countRequests(chat)).toBe(1);
+  });
+
+  it("no longer asks again once the question is being edited, even after Cancel", async () => {
+    const chat = await askAndWait(3);
+
+    await click(chat, "Edit");
+
+    expect(getActions(queryCard()!)).toEqual([]);
+    expect(getCountdown()).toBe("Try again in 3s.");
+    await wait(10);
+    await click(chat, "Cancel");
+
+    expect(getActions(queryCard()!)).toEqual(["Retry now"]);
     expect(countRequests(chat)).toBe(1);
   });
 
