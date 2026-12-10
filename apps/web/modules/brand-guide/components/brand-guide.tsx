@@ -53,31 +53,31 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
           <div className="hidden items-center gap-xl text-body-sm font-medium text-on-surface-muted md:flex rtl:text-body-sm-ar">
             <a
               href="#colors"
-              className="transition-colors duration-150 hover:text-on-surface"
+              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
             >
               {copy.nav.colors}
             </a>
             <a
               href="#typography"
-              className="transition-colors duration-150 hover:text-on-surface"
+              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
             >
               {copy.nav.typography}
             </a>
             <a
               href="#spacing-radius"
-              className="transition-colors duration-150 hover:text-on-surface"
+              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
             >
               {copy.nav.spacing}
             </a>
             <a
               href="#radius"
-              className="transition-colors duration-150 hover:text-on-surface"
+              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
             >
               {copy.nav.radius}
             </a>
             <a
               href="#components"
-              className="transition-colors duration-150 hover:text-on-surface"
+              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
             >
               {copy.nav.components}
             </a>
@@ -85,9 +85,9 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
 
           <Link
             href={`/${alternateLocale}/brand`}
-            className="inline-flex items-center gap-xs rounded-md border border-border bg-surface-elevated px-md py-xs text-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted rtl:text-label-ar"
+            className="inline-flex items-center gap-xs rounded-md border border-border bg-surface-elevated px-md py-xs text-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted motion-reduce:transition-none rtl:text-label-ar"
           >
-            <Globe className="size-4 shrink-0 text-on-surface-muted" />
+            <Globe className="size-lg shrink-0 text-on-surface-muted" />
             <span>{copy.switchLocaleLabel}</span>
           </Link>
         </div>

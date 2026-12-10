@@ -102,7 +102,7 @@ const ComponentPreview = ({ group, copy }: ComponentPreviewProps) => {
             <button
               type="button"
               disabled={item.name.endsWith("-disabled")}
-              className="inline-flex items-center justify-center px-lg transition-opacity duration-150"
+              className="inline-flex items-center justify-center px-lg transition-opacity duration-150 motion-reduce:transition-none"
               style={toComponentStyle(item.token)}
             >
               {copy.samples.primaryButton}
@@ -124,7 +124,7 @@ const ComponentPreview = ({ group, copy }: ComponentPreviewProps) => {
       <div>
         <button
           type="button"
-          className="inline-flex items-center justify-center border border-border px-lg transition-colors duration-150 hover:bg-surface-muted"
+          className="inline-flex items-center justify-center border border-border px-lg transition-colors duration-150 hover:bg-surface-muted motion-reduce:transition-none"
           style={toComponentStyle(baseToken)}
         >
           {copy.samples.ghostButton}
@@ -155,7 +155,7 @@ const ComponentPreview = ({ group, copy }: ComponentPreviewProps) => {
             {copy.samples.popoverSectionOptional}
           </div>
           <div className="flex items-center gap-sm rounded-md px-sm py-sm">
-            <Globe className="size-4 shrink-0" />
+            <Globe className="size-lg shrink-0" />
             <span>{copy.samples.popoverItemWebSearch}</span>
           </div>
           <div className="mt-xs border-t border-border px-sm pt-sm pb-xs text-body-sm text-on-surface-muted">
@@ -169,7 +169,7 @@ const ComponentPreview = ({ group, copy }: ComponentPreviewProps) => {
             style={activeStyle}
           >
             <span>{copy.samples.popoverItemActiveModel}</span>
-            <Check className="size-4 shrink-0" />
+            <Check className="size-lg shrink-0" />
           </div>
         </div>
         {activeState ? (
@@ -223,8 +223,8 @@ const ComponentPreview = ({ group, copy }: ComponentPreviewProps) => {
         <span className="text-on-surface-muted">
           {copy.samples.composerPlaceholder}
         </span>
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
-          <ArrowUp className="size-4" />
+        <span className="inline-flex size-2xl shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+          <ArrowUp className="size-lg" />
         </span>
       </div>
     );
@@ -237,7 +237,7 @@ const ComponentPreview = ({ group, copy }: ComponentPreviewProps) => {
         style={toComponentStyle(baseToken)}
       >
         <span className="flex items-center gap-sm font-medium">
-          <Search className="size-4 shrink-0 text-on-surface-muted" />
+          <Search className="size-lg shrink-0 text-on-surface-muted" />
           {copy.samples.toolCallTitle}
         </span>
         <span className="text-on-surface-muted">
@@ -318,7 +318,7 @@ export const ComponentsShowcaseSection = ({
   const copy = BRAND_GUIDE_COPY[locale].components;
 
   return (
-    <section id="components" className="scroll-mt-20 space-y-xl">
+    <section id="components" className="scroll-mt-composer-height space-y-xl">
       <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="divide-y divide-border border-t border-b border-border">

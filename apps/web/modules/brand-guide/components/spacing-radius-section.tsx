@@ -21,7 +21,10 @@ export const SpacingRadiusSection = ({
   const layoutDimensions = spacing.filter((entry) => entry.isLayoutDimension);
 
   return (
-    <section id="spacing-radius" className="scroll-mt-20 space-y-2xl">
+    <section
+      id="spacing-radius"
+      className="scroll-mt-composer-height space-y-2xl"
+    >
       <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="grid grid-cols-1 gap-2xl lg:grid-cols-2">
@@ -33,9 +36,9 @@ export const SpacingRadiusSection = ({
             {scaleSteps.map((entry) => (
               <div
                 key={entry.name}
-                className="flex items-center justify-between gap-lg py-md"
+                className="grid grid-cols-3 items-center gap-lg py-md"
               >
-                <div className="flex min-w-28 items-baseline gap-md">
+                <div className="col-span-1 flex items-baseline gap-md">
                   <bdi
                     dir="ltr"
                     className="font-code text-body-sm font-medium text-on-surface"
@@ -49,7 +52,7 @@ export const SpacingRadiusSection = ({
                     {entry.value}px
                   </bdi>
                 </div>
-                <div className="flex flex-1 items-center">
+                <div className="col-span-2 flex items-center">
                   <div
                     className="h-md rounded-sm bg-primary"
                     style={{ width: `${entry.value}px` }}
@@ -93,16 +96,16 @@ export const SpacingRadiusSection = ({
         </div>
       </div>
 
-      <div id="radius" className="scroll-mt-20 space-y-md">
+      <div id="radius" className="scroll-mt-composer-height space-y-md">
         <h3 className="border-b border-border pb-sm text-heading-sm font-semibold text-on-surface rtl:text-heading-sm-ar">
           {copy.radiusScaleTitle}
         </h3>
         <div className="grid grid-cols-2 gap-lg sm:grid-cols-3 lg:grid-cols-5">
           {radii.map((entry) => (
             <div key={entry.name} className="flex flex-col gap-sm">
-              <div className="flex h-24 items-center justify-center rounded-md border border-border bg-surface-elevated p-md">
+              <div className="flex items-center justify-center rounded-md border border-border bg-surface-elevated p-lg">
                 <div
-                  className="h-14 w-full border-2 border-primary bg-accent"
+                  className="h-3xl w-full border-2 border-primary bg-accent"
                   style={{ borderRadius: `${entry.value}px` }}
                 />
               </div>

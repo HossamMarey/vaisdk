@@ -66,7 +66,7 @@ export const TypographyScaleSection = ({
   const specimens: Readonly<Record<string, string>> = copy.specimens;
 
   return (
-    <section id="typography" className="scroll-mt-20 space-y-xl">
+    <section id="typography" className="scroll-mt-composer-height space-y-xl">
       <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="divide-y divide-border border-t border-b border-border">

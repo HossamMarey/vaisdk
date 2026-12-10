@@ -65,7 +65,7 @@ const ColorSwatchTile = ({
   return (
     <div className="flex flex-col gap-xs">
       <div
-        className="flex h-16 items-end justify-between rounded-md border border-border px-md py-sm"
+        className="flex h-composer-height items-end justify-between rounded-md border border-border px-md py-sm"
         style={previewStyle}
       >
         <span className="text-heading-md font-semibold">
@@ -152,7 +152,7 @@ export const ColorPaletteSection = ({
   const copy = BRAND_GUIDE_COPY[locale].colors;
 
   return (
-    <section id="colors" className="scroll-mt-20 space-y-xl">
+    <section id="colors" className="scroll-mt-composer-height space-y-xl">
       <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="space-y-2xl">
