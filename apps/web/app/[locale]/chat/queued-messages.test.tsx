@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
-import { saveDemoSettings } from "./saved-settings";
+import { saveDemoSettings, saveLiveSettings } from "./saved-settings";
 
 /** Words from the last sentence of the quadratic formula Scripted answer. */
 const ANSWER_END = "So the solutions are";
@@ -187,5 +187,51 @@ describe("the Queued messages", () => {
       "First quadratic question",
       "Third quadratic question",
     ]);
+  });
+});
+
+describe("sending a Queued message by itself", () => {
+  it("uses the Model and Effort chosen at that moment, not when it was queued", async () => {
+    saveLiveSettings();
+    const { server, user } = await openChat();
+    server.provider.holdBefore((sentText) => sentText.length > 0);
+    await user.type(getComposer(), "First question{Enter}");
+    await waitFor(() => expect(getAnswers()).toEqual(["A real"]));
+    await user.type(getComposer(), "Second question{Enter}");
+
+    await user.click(screen.getByRole("button", { name: /^Model:/ }));
+    await user.click(
+      screen.getByRole("menuitemradio", { name: "Gemini 4 Neon" }),
+    );
+    await user.click(screen.getByRole("button", { name: /^Effort:/ }));
+    await user.click(screen.getByRole("menuitemradio", { name: "High" }));
+    server.provider.release();
+
+    await waitFor(() => expect(getAnswers()).toHaveLength(2));
+    const request = server.provider.requests.at(-1);
+    expect(request?.url.pathname).toBe(
+      "/v1beta/models/gemini-4-neon:streamGenerateContent",
+    );
+    expect(request?.body).toHaveProperty(
+      "generationConfig.thinkingConfig.thinkingLevel",
+      "high",
+    );
+  });
+
+  it("counts an Answer cut off at the length limit as finished", async () => {
+    saveLiveSettings();
+    const { server, user } = await openChat();
+    server.provider.cutOff();
+    server.provider.holdBefore((sentText) => sentText.length > 0);
+    await user.type(getComposer(), "First question{Enter}");
+    await waitFor(() => expect(getAnswers()).toEqual(["A real"]));
+    await user.type(getComposer(), "Second question{Enter}");
+
+    server.provider.release();
+
+    await waitFor(() =>
+      expect(getMessages()).toEqual(["First question", "Second question"]),
+    );
+    expect(screen.getAllByText("Cut off at the length limit")).not.toEqual([]);
   });
 });
