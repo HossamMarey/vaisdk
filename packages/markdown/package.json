@@ -10,6 +10,10 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
-    "@sahm/config": "workspace:*"
+    "@sahm/config": "workspace:*",
+    "@sahm/shared": "workspace:*"
+  },
+  "dependencies": {
+    "marked": "^18.4.1"
   }
 }
