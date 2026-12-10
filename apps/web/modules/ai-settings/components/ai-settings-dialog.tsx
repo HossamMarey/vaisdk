@@ -1,6 +1,7 @@
 "use client";
 
 import { Settings } from "lucide-react";
+import { useRef } from "react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 
@@ -23,14 +24,30 @@ interface AiSettingsDialogProps {
 
 /** The settings button, and the dialog it opens. */
 export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
+  const settings = useAiSettingsStore((state) => state.settings);
   const isOpen = useAiSettingsStore((state) => state.isDialogOpen);
+  const saveSettings = useAiSettingsStore((state) => state.saveSettings);
   const setIsOpen = useAiSettingsStore((state) => state.setIsDialogOpen);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const copy = AI_SETTINGS_COPY[locale];
 
+  const handleOpenChange = (isNextOpen: boolean) => {
+    if (!isNextOpen && settings === null) {
+      saveSettings({ mode: "demo" });
+    }
+    setIsOpen(isNextOpen);
+  };
+
+  const handleChooseDemo = () => {
+    saveSettings({ mode: "demo" });
+    setIsOpen(false);
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button
+          ref={triggerRef}
           type="button"
           variant="ghost"
           size="icon-lg"
@@ -41,10 +58,20 @@ export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
           <Settings className="size-lg" aria-hidden="true" />
         </Button>
       </DialogTrigger>
-      <DialogContent closeLabel={copy.closeLabel}>
+      <DialogContent
+        closeLabel={copy.closeLabel}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          triggerRef.current?.focus();
+        }}
+      >
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>{copy.description}</DialogDescription>
-        <ApiKeyForm locale={locale} onSaved={() => setIsOpen(false)} />
+        <ApiKeyForm
+          locale={locale}
+          onSaved={() => setIsOpen(false)}
+          onChooseDemo={handleChooseDemo}
+        />
       </DialogContent>
     </Dialog>
   );

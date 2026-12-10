@@ -26,10 +26,17 @@ const REACT_19_PROMPT = "ابحث عن أحدث مميزات React 19 ولخصه
 /** The last words of the Arabic Scripted answer about reversing text. */
 const ARABIC_ANSWER_END = "[توثيق MDN]";
 
+const STORAGE_KEY = "sahm.ai-settings.v1";
+const DEMO_SETTINGS = JSON.stringify({
+  state: { settings: { mode: "demo" } },
+  version: 0,
+});
+
 const renderChat = async (
   locale = "en",
   options?: Parameters<typeof createChatTestServer>[0],
 ) => {
+  window.localStorage.setItem(STORAGE_KEY, DEMO_SETTINGS);
   const server = createChatTestServer(options);
   const fetch = vi.fn(server.fetch);
   vi.stubGlobal("fetch", fetch);
@@ -69,6 +76,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 describe("chat screen", () => {
@@ -1017,6 +1025,7 @@ describe("Tool calls and Sources", () => {
         });
       },
     );
+    window.localStorage.setItem(STORAGE_KEY, DEMO_SETTINGS);
     vi.stubGlobal("fetch", truncatedFetch);
     render(await ChatPage({ params: Promise.resolve({ locale: "en" }) }));
     const user = userEvent.setup();

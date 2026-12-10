@@ -6,6 +6,24 @@ import { KEY_CHECK_API_PATH } from "../constants/key-check.const";
 /** What a request header can carry; anything else is certainly not a key. */
 const HEADER_SAFE = /^[!-~]+$/;
 
+/**
+ * Prefixes that clearly identify one Provider's key. Checked in order so
+ * `sk-ant-` matches Anthropic before `sk-` matches OpenAI.
+ */
+const KNOWN_PROVIDER_PREFIXES = [
+  { provider: "anthropic", prefix: "sk-ant-" },
+  { provider: "openai", prefix: "sk-" },
+  { provider: "google", prefix: "AIza" },
+] as const;
+
+const isOtherProviderKey = (provider: ProviderId, apiKey: string): boolean => {
+  const match = KNOWN_PROVIDER_PREFIXES.find(({ prefix }) =>
+    apiKey.startsWith(prefix),
+  );
+
+  return match !== undefined && match.provider !== provider;
+};
+
 /** Asks our server to test a key: `undefined` if it works, else why not. */
 export const checkApiKey = async ({
   provider,
@@ -16,7 +34,7 @@ export const checkApiKey = async ({
   apiKey: string;
   signal: AbortSignal;
 }): Promise<ErrorCode | undefined> => {
-  if (!HEADER_SAFE.test(apiKey)) {
+  if (!HEADER_SAFE.test(apiKey) || isOtherProviderKey(provider, apiKey)) {
     return "invalid_key";
   }
   let response: Response;

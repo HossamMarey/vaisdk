@@ -83,6 +83,9 @@ const askAfterReload = async () => {
   cleanup();
   const { server, user } = await openChat();
   server.provider.answerWith("Live.");
+  if (queryDialog()) {
+    await user.keyboard("{Escape}");
+  }
 
   await ask(user);
 
@@ -185,7 +188,9 @@ describe("cancelling a key check", () => {
 
     expect(queryDialog()).toBeNull();
     expect(server.provider.isCallAborted()).toBe(true);
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(STORAGE_KEY)).not.toContain(
+      GOOD_API_KEY,
+    );
   });
 });
 
@@ -199,6 +204,7 @@ describe("saved AI settings", () => {
 
   it("aren't there until a key is saved: the chat is in Demo mode", async () => {
     const { server, fetch, user } = await openChat();
+    await user.click(screen.getByRole("button", { name: "Try demo mode" }));
 
     await ask(user);
 
@@ -326,6 +332,7 @@ describe("chatting in Live mode", () => {
 
   it("continues a Conversation begun in Demo mode, Tool calls and all", async () => {
     const { server, user } = await openChat();
+    await user.click(screen.getByRole("button", { name: "Try demo mode" }));
     await ask(user, "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر");
     await screen.findByRole("button", { name: "Regenerate" });
     expect(screen.getByRole("list", { name: "Sources" })).toBeDefined();
@@ -370,6 +377,10 @@ describe("chatting in Live mode", () => {
 
 describe("the AI settings dialog", () => {
   it("works by keyboard and returns focus to the settings button", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ state: { settings: { mode: "demo" } }, version: 0 }),
+    );
     const { user } = await openChat();
 
     getSettingsButton().focus();
@@ -395,9 +406,6 @@ describe("the AI settings dialog", () => {
   it("is in Arabic in the Arabic UI", async () => {
     const { user } = await openChat(createChatTestServer(), "ar");
 
-    await user.click(
-      screen.getByRole("button", { name: "إعدادات الذكاء الاصطناعي" }),
-    );
     await user.type(
       screen.getByLabelText("مفتاح API من Google"),
       "a-wrong-key",

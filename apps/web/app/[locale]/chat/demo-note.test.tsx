@@ -22,7 +22,14 @@ const LOCALES = {
   },
 };
 
+const STORAGE_KEY = "sahm.ai-settings.v1";
+const DEMO_SETTINGS = JSON.stringify({
+  state: { settings: { mode: "demo" } },
+  version: 0,
+});
+
 const renderChat = async (locale: keyof typeof LOCALES) => {
+  window.localStorage.setItem(STORAGE_KEY, DEMO_SETTINGS);
   const server = createChatTestServer();
   vi.stubGlobal("fetch", server.fetch);
   render(await ChatPage({ params: Promise.resolve({ locale }) }));
@@ -47,6 +54,7 @@ const renderChat = async (locale: keyof typeof LOCALES) => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 describe("the Demo mode note", () => {
@@ -58,7 +66,7 @@ describe("the Demo mode note", () => {
     await waitFor(() =>
       expect(getAnswers()[0]?.textContent).toContain("So the solutions are"),
     );
-    expect(getNotes()).toEqual([LOCALES.en.note]);
+    expect(getNotes()).toEqual([`${LOCALES.en.note}Connect a real AI`]);
     expect(getAnswers()[0]?.contains(screen.getByRole("note"))).toBe(true);
   });
 
@@ -68,7 +76,9 @@ describe("the Demo mode note", () => {
 
     await send("How do I solve a quadratic equation?");
 
-    await waitFor(() => expect(getNotes()).toEqual([LOCALES.en.note]));
+    await waitFor(() =>
+      expect(getNotes()).toEqual([`${LOCALES.en.note}Connect a real AI`]),
+    );
     server.release();
   });
 
@@ -93,7 +103,7 @@ describe("the Demo mode note", () => {
     await waitFor(() =>
       expect(getAnswers()[0]?.textContent).toContain("So the solutions are"),
     );
-    expect(getNotes()).toEqual([LOCALES.ar.note]);
+    expect(getNotes()).toEqual([`${LOCALES.ar.note}اربط ذكاءً اصطناعيًا حقيقيًا`]);
     const note = screen.getByRole("note");
     expect(note.getAttribute("lang")).toBe("ar");
     expect(note.getAttribute("dir")).toBe("rtl");
