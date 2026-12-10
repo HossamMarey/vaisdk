@@ -21,6 +21,7 @@ import {
   LIVE_SYSTEM_PROMPT,
   MAX_OUTPUT_TOKENS,
 } from "../constants/live-answer.const";
+import { dropCustomChunks } from "../utils/drop-custom-chunks.util";
 import { onStreamCancel } from "../utils/on-stream-cancel.util";
 import { toModelMessages } from "../utils/to-model-messages.util";
 
@@ -58,6 +59,9 @@ export const streamLiveAnswer = ({
     messages: toModelMessages(messages),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     ...(model.isReasoning ? { reasoning: effort } : {}),
+    ...(adapter.providerOptions
+      ? { providerOptions: adapter.providerOptions }
+      : {}),
     // The person should see a failure, not a silent wait.
     maxRetries: 0,
     abortSignal: AbortSignal.any([signal, cancellation.signal]),
@@ -91,6 +95,8 @@ export const streamLiveAnswer = ({
   });
 
   return createUIMessageStreamResponse({
-    stream: onStreamCancel(stream, () => cancellation.abort()),
+    stream: onStreamCancel(dropCustomChunks(stream), () =>
+      cancellation.abort(),
+    ),
   });
 };

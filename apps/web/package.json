@@ -12,7 +12,9 @@
     "typecheck": "next typegen && tsc"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.118",
     "@ai-sdk/google": "4.0.136",
+    "@ai-sdk/openai": "4.0.132",
     "@ai-sdk/react": "^4.0.198",
     "@sahm/brand": "workspace:*",
     "@sahm/i18n": "workspace:*",
