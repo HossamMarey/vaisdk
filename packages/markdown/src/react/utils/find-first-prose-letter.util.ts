@@ -1,7 +1,7 @@
 import type { Element, Root, RootContent } from "hast";
 
 import { splitBlocks } from "../../utils/split-blocks.util";
-import { parseBlock } from "./parse-block.util";
+import { keepParsedBlock, readParsedBlock } from "./parse-cache.util";
 
 const LETTER = /\p{L}/u;
 
@@ -37,11 +37,21 @@ const findLetter = (node: Root | RootContent): string | undefined => {
 /**
  * The first letter of the Markdown's prose: the one `dir="auto"` takes the
  * direction from once it's drawn. It reads no further than the Block that has
- * it.
+ * it. It's asked again for every token, so what it parses is cached, all but the
+ * last Block, which may still be growing.
  */
 export const findFirstProseLetter = (text: string): string | undefined => {
-  for (const { source } of splitBlocks(text)) {
-    const letter = findLetter(parseBlock(source));
+  const blocks = splitBlocks(text);
+
+  for (const { key, source } of blocks) {
+    // Asked for as the renderer does, so that the two share what's cached.
+    const markdown = source.trimEnd();
+    const tree = readParsedBlock(markdown, false);
+
+    if (key < blocks.length - 1) {
+      keepParsedBlock(tree, markdown, false);
+    }
+    const letter = findLetter(tree);
 
     if (letter !== undefined) {
       return letter;

@@ -31,10 +31,13 @@ const lineBreakProcessor = createProcessor({
   text: lineBreakHandler,
 });
 
-/** One Block's Markdown as an HTML tree. */
+/**
+ * One Block's Markdown as an HTML tree. Every option is required, because these
+ * arguments are the parse cache's key.
+ */
 export const parseBlock = (
   source: string,
-  shouldKeepLineBreaks = false,
+  shouldKeepLineBreaks: boolean,
 ): Root => {
   const chosen = shouldKeepLineBreaks ? lineBreakProcessor : processor;
 
