@@ -4,6 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/common/components/ui/button";
+import { cn } from "@/common/utils/cn.util";
 
 /** How long the Copy button says it worked. */
 const COPIED_NOTICE_MS = 2000;
@@ -13,15 +14,27 @@ interface CopyButtonProps {
   text: string;
   copyLabel: string;
   copiedLabel: string;
+  /**
+   * Short words always shown beside the icon, in a smaller button, as in a
+   * code block's header. The labels above stay its accessible name. Without
+   * them the button is only an icon until it has copied.
+   */
+  caption?: { copy: string; copied: string };
 }
 
 export const CopyButton = ({
   text,
   copyLabel,
   copiedLabel,
+  caption,
 }: CopyButtonProps) => {
   const [isCopied, setIsCopied] = useState(false);
   const label = isCopied ? copiedLabel : copyLabel;
+  const Icon = isCopied ? Check : Copy;
+  const idleText = caption?.copy;
+  const copiedText = caption?.copied ?? copiedLabel;
+  const visibleText = isCopied ? copiedText : idleText;
+  const iconSizeWithText = isCopied ? "lg" : "icon-lg";
 
   useEffect(() => {
     if (!isCopied) {
@@ -44,23 +57,29 @@ export const CopyButton = ({
   return (
     <Button
       variant="ghost"
-      size={isCopied ? "lg" : "icon-lg"}
+      size={caption ? "sm" : iconSizeWithText}
       type="button"
       aria-label={label}
       title={label}
       onClick={() => void handleCopy()}
-      className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
-    >
-      {isCopied ? (
-        <>
-          <Check className="size-lg text-success" aria-hidden="true" />
-          <span className="text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
-            {copiedLabel}
-          </span>
-        </>
-      ) : (
-        <Copy className="size-lg" aria-hidden="true" />
+      className={cn(
+        "rounded-md text-on-surface-muted hover:text-on-surface motion-reduce:transition-none",
+        caption ? "hover:bg-surface" : "hover:bg-surface-muted",
       )}
+    >
+      <Icon
+        className={cn(
+          "shrink-0",
+          caption ? "size-md" : "size-lg",
+          isCopied && "text-success",
+        )}
+        aria-hidden="true"
+      />
+      {visibleText ? (
+        <span className="font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+          {visibleText}
+        </span>
+      ) : null}
     </Button>
   );
 };

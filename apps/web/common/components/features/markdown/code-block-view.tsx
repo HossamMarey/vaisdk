@@ -1,17 +1,16 @@
 "use client";
 
-import { Check, Copy, WrapText } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { WrapText } from "lucide-react";
+import { Fragment, useState } from "react";
 
 import { CODE_BLOCK_COPY } from "@sahm/i18n";
 
+import { CopyButton } from "@/common/components/features/copy-button";
 import { Button } from "@/common/components/ui/button";
 import { useLocale } from "@/common/hooks/use-locale";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 import type { HighlightedLine } from "@/lib/shiki.lib";
-
-const COPIED_NOTICE_MS = 2_000;
 
 export interface CodeBlockViewProps {
   code: string;
@@ -33,25 +32,6 @@ export const CodeBlockView = ({
   const locale = useLocale();
   const copy = CODE_BLOCK_COPY[locale];
   const [isWrapped, setIsWrapped] = useState(false);
-  const [isCopied, setIsCopied] = useState(false);
-
-  useEffect(() => {
-    if (!isCopied) {
-      return;
-    }
-    const timer = setTimeout(() => setIsCopied(false), COPIED_NOTICE_MS);
-
-    return () => clearTimeout(timer);
-  }, [isCopied]);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setIsCopied(true);
-    } catch {
-      // The browser refused clipboard access, so don't claim it succeeded.
-    }
-  };
 
   const handleToggleWrap = () => {
     setIsWrapped((isCurrentlyWrapped) => !isCurrentlyWrapped);
@@ -101,29 +81,12 @@ export const CodeBlockView = ({
             <span className={labelClass}>{copy.wrapLabel}</span>
           </Button>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={
-              isCopied ? copy.copiedCodeAriaLabel : copy.copyCodeAriaLabel
-            }
-            title={isCopied ? copy.copiedCodeAriaLabel : copy.copyCodeAriaLabel}
-            onClick={() => void handleCopy()}
-            className="rounded-md text-on-surface-muted transition-colors duration-150 hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
-          >
-            {isCopied ? (
-              <Check
-                className="size-md shrink-0 text-success"
-                aria-hidden="true"
-              />
-            ) : (
-              <Copy className="size-md shrink-0" aria-hidden="true" />
-            )}
-            <span className={labelClass}>
-              {isCopied ? copy.copiedLabel : copy.copyLabel}
-            </span>
-          </Button>
+          <CopyButton
+            text={code}
+            copyLabel={copy.copyCodeAriaLabel}
+            copiedLabel={copy.copiedCodeAriaLabel}
+            caption={{ copy: copy.copyLabel, copied: copy.copiedLabel }}
+          />
         </div>
       </div>
 
