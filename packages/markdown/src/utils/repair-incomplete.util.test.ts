@@ -193,6 +193,7 @@ const COMPLETE = [
   "Some **bold**, *italic*, ~~old~~ and `code`.",
   "__bold__ and _italic_, ***both***, and **bold with *italic* inside**.",
   "5 * 3 = 15, and 2 ** 8 isn't 5 _ 3.",
+  "A 2*3 grid holds 2**10 bytes.",
   "A snake_case_name, a CONSTANT_ and __init__.",
   "An escaped \\* asterisk, \\_ underscore, \\` backtick and \\[ bracket.",
   "About ~5 minutes, or ~10.",

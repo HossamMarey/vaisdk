@@ -7,6 +7,7 @@ interface Opener {
 const SPACE = /\s/;
 const PUNCTUATION = /[\p{P}\p{S}]/u;
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+const DIGIT = /\p{N}/u;
 
 /**
  * A price such as `$5`, `$1,000.50` or `$5k`: a number that nothing mathematical
@@ -57,7 +58,10 @@ const readFlanks = (text: string, start: number, end: number) => {
     };
   }
 
-  return { canOpen: isLeft, canClose: isRight };
+  // Between two numbers, as in `2*3`, it multiplies them.
+  const isProduct = DIGIT.test(before) && DIGIT.test(after);
+
+  return { canOpen: isLeft && !isProduct, canClose: isRight };
 };
 
 /** Where a code span's closing run of exactly `length` backticks ends. */
@@ -254,11 +258,15 @@ export const repairInline = (text: string): string => {
     index = end;
   }
 
-  const unclosed = brackets.at(-1);
+  // The text of a link that hasn't got to its `]`. From the last one back, so
+  // that the places of the others stay right.
+  if (brackets.length > 0) {
+    const words = brackets.reduceRight(
+      (rest, bracket) => dropBracket(rest, bracket.index),
+      text,
+    );
 
-  // The text of a link that hasn't got to its `]`.
-  if (unclosed) {
-    return repairInline(trimLineEnds(dropBracket(text, unclosed.index)));
+    return repairInline(trimLineEnds(words));
   }
   if (openers.length === 0) {
     return shown;
