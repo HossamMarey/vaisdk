@@ -7,6 +7,7 @@ import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { DEFAULT_EFFORT, PROVIDERS } from "@sahm/shared";
 import type { ProviderId } from "@sahm/shared";
 
+import { FilledCopy } from "@/common/components/features/filled-copy";
 import { Button } from "@/common/components/ui/button";
 import type { Locale } from "@/config/locales.const";
 
@@ -112,7 +113,11 @@ export const ApiKeyForm = ({
             htmlFor={inputId}
             className="font-label text-label leading-label font-medium rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
-            {copy.apiKeyLabel.replace("{provider}", provider.name)}
+            <FilledCopy template={copy.apiKeyLabel}>
+              <bdi dir="ltr" lang="en">
+                {provider.name}
+              </bdi>
+            </FilledCopy>
           </label>
           <a
             href={provider.keyPageUrl}

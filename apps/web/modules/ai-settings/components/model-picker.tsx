@@ -6,6 +6,7 @@ import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { PROVIDERS } from "@sahm/shared";
 import type { ModelInfo, ProviderId } from "@sahm/shared";
 
+import { FilledCopy } from "@/common/components/features/filled-copy";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,7 +62,11 @@ export const ModelPicker = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start">
         <DropdownMenuLabel>
-          {copy.modelsHeading.replace("{provider}", provider.name)}
+          <FilledCopy template={copy.modelsHeading}>
+            <bdi dir="ltr" lang="en">
+              {provider.name}
+            </bdi>
+          </FilledCopy>
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={selectedModel.id}

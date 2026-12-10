@@ -31,6 +31,8 @@ export const CHAT_COPY = {
       unknown: "Something went wrong.",
     },
     errorIdLabel: "Error ID:",
+    // The unit's symbol, "s" or "ث", is right after any number; a word for
+    // "seconds" would need plural forms.
     retryingInLabel: "Retrying in {seconds}s…",
     tryAgainInLabel: "Try again in {seconds}s.",
     retryLabel: "Retry",

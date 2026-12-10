@@ -188,6 +188,23 @@ describe("dialog controls and client-side key check", () => {
   });
 
   it.each([
+    ["en", "Google API key"],
+    ["ar", "مفتاح API من Google"],
+  ] as const)(
+    "isolates the Provider's name in the key field's label in %s",
+    async (locale, label) => {
+      await openChat(locale);
+      await screen.findByRole("dialog");
+
+      const [fieldLabel] =
+        screen.getByLabelText<HTMLInputElement>(label).labels ?? [];
+
+      expect(fieldLabel?.textContent).toBe(label);
+      expect(fieldLabel?.querySelector("bdi")?.textContent).toBe("Google");
+    },
+  );
+
+  it.each([
     ["contains spaces", "AIza bad key"],
     ["clearly belongs to OpenAI", "sk-proj-1234567890"],
     ["clearly belongs to Anthropic", "sk-ant-api03-1234567890"],
