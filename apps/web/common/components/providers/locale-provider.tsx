@@ -11,7 +11,7 @@ interface LocaleProviderProps {
   children: ReactNode;
 }
 
-/** Shares the active UI locale with leaf components inside Markdown. */
+/** Shares the active UI locale with components that don't take it as a prop. */
 export const LocaleProvider = ({ locale, children }: LocaleProviderProps) => (
   <LocaleContext value={locale}>{children}</LocaleContext>
 );

@@ -2,6 +2,6 @@
 
 import { createContext } from "react";
 
-import type { Locale } from "@/config/locales.const";
+import { DEFAULT_LOCALE, type Locale } from "@/config/locales.const";
 
-export const LocaleContext = createContext<Locale>("en");
+export const LocaleContext = createContext<Locale>(DEFAULT_LOCALE);

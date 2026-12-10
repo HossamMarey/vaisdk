@@ -320,6 +320,148 @@ describe("copying a formatted Answer", () => {
   });
 });
 
+describe("tables in a formatted Answer", () => {
+  const TABLE = "| Name | Score |\n| --- | --- |\n| Ada | 10 |\n| Grace | 9 |";
+
+  it("shows the copy button once final and copies that table's Markdown", async () => {
+    const { server, user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(`Intro\n\n${TABLE}\n\nOutro`),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("Grace"));
+
+    await ask("Go");
+    await waitFor(() =>
+      expect(getAnswer().querySelector("table")).not.toBeNull(),
+    );
+
+    expect(
+      within(getAnswer()).queryByRole("button", { name: "Copy table" }),
+    ).toBeNull();
+
+    server.release();
+    await waitForEnd();
+
+    const copyTable = within(getAnswer()).getByRole("button", {
+      name: "Copy table",
+    });
+
+    await user.click(copyTable);
+
+    expect(await navigator.clipboard.readText()).toBe(TABLE);
+  });
+
+  it("copies a table's own Markdown when it sits in a quote or a list", async () => {
+    const quoteTable = "| Metric | Value |\n| --- | --- |\n| Latency | 12ms |";
+    const listTable = "| Step | Status |\n| --- | --- |\n| Build | Done |";
+    const markdown = [
+      "> Summary:",
+      ">",
+      ...quoteTable.split("\n").map((line) => `> ${line}`),
+      "",
+      "- Checklist:",
+      "",
+      ...listTable.split("\n").map((line) => `  ${line}`),
+    ].join("\n");
+    const { user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(markdown),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    const [quoteButton, listButton] = within(getAnswer()).getAllByRole(
+      "button",
+      {
+        name: "Copy table",
+      },
+    );
+
+    expect(quoteButton).toBeDefined();
+    expect(listButton).toBeDefined();
+
+    if (quoteButton) {
+      await user.click(quoteButton);
+      expect(await navigator.clipboard.readText()).toBe(quoteTable);
+    }
+    if (listButton) {
+      await user.click(listButton);
+      expect(await navigator.clipboard.readText()).toBe(listTable);
+    }
+  });
+
+  it("wraps the table in a keyboard-reachable scroll region", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(answeringText(TABLE));
+
+    await ask("Go");
+    await waitForEnd();
+
+    const region = within(getAnswer()).getByRole("region", {
+      name: "Scrollable table",
+    });
+
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(region.className).toContain("overflow-x-auto");
+    expect(within(region).getByRole("table")).toBeDefined();
+  });
+
+  it("labels the copy button and scroll region in Arabic and keeps columns RTL", async () => {
+    const arabicTable = "| الاسم | الدرجة |\n| --- | --- |\n| سارة | 10 |";
+    const { user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(arabicTable),
+      "ar",
+    );
+
+    await ask("ابدأ");
+    await waitForEnd();
+
+    const region = within(getAnswer()).getByRole("region", {
+      name: "جدول قابل للتمرير",
+    });
+    const table = within(region).getByRole("table");
+
+    // Inherits RTL from the Arabic Answer instead of overriding direction.
+    expect(table.closest("[dir]")).toBe(getAnswer());
+    expect(getAnswer().getAttribute("lang")).toBe("ar");
+
+    const copyTable = within(getAnswer()).getByRole("button", {
+      name: "نسخ الجدول",
+    });
+
+    await user.click(copyTable);
+    expect(await navigator.clipboard.readText()).toBe(arabicTable);
+  });
+
+  it("keeps column alignment written in the Markdown", async () => {
+    const aligned = [
+      "| Left | Center | Right | Default |",
+      "| :--- | :---: | ---: | --- |",
+      "| a | b | c | d |",
+    ].join("\n");
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(aligned),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    const headers = Array.from(getAnswer().querySelectorAll("th"));
+    const cells = Array.from(getAnswer().querySelectorAll("td"));
+
+    expect(headers.map((cell) => cell.style.textAlign)).toEqual([
+      "left",
+      "center",
+      "right",
+      "",
+    ]);
+    expect(cells.map((cell) => cell.style.textAlign)).toEqual([
+      "left",
+      "center",
+      "right",
+      "",
+    ]);
+  });
+});
+
 describe("code blocks", () => {
   it("shows plain code before its fence closes, then highlights it with Brand tokens", async () => {
     const { server, ask, getAnswer, waitForEnd } = await openChat(

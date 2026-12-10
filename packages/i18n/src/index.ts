@@ -5,4 +5,5 @@ export { AI_SETTINGS_COPY } from "./ai-settings.const";
 export { BRAND_GUIDE_COPY } from "./brand-guide.const";
 export { CHAT_COPY } from "./chat.const";
 export { CODE_BLOCK_COPY } from "./code-block.const";
+export { MARKDOWN_COPY } from "./markdown.const";
 export { TOOL_CALLS_COPY } from "./tool-calls.const";
