@@ -20,6 +20,10 @@ colors:
   danger: "oklch(0.50 0.19 25)"
   citation: "oklch(0.95 0.025 245)"
   on-citation: "oklch(0.38 0.14 252)"
+  find-match: "oklch(0.92 0.11 92)"
+  on-find-match: "oklch(0.22 0.03 80)"
+  find-current: "oklch(0.78 0.16 60)"
+  on-find-current: "oklch(0.17 0.03 60)"
   code-bg: "oklch(0.96 0.005 250)"
   on-code: "oklch(0.22 0.015 255)"
   syntax-comment: "oklch(0.47 0.015 255)"
@@ -47,6 +51,10 @@ colors:
   danger-dark: "oklch(0.72 0.17 25)"
   citation-dark: "oklch(0.26 0.045 250)"
   on-citation-dark: "oklch(0.84 0.11 245)"
+  find-match-dark: "oklch(0.42 0.08 85)"
+  on-find-match-dark: "oklch(0.97 0.02 90)"
+  find-current-dark: "oklch(0.80 0.16 65)"
+  on-find-current-dark: "oklch(0.16 0.02 60)"
   code-bg-dark: "oklch(0.13 0.01 255)"
   on-code-dark: "oklch(0.92 0.008 250)"
   syntax-comment-dark: "oklch(0.66 0.015 250)"
@@ -234,6 +242,18 @@ components:
     rounded: "{rounded.full}"
     padding: "{spacing.md}"
     height: 36px
+  find-bar:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
+  find-match:
+    backgroundColor: "{colors.find-match}"
+    textColor: "{colors.on-find-match}"
+  find-match-current:
+    backgroundColor: "{colors.find-current}"
+    textColor: "{colors.on-find-current}"
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -286,6 +306,7 @@ All color tokens are authored in `oklch()` for perceptual uniformity and convert
 - **Surfaces (`{colors.surface}`, `{colors.surface-elevated}`, `{colors.surface-muted}`)**: Whisper-cool page canvas (`surface`), pure white floating composer and popovers (`surface-elevated`), and soft neutral tint for user bubbles, tool-call cards, and hover rows (`surface-muted`).
 - **Ink & Borders (`{colors.on-surface}`, `{colors.on-surface-muted}`, `{colors.border}`)**: Deep graphite primary ink, accessible slate for metadata and section labels (`Optional`, `Models`), and crisp `1px` hairline borders.
 - **Accent & Citations (`{colors.accent}`, `{colors.on-accent}`, `{colors.citation}`, `{colors.on-citation}`)**: Soft ice-blue tint for active menu rows, focus halos, and inline source citation chips.
+- **Find (`{colors.find-match}`, `{colors.on-find-match}`, `{colors.find-current}`, `{colors.on-find-current}`)**: A marker-pen yellow behind every match of a search, and a deeper amber behind the current one. Used for nothing else, so a match never reads as a link or a selection.
 - **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`, `{colors.syntax-*}`)**: Reserved exclusively for real status feedback (connected API key, rate-limit warnings, errors) and syntax-highlighted code blocks (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`, `syntax-function`, `syntax-type`, each meeting WCAG AA contrast on `code-bg` in both light and dark).
 - **Dark mode convention**: Every light token has a parallel `-dark` sibling (`surface-dark`, `on-surface-dark`, `primary-dark`, etc.). `packages/brand` maps base tokens to `:root` and `-dark` tokens to `.dark` automatically.
 
@@ -329,6 +350,7 @@ Sahm's geometry is **softly architectural**:
 - **Queued Messages (`queued-message`)**: Messages waiting their turn sit directly above the composer, in sending order. A muted label (`Up next`, or `Queue paused`) heads them, with an outlined Send button on inline-end only when the queue can be sent. Each is a flat `{colors.surface-muted}` row with a `1px` `{colors.border}` outline, its own `dir="auto"` text clamped to two lines, and ghost Edit (pencil) and Remove `×` buttons on inline-end. The one being edited takes a `{colors.primary}` outline. A long queue scrolls instead of pushing the conversation away.
 - **Editing**: While a sent or queued message is edited, the composer is headed by one `{typography.label}` line in `{colors.primary}` with a pencil icon, naming what's being edited (`Editing message`, or `Editing queued message`). A ghost pill `Cancel` in `{colors.on-surface-muted}` joins the toolbar's inline-end buttons, before the primary circle: a send arrow for a sent message, a checkmark (Save) for a queued one. While an answer streams, the outlined Stop sits between them. The person's own draft steps aside and returns afterwards. On a small screen an editing composer never collapses to one line, even emptied and without focus, so the editing line and `Cancel` stay in view; on touch screens `Cancel` and the Edit pencils are at least `{spacing.touch-target}`.
 - **Scroll to Bottom (`scroll-to-bottom`)**: While the person has scrolled away from the newest text, an elevated pill floats centered over the end of the conversation, just above the composer: `{colors.surface-elevated}`, a `1px` `{colors.border}` outline and a soft shadow. It is a round down-arrow, and widens to say `New content` once something has arrived since they left. On touch screens it is at least `{spacing.touch-target}`. Pressing it scrolls smoothly to the end, or jumps there under reduced motion.
+- **Find (`find-bar`, `find-match`, `find-match-current`)**: Ctrl/Cmd+F, or a ghost magnifier button in the header, opens a flat `{colors.surface-elevated}` bar under the header with a `1px` `{colors.border}` hairline below it, as wide as the conversation. A bordered `{rounded.md}` box on `{colors.surface}` holds a muted magnifier, the borderless search text and, at inline-end, a tabular count (`3 of 12`, or `No matches`) in `{typography.label}` and `{colors.on-surface-muted}`; focus gives the box a `{colors.primary}` border and an `{colors.accent}` halo. Ghost Previous (chevron up), Next (chevron down) and Close `×` buttons follow it. On touch screens the box and every button, the header's too, are at least `{spacing.touch-target}`. Every match in the conversation is marked on `{colors.find-match}` with `{colors.on-find-match}` text, and the current one stands out on the stronger `{colors.find-current}` with `{colors.on-find-current}`. Marking changes no layout.
 - **Popover Menu (`popover-menu`)**: Elevated `{rounded.lg}` panel for the model picker and its inline-end flyout submenu, with search input, muted section headers (`Optional`, `Models`), toggle rows, and a single-row selected state tinted with `{colors.accent}`.
 - **Tool-Call Card (`tool-call-card`)**: Compact `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. While pending, it shows the active query with a `{colors.primary}` icon and a soft `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). When done with sources, it collapses to a single-line disclosure button (`{colors.success}` icon, tabular source count in `{typography.label}` / `{typography.label-ar}`, and an inline-end chevron with a `{colors.primary}` focus ring) that expands to that tool call's unnumbered sources separated by `{colors.border}` dividers; with no sources, it stays a flat non-interactive line. Error (`{colors.danger}` tint and explanation) and stopped (`{colors.on-surface-muted}` icon) states remain flat and non-interactive.
 - **Source Chip (`source-chip`)**: Pill badge (`{colors.citation}` / `{colors.on-citation}`) wrapping inline citations with `<bdi>` isolation.
