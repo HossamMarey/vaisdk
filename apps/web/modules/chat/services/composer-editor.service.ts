@@ -19,7 +19,7 @@ import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getTextLang } from "../utils/get-text-lang.util";
 import { isImeKey } from "../utils/is-ime-key.util";
 import { readEditorText } from "../utils/read-editor-text.util";
-import { LiveMarkdown } from "./composer-markdown.service";
+import { LiveMarkdown, readLineProse } from "./composer-markdown.service";
 
 export interface ComposerEditor extends ComposerDraft {
   destroy: () => void;
@@ -70,30 +70,35 @@ const toSlice = (schema: Schema, text: string) =>
 
 /**
  * Gives each line its own direction, from its first strong letter, and a `lang`
- * to match. An empty line has neither, so it runs the way the page does.
+ * to match. An empty line has neither, so it runs the way the page does. A line
+ * of code is an LTR island.
  */
 const LineDirection = Extension.create({
   name: "lineDirection",
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {
-        decorations: ({ doc }) => {
+        decorations: (state) => {
           const decorations: Decoration[] = [];
+          const prose = readLineProse(state);
 
-          doc.forEach((line, offset) => {
-            if (line.content.size === 0) {
+          state.doc.forEach((line, offset, index) => {
+            const text = prose[index];
+            const isCode = text === undefined;
+
+            if (!isCode && line.content.size === 0) {
               return;
             }
-            const lang = getTextLang(line.textContent);
+            const lang = isCode ? "en" : getTextLang(text);
 
             decorations.push(
               Decoration.node(offset, offset + line.nodeSize, {
-                dir: "auto",
+                dir: isCode ? "ltr" : "auto",
                 ...(lang ? { lang } : {}),
               }),
             );
           });
-          return DecorationSet.create(doc, decorations);
+          return DecorationSet.create(state.doc, decorations);
         },
       },
     }),

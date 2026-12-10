@@ -57,6 +57,21 @@
     @apply m-0 inline border-0;
   }
 
+  /* A line whose Markdown is all hidden, such as a code fence, keeps its height. */
+  [data-composer-draft] p {
+    min-height: 1lh;
+  }
+
+  /* A list's dash in the composer, drawn as a bullet. */
+  [data-markdown-bullet] {
+    @apply relative text-transparent;
+  }
+
+  [data-markdown-bullet]::before {
+    content: "•";
+    @apply absolute start-0 text-on-surface-muted;
+  }
+
   /* Wide display math scrolls in its own box. */
   [data-math="display"] {
     @apply block overflow-x-auto overflow-y-hidden;
