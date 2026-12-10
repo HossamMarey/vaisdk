@@ -12,9 +12,7 @@ const renderMarkdown = (text: string) =>
 /** The TeX of every formula that was drawn, read from its MathML. */
 const formulasOf = (container: HTMLElement) =>
   Array.from(
-    container.querySelectorAll(
-      "math annotation[encoding='application/x-tex']",
-    ),
+    container.querySelectorAll("math annotation[encoding='application/x-tex']"),
     (annotation) => annotation.textContent?.trim(),
   );
 
@@ -24,6 +22,48 @@ describe("math", () => {
 
     expect(formulasOf(container)).toEqual(["ax^2 + c = 0"]);
     expect(container.textContent).not.toContain("$");
+  });
+
+  it.each([
+    ["on lines of its own", "$$\nx = 1\n$$"],
+    ["written on one line", "$$x = 1$$"],
+    ["with spaces inside, on one line", "$$ x = 1 $$"],
+    ["inside a sentence", "So $$x = 1$$ holds"],
+    ["inside a quote", "> $$\n> x = 1\n> $$"],
+    ["in a `math` fence", "```math\nx = 1\n```"],
+  ])("draws display math %s", (_, text) => {
+    const container = renderMarkdown(text);
+
+    expect(formulasOf(container)).toEqual(["x = 1"]);
+    expect(container.querySelector("math")?.getAttribute("display")).toBe(
+      "block",
+    );
+    expect(container.textContent).not.toMatch(/[$`]/);
+  });
+
+  it.each([
+    ["inline", "$x$", null],
+    // It can be wider than the screen, so the keyboard has to reach it.
+    ["display", "$$x$$", "0"],
+  ])("makes %s math an LTR island", (kind, text, tabIndex) => {
+    const island = renderMarkdown(text).querySelector(`[data-math="${kind}"]`);
+
+    expect(island?.getAttribute("dir")).toBe("ltr");
+    expect(island?.getAttribute("lang")).toBe("en");
+    expect(island?.getAttribute("tabindex")).toBe(tabIndex);
+    expect(island?.querySelector(".katex")).not.toBeNull();
+  });
+
+  it("gives screen readers the MathML, and only that", () => {
+    const container = renderMarkdown("$x^2$");
+
+    expect(container.querySelector("math msup")).not.toBeNull();
+    expect(
+      container.querySelector("math")?.closest("[aria-hidden='true']"),
+    ).toBeNull();
+    expect(
+      container.querySelector(".katex-html")?.getAttribute("aria-hidden"),
+    ).toBe("true");
   });
 });
 

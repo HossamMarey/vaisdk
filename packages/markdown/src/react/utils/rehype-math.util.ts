@@ -36,34 +36,72 @@ const hasRefused = (node: ElementContent): boolean =>
     node.children.some(hasRefused));
 
 /** The formula, or its TeX as code when KaTeX can't draw all of it. */
-const typeset = (math: Element, tex: Element): ElementContent[] => {
-  const tree: Root = { type: "root", children: [math] };
+const typeset = (
+  math: Element,
+  tex: Element,
+  isDisplay: boolean,
+): ElementContent => {
+  const className = [
+    "language-math",
+    isDisplay ? "math-display" : "math-inline",
+  ];
+  // KaTeX replaces what's in the tree, so it gets a tree and a copy of its own.
+  const tree: Root = {
+    type: "root",
+    children: [
+      math === tex ? { ...tex, properties: { className } } : { ...math },
+    ],
+  };
   const file = new VFile();
   katex(tree, file);
   const drawn = tree.children as ElementContent[];
 
   if (file.messages.length === 0 && !drawn.some(hasRefused)) {
-    return drawn;
+    return asIsland(drawn, isDisplay);
   }
   const source = { ...tex, properties: {} };
 
-  return [math === tex ? source : { ...math, children: [source] }];
+  return math === tex ? source : { ...math, children: [source] };
 };
 
-const draw = (node: ElementContent): ElementContent[] => {
+/** Math always runs left to right, whatever the Message's direction. */
+const asIsland = (children: ElementContent[], isDisplay: boolean): Element => ({
+  type: "element",
+  tagName: "span",
+  properties: {
+    dataMath: isDisplay ? "display" : "inline",
+    dir: "ltr",
+    lang: "en",
+    // Wide display math scrolls in its own box, which the keyboard must reach.
+    ...(isDisplay ? { tabIndex: 0 } : {}),
+  },
+  children,
+});
+
+const draw = (node: ElementContent, markdown: string): ElementContent => {
   if (node.type !== "element") {
-    return [node];
+    return node;
   }
   const tex = findTex(node);
 
-  return tex
-    ? typeset(node, tex)
-    : [{ ...node, children: node.children.flatMap(draw) }];
+  if (!tex) {
+    return {
+      ...node,
+      children: node.children.map((child) => draw(child, markdown)),
+    };
+  }
+  // `$$x$$` is display math even inside a sentence.
+  const isDisplay =
+    node !== tex || markdown.startsWith("$$", tex.position?.start.offset);
+
+  return typeset(node, tex, isDisplay);
 };
 
 /** Draws math with KaTeX. Broken math shows its source, never an error. */
-export const rehypeMath = () => (tree: Root) => {
-  tree.children = tree.children.flatMap((node) =>
-    node.type === "doctype" ? [] : draw(node),
+export const rehypeMath = () => (tree: Root, file: VFile) => {
+  const markdown = String(file.value);
+
+  tree.children = tree.children.map((node) =>
+    node.type === "doctype" ? node : draw(node, markdown),
   );
 };

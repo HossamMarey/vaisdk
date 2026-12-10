@@ -29,4 +29,4 @@ const processor = unified()
 
 /** One Block's Markdown as an HTML tree. */
 export const parseBlock = (source: string): Root =>
-  processor.runSync(processor.parse(source));
+  processor.runSync(processor.parse(source), source);
