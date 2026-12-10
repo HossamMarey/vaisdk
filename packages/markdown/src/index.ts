@@ -3,6 +3,12 @@
  * React or browser code, so the mobile app can use it too (ADR 0005). The React
  * renderer is `@sahm/markdown/react`.
  */
+export {
+  chartSpecSchema,
+  parseChartSpec,
+  type ChartSeries,
+  type ChartSpec,
+} from "./schemas/chart-spec.schema";
 export type { Block } from "./types/block.types";
 export { rehypeCitations } from "./utils/rehype-citations.util";
 export { repairIncomplete } from "./utils/repair-incomplete.util";
