@@ -280,6 +280,18 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** what is sent must be what was typed, character for character. A document of headings, lists and bold marks would have to be written back as Markdown, which picks its own markers, spacing and escapes.
 - **Alternatives:** Tiptap's StarterKit with its Markdown extension; rejected, `__bold__` would come back as `**bold**`. One paragraph with hard breaks; rejected, direction is set for each paragraph.
 
+## Enter adds a line on touch screens
+
+- **Decision:** when the device matches `(pointer: coarse)`, pressing Enter in the composer adds a new line instead of sending, and only the Send (or Queue) button sends.
+- **Why:** most phone on-screen keyboards have no Shift+Enter, so Enter-to-send makes it impossible to write multi-line prompts or Markdown blocks on a phone.
+- **Alternatives:** Enter-to-send everywhere as `plan.md` first wrote; rejected, phone users couldn't insert line breaks. Checking viewport width instead of `(pointer: coarse)`; rejected, a narrow desktop window still has a physical keyboard with Shift+Enter.
+
+## The composer's styling is read from the draft by a parser
+
+- **Decision:** after each change, `remark` (with GFM) reads the whole draft, and what it finds is drawn as decorations. A marker is hidden with CSS while the cursor is elsewhere, so the text is all still there. A list's dash is drawn as a bullet, and a list's number always shows. A heading made by underlining a line isn't styled. The drawing holds still while an IME word is being composed, and while the mouse button is down.
+- **Why:** it's the grammar that draws an **Answer**, so what looks bold in the composer is bold there. Hiding a marker while a word is composed beside it can cut the word off, and showing one under a pressed button moves the text under the pointer. A `-` on its own, on the way to a list, would turn the line above into an underlined heading.
+- **Alternatives:** patterns for each kind of Markdown; rejected, they disagree with the parser on nesting, code and half-written text. Tiptap's input rules; rejected, they replace the characters typed with formatting.
+
 ## The virtualised history stays in the page's flow
 
 - **Decision:** the **Messages** that `@tanstack/react-virtual` draws are ordinary rows, one after another, with margins standing in for the ones left out. The last **Message** is a sibling the virtualiser doesn't know, keyed like the rest. While following, the virtualiser never moves the scroll position; once released, it corrects it when a **Message** above the view changes height. The browser's own scroll anchoring is off.

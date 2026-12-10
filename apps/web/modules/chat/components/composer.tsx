@@ -1,8 +1,15 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { type ReactNode, type RefObject, useState } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useState,
+} from "react";
 
+import { usePromptHistory } from "../hooks/use-prompt-history";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import type { ComposerEdit } from "../types/composer-edit.interface";
 import { ComposerButtons } from "./composer-buttons";
@@ -22,9 +29,16 @@ interface ComposerProps {
   edit?: ComposerEdit | undefined;
   /** Optional controls shown on the inline-start side of the composer toolbar. */
   controls?: ReactNode;
+  /** The person's earlier Messages, oldest first, for Up and Down. */
+  getPrompts: () => string[];
   onSend: (text: string) => void;
   onStop: () => void;
 }
+
+const isCoarsePointer = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches;
 
 export const Composer = ({
   label,
@@ -36,11 +50,21 @@ export const Composer = ({
   draftRef,
   edit,
   controls,
+  getPrompts,
   onSend,
   onStop,
 }: ComposerProps) => {
   const [draft, setDraft] = useState("");
   const hasText = draft.trim() !== "";
+  const history = usePromptHistory({ draftRef, getPrompts });
+  const { noteText } = history;
+  const handleTextChange = useCallback(
+    (text: string) => {
+      noteText(text);
+      setDraft(text);
+    },
+    [noteText],
+  );
 
   /** Sends the draft as it is. One that is only spaces stays. */
   const handleSend = () => {
@@ -60,7 +84,12 @@ export const Composer = ({
   };
 
   const handleKeyDown = (event: KeyboardEvent): boolean => {
-    if (event.key !== "Enter" || event.shiftKey) {
+    if (event.key !== "Enter") {
+      // While editing, the composer holds that Message and no other.
+      return edit ? false : history.handleKeyDown(event);
+    }
+    // On a touch screen Enter adds a line, and only the button sends.
+    if (event.shiftKey || isCoarsePointer()) {
       return false;
     }
     event.preventDefault();
@@ -68,9 +97,23 @@ export const Composer = ({
     return true;
   };
 
+  const handleFormClick = (event: MouseEvent<HTMLFormElement>) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest("button, [data-composer-draft]")
+    ) {
+      return;
+    }
+    draftRef.current?.focus();
+  };
+
   return (
     <form
-      className="flex min-h-composer-height flex-col gap-sm rounded-xl border border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
+      data-composer=""
+      // An edit stays open even when emptied, so its title and Cancel show.
+      data-empty={draft === "" && !edit ? "" : undefined}
+      onClick={handleFormClick}
+      className="rounded-xl border border-border bg-surface-elevated shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
       onSubmit={(event) => {
         event.preventDefault();
         handleSend();
@@ -97,11 +140,16 @@ export const Composer = ({
         label={label}
         placeholder={placeholder}
         text={draft}
-        onTextChange={setDraft}
+        onTextChange={handleTextChange}
         onKeyDown={handleKeyDown}
       />
-      <div className="flex items-center justify-between gap-sm">
-        <div className="min-w-0 flex-1">{controls}</div>
+      <div
+        data-composer-toolbar=""
+        className="flex items-center justify-between gap-sm"
+      >
+        <div data-composer-controls="" className="min-w-0 flex-1">
+          {controls}
+        </div>
         <ComposerButtons
           sendLabel={sendLabel}
           queueLabel={queueLabel}

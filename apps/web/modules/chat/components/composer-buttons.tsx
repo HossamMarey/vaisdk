@@ -24,7 +24,7 @@ interface ComposerButtonsProps {
 }
 
 const BUTTON_CLASS =
-  "inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated motion-reduce:transition-none";
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated pointer-coarse:size-touch-target motion-reduce:transition-none";
 
 /**
  * Send, or Stop while an Answer streams. With text typed then, it's Queue, with
@@ -85,7 +85,7 @@ export const ComposerButtons = ({
           size="lg"
           type="button"
           onClick={edit.onCancel}
-          className="rounded-full px-md font-label text-label leading-label text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+          className="rounded-full px-md font-label text-label leading-label text-on-surface-muted hover:bg-surface-muted hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
         >
           {edit.cancelLabel}
         </Button>

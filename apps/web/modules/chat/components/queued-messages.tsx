@@ -75,7 +75,7 @@ export const QueuedMessages = ({
             size="lg"
             type="button"
             onClick={handleSend}
-            className="rounded-md font-label text-label leading-label text-on-surface motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            className="rounded-md font-label text-label leading-label text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <SendHorizontal
               className="size-lg rtl:-scale-x-100"
@@ -114,7 +114,7 @@ export const QueuedMessages = ({
               aria-describedby={`${idPrefix}-${id}`}
               title={copy.editLabel}
               onClick={() => onEdit(id)}
-              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none"
             >
               <Pencil className="size-lg" aria-hidden="true" />
             </Button>
@@ -126,7 +126,7 @@ export const QueuedMessages = ({
               aria-describedby={`${idPrefix}-${id}`}
               title={copy.removeQueuedLabel}
               onClick={() => handleRemove(id)}
-              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:size-touch-target motion-reduce:transition-none"
             >
               <X className="size-lg" aria-hidden="true" />
             </Button>

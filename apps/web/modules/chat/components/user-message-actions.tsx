@@ -36,7 +36,7 @@ export const UserMessageActions = ({
   const copy = CHAT_COPY[locale];
 
   return (
-    <div className="flex h-9 justify-end">
+    <div className="flex h-9 justify-end pointer-coarse:h-touch-target">
       {isAnswering ? null : (
         <Button
           variant="ghost"
@@ -45,7 +45,7 @@ export const UserMessageActions = ({
           aria-label={copy.editLabel}
           title={copy.editLabel}
           onClick={() => onEdit(messageId)}
-          className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
+          className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none"
         >
           <Pencil className="size-lg" aria-hidden="true" />
         </Button>

@@ -472,7 +472,7 @@ Many of these features come from T3 Code; how it builds them is in `docs/researc
 **Composer**
 - **Live Markdown**: a Tiptap editor (ADR 0008) that styles Markdown as it's typed: bold, italic, strikethrough, inline code, links, headings, lists, quotes and code blocks. The raw markers show while the cursor is inside them. What's sent is plain Markdown text, character for character what was typed. Pasting keeps only the text. Load the editor without delaying the first paint, and show a plain box until it's ready.
 - Grows with its text, up to a limit, then scrolls. Each paragraph gets its own direction; code is always LTR.
-- Enter to send, Shift+Enter for a new line, also inside lists and code blocks. Respect IME composition: ignore Enter when `isComposing` is true **or `keyCode` is 229**, because Safari can report the Enter that confirms a word with `isComposing` false.
+- Enter to send, Shift+Enter for a new line, also inside lists and code blocks. On a touch screen (`pointer: coarse`), Enter adds a line and only the button sends, because most on-screen keyboards have no Shift+Enter. Respect IME composition: ignore Enter when `isComposing` is true **or `keyCode` is 229**, because Safari can report the Enter that confirms a word with `isComposing` false.
 - While an Answer streams, the button is Stop when the composer is empty and Queue when it holds text, with Stop still in reach.
 - Clicking Stop twice never presses the button that replaces it: ignore clicks there for half a second.
 - **Prompt history**: Up in an empty composer brings back the Conversation's earlier user Messages, newest first; Down goes forward and back to empty. Neither does anything during IME composition.

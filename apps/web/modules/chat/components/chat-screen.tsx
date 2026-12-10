@@ -18,6 +18,7 @@ import {
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { useFollowScroll } from "../hooks/use-follow-scroll";
+import { useKeyboardInset } from "../hooks/use-keyboard-inset";
 import { useMessageEdit } from "../hooks/use-message-edit";
 import { createChatTransport } from "../services/chat-transport.service";
 import { sendNextQueued } from "../services/send-next-queued.service";
@@ -26,7 +27,9 @@ import { MessageFoldProvider } from "../store/message-fold-provider";
 import { createMessageFoldStore } from "../store/message-fold-store";
 import { createMessageQueueStore } from "../store/message-queue-store";
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
+import { keepComposerOpen } from "../utils/keep-composer-open.util";
 import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
@@ -99,6 +102,8 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
     [foldStore, followScroll],
   );
   const draftRef = useRef<ComposerDraft>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  useKeyboardInset(dockRef);
   const focusComposer = () => draftRef.current?.focus();
   const editing = useMessageEdit({
     chat,
@@ -171,6 +176,9 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       editing.editMessage(question.id);
     }
   };
+  /** What Up in the composer brings back. Queued messages aren't Messages yet. */
+  const getPrompts = () =>
+    chat.messages.filter(({ role }) => role === "user").map(getAnswerText);
   const isAnswering = status === "submitted" || status === "streaming";
   // Until a sent Message's edit is over, nothing else may start an Answer.
   const isEditingSent = editing.edit?.target === "sent";
@@ -188,8 +196,14 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-surface text-on-surface">
-      <header className="shrink-0 border-b border-border bg-surface/95 px-lg py-md backdrop-blur-sm sm:px-xl">
+    <div
+      onMouseDown={keepComposerOpen}
+      className="flex h-dvh flex-col bg-surface text-on-surface"
+    >
+      <header
+        data-chat-header=""
+        className="shrink-0 border-b border-border bg-surface/95 px-lg pb-md backdrop-blur-sm sm:px-xl"
+      >
         <div className="mx-auto flex w-full max-w-message-max-width flex-wrap items-center justify-between gap-sm">
           <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
             {APP_NAME[locale]}
@@ -268,7 +282,11 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           />
         </div>
 
-        <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">
+        <div
+          ref={dockRef}
+          data-composer-dock=""
+          className="shrink-0 bg-surface px-lg pt-sm sm:px-xl"
+        >
           <div className="mx-auto w-full max-w-message-max-width">
             <QueuedMessages
               queue={queue}
@@ -301,6 +319,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
                   : undefined
               }
               controls={<ModelEffortPickers locale={locale} />}
+              getPrompts={getPrompts}
               onSend={handleSubmit}
               onStop={() => void chat.stop()}
             />
