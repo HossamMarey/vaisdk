@@ -221,13 +221,35 @@ describe("POST /api/chat asked about something no script covers", () => {
 });
 
 describe("the long Scripted answer", () => {
-  it.each([
-    ["its own prompt", LONG_ANSWER.prompt],
-    ["all its keywords", LONG_ANSWER.keywords.join(" ")],
-  ])("is never chosen, even for %s", async (_, question) => {
-    const answer = await ask(question);
+  /** Another script came back whole, so the long one wasn't picked. */
+  const expectAnotherScript = async (...conversation: string[]) => {
+    const answer = await ask(...conversation);
 
     expect(answer.text).not.toBe(textOf(LONG_ANSWER));
     expect(answer.id).toBeDefined();
+  };
+
+  it.each([
+    ["its exact prompt", LONG_ANSWER.prompt],
+    ["all its keywords", LONG_ANSWER.keywords.join(" ")],
+    ["its own text", textOf(LONG_ANSWER)],
+    ...LONG_ANSWER.keywords.map((keyword) => [
+      `its keyword "${keyword}"`,
+      keyword,
+    ]),
+  ])("isn't chosen for %s", async (_, question) => {
+    await expectAnotherScript(question);
+  });
+
+  it.each([
+    ["English", "Tell me a joke"],
+    ["Arabic", "احكِ لي نكتة"],
+  ])("never gets a turn among the %s scripts", async (_, question) => {
+    // One Message more than there are scripts goes all the way round.
+    for (let count = 1; count <= SCRIPTED_ANSWERS.length + 1; count += 1) {
+      await expectAnotherScript(
+        ...Array.from({ length: count }, () => question),
+      );
+    }
   });
 });
