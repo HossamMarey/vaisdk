@@ -880,13 +880,7 @@ describe("Tool calls and Sources", () => {
       "Search failed",
       "Couldn't get results from the web.",
     ],
-    [
-      "ar",
-      "الرسالة",
-      "إرسال",
-      "فشل البحث",
-      "تعذّر الحصول على نتائج من الويب.",
-    ],
+    ["ar", "الرسالة", "إرسال", "فشل البحث", "تعذّر الحصول على نتائج من الويب."],
   ])(
     "shows a failed Tool call in %s, with no technical detail and no Sources",
     async (locale, composerLabel, sendLabel, label, explanation) => {
