@@ -107,6 +107,22 @@ describe("arbitrary Tailwind values in apps", () => {
     expect(await findings(string(classes))).toEqual([RULE]);
   });
 
+  it.each([
+    "max-[600px]:hidden",
+    "min-[600px]:flex",
+    "md:max-[600px]:hidden",
+    "not-max-[600px]:flex",
+    "@max-[600px]:flex",
+    "@min-[600px]:flex",
+    "@[600px]:flex",
+    "@max-[600px]/sidebar:flex",
+    "[@media(min-width:900px)]:flex",
+    "[@container(width>=30rem)]:flex",
+    "max-[600px]:",
+  ])("rejects the bracketed breakpoint in %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
   it("reports every arbitrary value in a class string", async () => {
     expect(await findings(string("p-[13px] m-[7px]"))).toEqual([RULE, RULE]);
   });
@@ -138,6 +154,9 @@ describe("arbitrary Tailwind values in apps", () => {
     "has-[>svg]:px-sm",
     "[&_svg]:size-4",
     "[&:hover]:p-md",
+    "supports-[display:grid]:flex",
+    "[@media(prefers-reduced-motion:reduce)]:hidden",
+    "max-md:hidden @max-md:flex",
     // Not class names.
     "/blog/post-[slug]",
     "[a-z]+-[0-9]",
@@ -195,6 +214,16 @@ describe("the raw design value message", () => {
 
     expect(message?.message).toContain("`bg-primary/[0.15]`");
     expect(message?.message).toContain("such as `bg-primary/15`");
+  });
+
+  it("points a bracketed breakpoint to the named ones", async () => {
+    const [message] = await lintMessages(
+      APP_FILE,
+      string("max-[600px]:hidden"),
+    );
+
+    expect(message?.message).toContain("`max-[600px]:hidden`");
+    expect(message?.message).toContain("such as `max-md:`");
   });
 
   it("points to DESIGN.md when no kind of token matches", async () => {

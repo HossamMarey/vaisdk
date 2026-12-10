@@ -21,6 +21,15 @@ const ARBITRARY_PROPERTY =
 const BRACKETED_MODIFIER =
   /^!?-?[a-z][a-z0-9]*-[\w.()-]+\/\[(?:\.?\d|--|[a-z-]+\().*\]!?$/;
 
+/**
+ * Variants that set a breakpoint in brackets: `max-[600px]`, `@[30rem]`,
+ * `[@media(min-width:900px)]`.
+ */
+const BRACKETED_BREAKPOINTS = [
+  /^(?:(?:not-)?@?(?:min|max)-|@)\[.+\](?:\/[\w-]+)?$/,
+  /^\[@(?:media|container)\b.*(?:width|height)/,
+];
+
 /** Stands in for `${…}`, so a class or color split by one is still seen. */
 const INTERPOLATION = "${}";
 
@@ -54,11 +63,13 @@ const TOKENS_BY_NAME = [
 ];
 
 /**
- * A class without its variants: `md:hover:p-md` → `p-md`.
+ * A class split into its variants and its utility:
+ * `md:hover:p-md` → `["md", "hover"]` and `p-md`.
  * A `:` inside brackets is part of a value.
  * @param {string} className
  */
-const utilityOf = (className) => {
+const splitClass = (className) => {
+  const parts = [];
   let depth = 0;
   let start = 0;
 
@@ -66,11 +77,18 @@ const utilityOf = (className) => {
     const character = className.charAt(index);
     if (character === "[" || character === "(") depth += 1;
     if (character === "]" || character === ")") depth -= 1;
-    if (character === ":" && depth === 0) start = index + 1;
+    if (character === ":" && depth === 0) {
+      parts.push(className.slice(start, index));
+      start = index + 1;
+    }
   }
 
-  return className.slice(start);
+  return { variants: parts, utility: className.slice(start) };
 };
+
+/** @param {string} variant */
+const isBracketedBreakpoint = (variant) =>
+  BRACKETED_BREAKPOINTS.some((pattern) => pattern.test(variant));
 
 /** @param {string} text */
 const findColor = (text) =>
@@ -102,6 +120,8 @@ const noRawDesignValues = {
         "Arbitrary value `{{value}}`. Use {{token}}. If none fits, add one to DESIGN.md and run `pnpm brand:build`.",
       modifier:
         "Bracketed modifier `{{value}}`. Use a step of the scale, such as `bg-primary/15`.",
+      breakpoint:
+        "Bracketed breakpoint `{{value}}`. Use a named breakpoint, such as `max-md:`.",
     },
   },
   create(context) {
@@ -117,7 +137,14 @@ const noRawDesignValues = {
 
       // Tailwind builds a class from any string, so every string is checked.
       for (const className of text.split(/\s+/)) {
-        const utility = utilityOf(className);
+        const { variants, utility } = splitClass(className);
+        if (variants.some(isBracketedBreakpoint)) {
+          context.report({
+            node,
+            messageId: "breakpoint",
+            data: { value: className },
+          });
+        }
         if (
           ARBITRARY_UTILITY.test(utility) ||
           ARBITRARY_PROPERTY.test(utility)
