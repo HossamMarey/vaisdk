@@ -4,5 +4,6 @@ Each app is split into **Modules** under `modules/`, and other code may import a
 
 ## Consequences
 
-- The linter is ESLint (flat config) with Prettier. Biome was rejected because it has no equivalent of `eslint-plugin-check-file`, `@typescript-eslint/naming-convention` or `eslint-plugin-boundaries`, which these rules need.
+- The linter is ESLint (flat config) with Prettier. Biome was rejected because it has no equivalent of `eslint-plugin-check-file` or `@typescript-eslint/naming-convention`, which these rules need.
+- The import boundaries are two rules of our own in the shared config, `modules/public-api` and `modules/dependency-direction`, not `eslint-plugin-boundaries` ([why](../../DECISIONS.md#our-own-rules-for-module-boundaries)).
 - New Modules start from `pnpm gen:module <name>` so they begin with the right shape.
