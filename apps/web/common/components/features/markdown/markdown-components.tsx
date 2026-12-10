@@ -27,7 +27,8 @@ const styled = (tag: string, classes: string) =>
 
 const HEADING_SM =
   "font-display text-heading-sm leading-heading-sm font-semibold tracking-heading-sm rtl:font-display-ar rtl:text-heading-sm-ar rtl:leading-heading-sm-ar rtl:tracking-heading-sm-ar";
-const CELL = "border border-border px-md py-sm text-start align-top";
+const CELL =
+  "border-b border-e border-border px-md py-sm text-start align-top last:border-e-0";
 const LIST = "space-y-xs ps-xl";
 
 /**
@@ -61,7 +62,7 @@ export const MARKDOWN_COMPONENTS: MarkdownComponents = {
     "space-y-sm border-s-4 border-border ps-lg text-on-surface-muted",
   ),
   hr: styled("hr", "border-border"),
-  th: styled("th", cn(CELL, "bg-surface-muted font-semibold")),
+  th: styled("th", cn(CELL, "bg-surface-muted/50 font-semibold align-bottom")),
   td: styled("td", CELL),
   table: DataTable,
   a: MarkdownLink,

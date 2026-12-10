@@ -3,10 +3,9 @@ import type { ReactNode } from "react";
 
 import { CHAT_COPY } from "@sahm/i18n";
 
+import { CopyButton } from "@/common/components/features/copy-button";
 import { Button } from "@/common/components/ui/button";
 import type { Locale } from "@/config/locales.const";
-
-import { CopyButton } from "./copy-button";
 
 interface AnswerActionsProps {
   locale: Locale;
