@@ -22,6 +22,12 @@ colors:
   on-citation: "oklch(0.38 0.13 335)"
   code-bg: "oklch(0.945 0.014 80)"
   on-code: "oklch(0.25 0.02 50)"
+  syntax-comment: "oklch(0.46 0.02 60)"
+  syntax-keyword: "oklch(0.44 0.15 335)"
+  syntax-string: "oklch(0.44 0.12 150)"
+  syntax-number: "oklch(0.46 0.13 48)"
+  syntax-function: "oklch(0.45 0.13 265)"
+  syntax-type: "oklch(0.44 0.11 195)"
   disabled-bg: "oklch(0.91 0.012 75)"
   on-disabled: "oklch(0.49 0.018 60)"
   primary-dark: "oklch(0.76 0.12 335)"
@@ -43,6 +49,12 @@ colors:
   on-citation-dark: "oklch(0.86 0.08 335)"
   code-bg-dark: "oklch(0.14 0.01 50)"
   on-code-dark: "oklch(0.92 0.012 80)"
+  syntax-comment-dark: "oklch(0.68 0.018 70)"
+  syntax-keyword-dark: "oklch(0.78 0.12 335)"
+  syntax-string-dark: "oklch(0.76 0.12 150)"
+  syntax-number-dark: "oklch(0.80 0.12 65)"
+  syntax-function-dark: "oklch(0.77 0.11 265)"
+  syntax-type-dark: "oklch(0.76 0.10 195)"
 typography:
   display:
     fontFamily: "Readex Pro"
@@ -257,7 +269,7 @@ All color tokens are authored in `oklch()`. Every text/surface pairing meets at 
 - **Surfaces (`{colors.surface}`, `{colors.surface-elevated}`, `{colors.surface-muted}`)**: Warm paper canvas, a lighter sheet for floating layers, and a sand tint for user bubbles and tool-call cards.
 - **Ink & Borders (`{colors.on-surface}`, `{colors.on-surface-muted}`, `{colors.border}`)**: Dark umber ink, softer umber for metadata, and sand hairlines.
 - **Accent & Citations (`{colors.accent}`, `{colors.on-accent}`, `{colors.citation}`, `{colors.on-citation}`)**: Pale plum tint for active rows and source citation chips.
-- **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`)**: Real status feedback and code blocks only.
+- **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`, `{colors.syntax-*}`)**: Real status feedback and syntax-highlighted code blocks only.
 - **Dark mode convention**: Every light token has a `-dark` sibling.
 
 ## Typography

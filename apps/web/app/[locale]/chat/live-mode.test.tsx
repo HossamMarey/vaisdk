@@ -12,8 +12,8 @@ import ChatPage from "./page";
 
 const STORAGE_KEY = "sahm.ai-settings.v1";
 const QUESTION = "Explain the quadratic formula";
-/** The last words of its Scripted answer. */
-const DEMO_ANSWER_END = "So the solutions are $x = 3$ and $x = -1$.";
+/** Words from the last sentence of its Scripted answer. */
+const DEMO_ANSWER_END = "So the solutions are";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -313,7 +313,7 @@ describe("chatting in Live mode", () => {
   it("streams the Answer piece by piece", async () => {
     const { server } = await startAnswer();
 
-    expect(getAnswers()).toEqual(["Cairo "]);
+    expect(getAnswers()).toEqual(["Cairo"]);
     server.provider.release();
 
     await waitFor(() =>
@@ -327,7 +327,7 @@ describe("chatting in Live mode", () => {
     await user.click(screen.getByRole("button", { name: "Stop" }));
 
     await waitFor(() => expect(server.provider.isCallAborted()).toBe(true));
-    expect(getAnswers()).toEqual(["Cairo "]);
+    expect(getAnswers()).toEqual(["Cairo"]);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

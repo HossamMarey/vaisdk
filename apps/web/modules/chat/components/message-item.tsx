@@ -1,18 +1,21 @@
 import { AI_SETTINGS_COPY, CHAT_COPY } from "@sahm/i18n";
+import { Markdown, type MarkdownComponents } from "@sahm/markdown/react";
 import type { ChatMessage } from "@sahm/shared";
 
+import { MARKDOWN_COMPONENTS } from "@/common/components/features/markdown/markdown-components";
 import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
+  SourceChip,
   SourcesList,
+  SourcesProvider,
   ToolCallCard,
   type SourceLink,
   type ToolCallStatus,
 } from "@/modules/tool-calls";
 
-import { getAnswerText } from "../utils/get-answer-text.util";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { getMessageLang } from "../utils/get-message-lang.util";
 import { isVisiblePart } from "../utils/has-visible-part.util";
 import { ReasoningBlock } from "./reasoning-block";
 
@@ -70,6 +73,11 @@ const collectSources = (message: ChatMessage): SourceLink[] => {
   return sources;
 };
 
+const ANSWER_MARKDOWN_COMPONENTS: MarkdownComponents = {
+  ...MARKDOWN_COMPONENTS,
+  "citation-marker": SourceChip,
+};
+
 /** One Message, its parts in the order they arrived. */
 export const MessageItem = ({
   message,
@@ -85,7 +93,7 @@ export const MessageItem = ({
     <article
       dir="auto"
       // Picks the typography; `dir="auto"` alone can't be styled in every browser.
-      lang={getTextLang(getAnswerText(message))}
+      lang={getMessageLang(message, isStreaming)}
       aria-label={isUser ? copy.userMessageLabel : copy.answerLabel}
       className={cn(
         "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",
@@ -119,10 +127,27 @@ export const MessageItem = ({
       )}
       {message.parts.map((part, index) => {
         if (part.type === "text") {
-          return (
-            <p key={index} className="whitespace-pre-wrap">
-              {part.text}
-            </p>
+          const text = (
+            <Markdown
+              key={index}
+              text={part.text}
+              // Only the last part can still grow.
+              isStreaming={isStreaming && index === message.parts.length - 1}
+              // The person's own lines stay as they typed them.
+              shouldKeepLineBreaks={isUser}
+              components={
+                isUser ? MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS
+              }
+            />
+          );
+
+          // Only an Answer has Sources, so only its markers become Citations.
+          return isUser ? (
+            text
+          ) : (
+            <SourcesProvider key={index} sources={sources} locale={locale}>
+              {text}
+            </SourcesProvider>
           );
         }
 

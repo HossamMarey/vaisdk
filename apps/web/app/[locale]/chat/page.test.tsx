@@ -11,7 +11,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ScriptedAnswer } from "@sahm/shared/demo";
+import {
+  QUADRATIC_FORMULA_ANSWER,
+  type ScriptedAnswer,
+} from "@sahm/shared/demo";
 
 import {
   createChatTestServer,
@@ -19,12 +22,12 @@ import {
 } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
 
-/** The first and last words of the quadratic formula Scripted answer. */
-const ANSWER_START = "The **quadratic formula** solves";
-const ANSWER_END = "So the solutions are $x = 3$ and $x = -1$.";
+/** Words from the first and last sentences of the quadratic formula Scripted answer. */
+const ANSWER_START = "The quadratic formula solves";
+const ANSWER_END = "So the solutions are";
 const REACT_19_PROMPT = "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر";
 /** The last words of the Arabic Scripted answer about reversing text. */
-const ARABIC_ANSWER_END = "[توثيق MDN]";
+const ARABIC_ANSWER_END = "التفاصيل في توثيق MDN.";
 
 const STORAGE_KEY = "sahm.ai-settings.v1";
 const DEMO_SETTINGS = JSON.stringify({
@@ -111,6 +114,16 @@ describe("chat screen", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("keeps room for the scrollbar, so its arrival doesn't rewrap the text", async () => {
+    await renderChat();
+    const scroller = screen.getByRole("main").firstElementChild;
+
+    // jsdom has no scrollbars, so the class that keeps their room stands for it.
+    expect(scroller?.classList).toContain("overflow-y-auto");
+    // On both sides, so the Conversation stays in line with the composer.
+    expect(scroller?.classList).toContain("scrollbar-gutter-both");
+  });
+
   it("shows the Message at once and clears the composer", async () => {
     const { server, user } = await renderChat();
     server.holdBefore((next) => next.type === "start");
@@ -139,7 +152,7 @@ describe("chat screen", () => {
     await waitForAnswers(1);
   });
 
-  it("keeps line breaks in Messages and Answers", async () => {
+  it("keeps line breaks in Messages", async () => {
     const { user } = await renderChat();
 
     await user.type(
@@ -150,9 +163,6 @@ describe("chat screen", () => {
 
     expect(getMessages()).toEqual(["Quadratic first\nSecond line"]);
     await waitForAnswers(1);
-    expect(getAnswers()[0]).toContain(
-      "$$\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n$$",
-    );
   });
 
   it.each(["", "   ", "{Shift>}{Enter}{Enter}{/Shift}"])(
@@ -558,10 +568,15 @@ describe("copying an Answer", () => {
     getCopyButton().focus();
     await user.keyboard(" ");
 
-    const note = screen.getByRole("note").textContent;
-    expect(`${note}${await navigator.clipboard.readText()}`).toBe(
-      getAnswers()[0],
-    );
+    // The Markdown as written, as far as it got.
+    const copied = await navigator.clipboard.readText();
+    const whole = QUADRATIC_FORMULA_ANSWER.steps
+      .map(({ text }) => text)
+      .join("");
+    expect(copied).toContain("The **quadratic formula** solves");
+    expect(copied).toContain("discriminant");
+    expect(whole.startsWith(copied)).toBe(true);
+    expect(copied).not.toBe(whole);
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Copied" }),
     );
@@ -1108,12 +1123,12 @@ describe("Tool calls and Sources", () => {
     await user.click(getSendButton());
 
     await waitFor(() =>
-      expect(screen.getByText("Here is what I found [1].")).toBeDefined(),
+      expect(screen.getByText(/Here is what I found/)).toBeDefined(),
     );
 
     const intro = screen.getByText("First I will check the docs.");
     const toolLabel = screen.getByText("Searched the web");
-    const outro = screen.getByText("Here is what I found [1].");
+    const outro = screen.getByText(/Here is what I found/);
     const sources = screen.getByRole("list", { name: "Sources" });
 
     expect(

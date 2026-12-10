@@ -83,7 +83,7 @@ describe.each([
     await saveGoodKey(user, provider);
     await ask(user);
 
-    await waitFor(() => expect(getAnswers()).toEqual(["Cairo "]));
+    await waitFor(() => expect(getAnswers()).toEqual(["Cairo"]));
     server.provider.release();
     await waitFor(() =>
       expect(getAnswers()).toEqual(["Cairo is the capital."]),
@@ -97,12 +97,12 @@ describe.each([
     server.provider.holdBefore((sentText) => sentText !== "");
     await saveGoodKey(user, provider);
     await ask(user);
-    await waitFor(() => expect(getAnswers()).toEqual(["Cairo "]));
+    await waitFor(() => expect(getAnswers()).toEqual(["Cairo"]));
 
     await user.click(screen.getByRole("button", { name: "Stop" }));
 
     await waitFor(() => expect(server.provider.isCallAborted()).toBe(true));
-    expect(getAnswers()).toEqual(["Cairo "]);
+    expect(getAnswers()).toEqual(["Cairo"]);
   });
 
   it("says a bad key was rejected, and saves nothing", async () => {

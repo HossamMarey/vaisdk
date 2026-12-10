@@ -22,6 +22,12 @@ colors:
   on-citation: "oklch(0.38 0.14 252)"
   code-bg: "oklch(0.96 0.005 250)"
   on-code: "oklch(0.22 0.015 255)"
+  syntax-comment: "oklch(0.47 0.015 255)"
+  syntax-keyword: "oklch(0.46 0.17 255)"
+  syntax-string: "oklch(0.44 0.13 155)"
+  syntax-number: "oklch(0.48 0.14 55)"
+  syntax-function: "oklch(0.46 0.16 300)"
+  syntax-type: "oklch(0.45 0.12 205)"
   disabled-bg: "oklch(0.92 0.005 250)"
   on-disabled: "oklch(0.50 0.01 255)"
   primary-dark: "oklch(0.68 0.15 248)"
@@ -43,6 +49,12 @@ colors:
   on-citation-dark: "oklch(0.84 0.11 245)"
   code-bg-dark: "oklch(0.13 0.01 255)"
   on-code-dark: "oklch(0.92 0.008 250)"
+  syntax-comment-dark: "oklch(0.66 0.015 250)"
+  syntax-keyword-dark: "oklch(0.74 0.14 250)"
+  syntax-string-dark: "oklch(0.76 0.13 155)"
+  syntax-number-dark: "oklch(0.80 0.13 70)"
+  syntax-function-dark: "oklch(0.76 0.14 300)"
+  syntax-type-dark: "oklch(0.76 0.11 205)"
 typography:
   display:
     fontFamily: "IBM Plex Sans"
@@ -259,7 +271,7 @@ All color tokens are authored in `oklch()` for perceptual uniformity and convert
 - **Surfaces (`{colors.surface}`, `{colors.surface-elevated}`, `{colors.surface-muted}`)**: Whisper-cool page canvas (`surface`), pure white floating composer and popovers (`surface-elevated`), and soft neutral tint for user bubbles, tool-call cards, and hover rows (`surface-muted`).
 - **Ink & Borders (`{colors.on-surface}`, `{colors.on-surface-muted}`, `{colors.border}`)**: Deep graphite primary ink, accessible slate for metadata and section labels (`Optional`, `Models`), and crisp `1px` hairline borders.
 - **Accent & Citations (`{colors.accent}`, `{colors.on-accent}`, `{colors.citation}`, `{colors.on-citation}`)**: Soft ice-blue tint for active menu rows, focus halos, and inline source citation chips.
-- **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`)**: Reserved exclusively for real status feedback (connected API key, rate-limit warnings, errors) and syntax-highlighted code blocks.
+- **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`, `{colors.syntax-*}`)**: Reserved exclusively for real status feedback (connected API key, rate-limit warnings, errors) and syntax-highlighted code blocks (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`, `syntax-function`, `syntax-type`, each meeting WCAG AA contrast on `code-bg` in both light and dark).
 - **Dark mode convention**: Every light token has a parallel `-dark` sibling (`surface-dark`, `on-surface-dark`, `primary-dark`, etc.). `packages/brand` maps base tokens to `:root` and `-dark` tokens to `.dark` automatically.
 
 ## Typography

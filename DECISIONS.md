@@ -207,3 +207,57 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** an `unknown` failure with no ID from the server, such as a gateway's error page or a request the route couldn't read, gets one in the browser, which logs it to the console.
 - **Why:** the card promises an ID to report, and the server never saw some of these failures.
 - **Alternatives:** show no ID; rejected, the person would have nothing to quote.
+
+## An image in an Answer is only a link
+
+- **Decision:** the Markdown renderer turns an image into a link with its alt text (or its address, when it has none), opening in a new tab. At an address that isn't `http`, `https` or `mailto`, and inside another link, only the words are left.
+- **Why:** an **Answer** is text from a **Model**, and loading an image from it would tell another site that, and when, the person read it. The address itself could carry parts of the **Conversation**.
+- **Alternatives:** load images through a proxy on Sahm's server; rejected, more to build and run for a chat that never needs pictures. Drop them; rejected, the person would lose the link.
+
+## Syntax highlighting uses Brand tokens, not a ready-made Shiki theme
+
+- **Decision:** `DESIGN.md` and `DESIGN.alt.md` define six syntax color **Brand tokens** (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`, `syntax-function`, `syntax-type`), each with a `-dark` sibling. Shiki receives a custom theme whose token colors point at the generated `--color-syntax-*` CSS variables, so `.dark` and a rebrand both work with zero code edits.
+- **Why:** `plan.md` Phase 3 mentions Shiki's `github-light` and `github-dark` themes, but `CLAUDE.md` requires every color in `apps/*` to come from **Brand tokens** so swapping `DESIGN.md` restyles the whole app.
+- **Alternatives:** ship `github-light` and `github-dark`; rejected, code blocks would ignore a rebrand and carry hard-coded palette colors.
+
+## A Message's language is read from the drawn Markdown
+
+- **Decision:** a **Message**'s `lang` comes from the first letter of its parsed Markdown outside code and links, which `dir="auto"` passes over because they set `dir` or sit in a `<bdi>`. A **Message** whose letters are all in there is `en`. The composer and **Reasoning** are plain text and still go by their first letter.
+- **Why:** the typography has to agree with the direction the browser picks. So anything else drawn inside a **Message**, such as a button or a label, needs its own `dir`.
+- **Alternatives:** strip code from the source with patterns; rejected, it would disagree with the parser on unsafe links, raw HTML and open fences.
+
+## The chat screen reads the Conversation through selectors
+
+- **Decision:** the screen holds the AI SDK's `Chat` and each part of it follows one thing with `useChatSelector`: the screen the request's status, the list which **Messages** there are, each **Message** itself. The hook listens with the `Chat`'s `~register…Callback` methods.
+- **Why:** `useChat` renders its caller for every token, which is the whole screen.
+- **Alternatives:** `useSyncExternalStore`; rejected, it renders every token on its own, where `useChat` lets React batch a burst. A copy of the **Conversation** in a Zustand store; rejected, a second copy to keep in step.
+
+## What Repair guesses while the text is still arriving
+
+- **Decision:** a few half-written things look like finished ones, so Repair picks one reading. A `$` before a number with nothing mathematical after it is a price. A `[` with no `]` is a link being written. A `*` between two digits multiplies. A table's last row shows once it ends in `|`, so in a table written without side pipes it shows when the next row starts.
+- **Why:** only the next tokens could tell, and a wrong guess shows for a moment: Repair stops when the **Block** is final.
+- **Alternatives:** hold back anything ambiguous until the **Block** is final; rejected, whole sentences would appear late.
+
+## When a `$` is math
+
+- **Decision:** a `$` opens math only when no space follows it, and closes it only when no space comes before and no digit after. The next `$` closes it or nothing does. `$$…$$` is display math, also inside a sentence. `remarkKeepPrices` adds the rule to `remark-math`'s tokenizer.
+- **Why:** prices such as `$5 and $10` have to stay text, and `remark-math` alone pairs any two dollar signs.
+- **Alternatives:** no single-`$` math; rejected, Models write inline math that way. Checking the formulas after parsing; rejected, a wrongly paired `$` has already taken the next formula's opening one.
+
+## Math KaTeX can't draw shows as code
+
+- **Decision:** a formula with an error, or with a command that loads or links to things (`\href`, `\includegraphics`, `\htmlClass` and the like), shows its TeX as code.
+- **Why:** an **Answer** is text from a **Model**, so those commands stay off. KaTeX draws a command it refuses in red instead of failing, so `rehypeMath` runs `rehype-katex` one formula at a time and looks for both.
+- **Alternatives:** KaTeX's own error output; rejected, red text that means nothing to the reader.
+
+## A diagram gets a box of one height
+
+- **Decision:** a Mermaid diagram and its placeholder are both `h-96` tall. A taller diagram scrolls inside the box. A wider one shrinks to fit down to three quarters of its size, then scrolls too.
+- **Why:** a diagram's size isn't known until it's drawn, and what's below it must not move then. The flowchart in the streaming Scripted answer is about 1,000px tall, and Mermaid would otherwise shrink a wide one until its labels can't be read.
+- **Alternatives:** let the box grow once the diagram is drawn; rejected, everything below jumps. Guess the height from the source; rejected, it depends on the diagram's kind and layout.
+
+## The bench's naive renderer lives in the `markdown` package
+
+- **Decision:** `@sahm/markdown/react` also exports `NaiveMarkdown` (nothing memoised, no parse cache), an `onBlockRender` callback on both renderers, and `clearParseCache`. Only the bench page uses them.
+- **Why:** the two measurements are comparable only if both split, repair, parse and draw with the same code, and that code is inside the package. A test holds both to the same HTML.
+- **Alternatives:** a naive renderer in the `bench` Module; rejected, it would need the parser in the Public API, or measure a different one. Count renders with React's Profiler; rejected, it reports nothing in an ordinary production build.

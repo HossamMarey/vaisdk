@@ -29,3 +29,18 @@
     @apply font-code;
   }
 }
+
+@layer components {
+  /*
+   * A formula, drawn by KaTeX. `relative` keeps its hidden MathML, which is
+   * positioned absolutely, from widening the page.
+   */
+  [data-math] {
+    @apply relative;
+  }
+
+  /* Wide display math scrolls in its own box. */
+  [data-math="display"] {
+    @apply block overflow-x-auto overflow-y-hidden;
+  }
+}
