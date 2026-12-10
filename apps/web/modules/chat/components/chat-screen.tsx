@@ -177,27 +177,27 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
               ref={contentRef}
               className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col"
             >
-            <MessageList
-              chat={chat}
-              locale={locale}
-              onConnectAi={isDemoMode ? openDialog : undefined}
-              isWaiting={isWaiting}
-              isAnswering={isAnswering}
-              onRegenerate={status === "ready" ? handleRegenerate : undefined}
-            >
-              {status === "error" ? (
-                <AnswerError
-                  key={failureCount}
-                  failure={readAnswerFailure(error)}
-                  locale={locale}
-                  onRetry={handleRegenerate}
-                  onAutoRetry={hasAutoRetried ? undefined : handleAutoRetry}
-                  onCancelRetry={focusComposer}
-                  onNewConversation={handleNewConversation}
-                  onEditMessage={handleEditMessage}
-                />
-              ) : null}
-            </MessageList>
+              <MessageList
+                chat={chat}
+                locale={locale}
+                onConnectAi={isDemoMode ? openDialog : undefined}
+                isWaiting={isWaiting}
+                isAnswering={isAnswering}
+                onRegenerate={status === "ready" ? handleRegenerate : undefined}
+              >
+                {status === "error" ? (
+                  <AnswerError
+                    key={failureCount}
+                    failure={readAnswerFailure(error)}
+                    locale={locale}
+                    onRetry={handleRegenerate}
+                    onAutoRetry={hasAutoRetried ? undefined : handleAutoRetry}
+                    onCancelRetry={focusComposer}
+                    onNewConversation={handleNewConversation}
+                    onEditMessage={handleEditMessage}
+                  />
+                ) : null}
+              </MessageList>
               {shouldShowSuggestions ? (
                 <StarterSuggestions
                   locale={locale}
