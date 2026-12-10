@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useRef, useState } from "react";
 
+import { getTextLang } from "../utils/get-text-lang.util";
 import { ComposerButton } from "./composer-button";
 
 interface ComposerProps {
@@ -73,6 +74,7 @@ export const Composer = ({
         aria-label={label}
         placeholder={placeholder}
         dir={draft === "" ? undefined : "auto"}
+        lang={getTextLang(draft)}
         rows={2}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}

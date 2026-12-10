@@ -44,6 +44,7 @@ export const ToolCallCard = ({
 
   return (
     <div
+      lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
       aria-busy={isPending || undefined}
       className={cn(

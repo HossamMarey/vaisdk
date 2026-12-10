@@ -94,5 +94,8 @@ describe("the Demo mode note", () => {
       expect(getAnswers()[0]?.textContent).toContain("So the solutions are"),
     );
     expect(getNotes()).toEqual([LOCALES.ar.note]);
+    const note = screen.getByRole("note");
+    expect(note.getAttribute("lang")).toBe("ar");
+    expect(note.getAttribute("dir")).toBe("rtl");
   });
 });

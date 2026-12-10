@@ -123,3 +123,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** in a ` ```chart ` block, `series` is a list of `{ "key", "label" }`: `key` names the field in each `data` row, and `label` is what the legend shows. `type`, `data` and `xKey` are as in `plan.md` Phase 3.
 - **Why:** `plan.md` doesn't say what a series holds, and the Scripted answers need a shape before Phase 3 writes the schema.
 - **Alternatives:** a list of field names; rejected, the legend would show `population` with no unit.
+
+## `rtl:` goes by `lang`, not `dir`
+
+- **Decision:** the web app redefines the variant as `:where(:lang(ar))`. A **Message** and the composer get a `lang` from their text's first strong letter, the one `dir="auto"` takes the direction from. Anything that sets its own `dir` sets `lang` too.
+- **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Message** included.
+- **Alternatives:** raise the browser targets so `:dir()` survives; rejected, it drops older browsers. A second `ar:` variant for typography; rejected, two variants that always agree.

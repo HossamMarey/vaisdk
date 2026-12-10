@@ -3,6 +3,14 @@
 @import "@sahm/brand/theme.css";
 @import "@sahm/brand/shadcn.css";
 
+/*
+ * `rtl:` goes by the nearest `lang`, so give an element that changes `dir` a
+ * `lang` too. Tailwind's own `rtl:` also matches everything under
+ * `[dir=rtl]`, so an English Message in the Arabic UI would keep the Arabic
+ * typography.
+ */
+@custom-variant rtl (&:where(:lang(ar)));
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

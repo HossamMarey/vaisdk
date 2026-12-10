@@ -1,13 +1,16 @@
 import type { ChatMessage } from "@sahm/shared";
 
 import { cn } from "@/common/utils/cn.util";
-import type { Locale } from "@/config/locales.const";
+import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
   SourcesList,
   ToolCallCard,
   type SourceLink,
   type ToolCallStatus,
 } from "@/modules/tool-calls";
+
+import { getAnswerText } from "../utils/get-answer-text.util";
+import { getTextLang } from "../utils/get-text-lang.util";
 
 interface MessageItemProps {
   message: ChatMessage;
@@ -79,6 +82,8 @@ export const MessageItem = ({
   return (
     <article
       dir="auto"
+      // Picks the typography; `dir="auto"` alone can't be styled in every browser.
+      lang={getTextLang(getAnswerText(message))}
       aria-label={label}
       className={cn(
         "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",
@@ -90,8 +95,9 @@ export const MessageItem = ({
       {message.metadata?.isSampleAnswer && (
         <p
           role="note"
-          dir="auto"
-          className="text-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+          lang={locale}
+          dir={LOCALE_DIRECTIONS[locale]}
+          className="font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
         >
           {demoNote}
         </p>

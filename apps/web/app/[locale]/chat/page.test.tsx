@@ -660,6 +660,68 @@ describe("chat screen in Arabic", () => {
   });
 });
 
+describe("each Message's own language", () => {
+  it("marks an Arabic Message and its Answer as Arabic in the English UI", async () => {
+    const { user } = await renderChat();
+
+    await user.type(getComposer(), "اعكس هذا النص{Enter}");
+    await waitFor(() => expect(getAnswers()[0]).toContain(ARABIC_ANSWER_END));
+
+    expect(
+      screen.getByRole("article", { name: "You" }).getAttribute("lang"),
+    ).toBe("ar");
+    expect(
+      screen.getByRole("article", { name: "Answer" }).getAttribute("lang"),
+    ).toBe("ar");
+  });
+
+  it("marks an English Message and its Answer as English in the Arabic UI", async () => {
+    const { user } = await renderChat("ar");
+
+    await user.type(
+      screen.getByRole("textbox", { name: "الرسالة" }),
+      `${QUESTION}{Enter}`,
+    );
+    await waitFor(() => expect(getTexts("الإجابة")[0]).toContain(ANSWER_END));
+
+    expect(
+      screen.getByRole("article", { name: "أنت" }).getAttribute("lang"),
+    ).toBe("en");
+    expect(
+      screen.getByRole("article", { name: "الإجابة" }).getAttribute("lang"),
+    ).toBe("en");
+  });
+
+  it("keeps the Tool call card and Sources of an Arabic Answer in the English UI locale", async () => {
+    const { user } = await renderChat();
+
+    await user.type(getComposer(), `${REACT_19_PROMPT}{Enter}`);
+    const sources = await screen.findByRole("list", { name: "Sources" });
+
+    for (const element of [screen.getByText("Searched the web"), sources]) {
+      const ownLanguage = element.closest("[lang]");
+      expect(ownLanguage?.getAttribute("lang")).toBe("en");
+      expect(ownLanguage?.getAttribute("dir")).toBe("ltr");
+    }
+  });
+
+  it("marks the composer's text with its own language, and an empty composer with none", async () => {
+    const { user } = await renderChat();
+
+    expect(getComposer().getAttribute("lang")).toBeNull();
+
+    await user.type(getComposer(), "اعكس");
+    expect(getComposer().getAttribute("lang")).toBe("ar");
+
+    await user.clear(getComposer());
+    await user.type(getComposer(), "Reverse");
+    expect(getComposer().getAttribute("lang")).toBe("en");
+
+    await user.clear(getComposer());
+    expect(getComposer().getAttribute("lang")).toBeNull();
+  });
+});
+
 const QUESTION = "Explain the quadratic formula";
 const ERROR_MESSAGE = "Something went wrong, and the answer didn't finish.";
 const getRetryButton = () => screen.getByRole("button", { name: "Retry" });

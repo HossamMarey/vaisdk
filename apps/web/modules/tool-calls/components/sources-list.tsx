@@ -21,6 +21,7 @@ export const SourcesList = ({ sources, locale }: SourcesListProps) => {
 
   return (
     <section
+      lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
       aria-label={copy.sourcesHeading}
       className="mt-lg border-t border-border pt-md text-start"
