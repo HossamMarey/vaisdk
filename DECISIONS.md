@@ -93,3 +93,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** two small rules in the shared config, `modules/public-api` and `modules/dependency-direction`, read where an import points from its text (`@/`, relative paths, `@sahm/web`). An app's `config/`, `services/`, `lib/` and `i18n/` sit in the same layer as `common/`.
 - **Why:** the lint-gate tests lint files that don't exist, and the rules must catch `../../other-module/hooks/…` as well as `@/modules/…`.
 - **Alternatives:** `eslint-plugin-boundaries`; rejected, it resolves each import to a file on disk and needs a resolver plugin for `@/`. `no-restricted-imports`; rejected, a pattern can't tell a relative path into another Module from one inside the same Module.
+
+## Tests beyond the spec's two seams
+
+- **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the Google Fonts, brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
+- **Why:** this is logic with its own edge cases that neither seam reaches.
+- **Alternatives:** delete them to match the spec; rejected, it loses coverage and gains nothing.
