@@ -213,3 +213,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Markdown renderer turns an image into a link with its alt text (or its address, when it has none), opening in a new tab. At an address that isn't `http`, `https` or `mailto`, and inside another link, only the words are left.
 - **Why:** an **Answer** is text from a **Model**, and loading an image from it would tell another site that, and when, the person read it. The address itself could carry parts of the **Conversation**.
 - **Alternatives:** load images through a proxy on Sahm's server; rejected, more to build and run for a chat that never needs pictures. Drop them; rejected, the person would lose the link.
+
+## When a `$` is math
+
+- **Decision:** a `$` opens math only when no space follows it, and closes it only when no space comes before and no digit after. The next `$` closes it or nothing does. `$$…$$` is display math, also inside a sentence. `remarkKeepPrices` adds the rule to `remark-math`'s tokenizer.
+- **Why:** prices such as `$5 and $10` have to stay text, and `remark-math` alone pairs any two dollar signs.
+- **Alternatives:** no single-`$` math; rejected, Models write inline math that way. Checking the formulas after parsing; rejected, a wrongly paired `$` has already taken the next formula's opening one.
+
+## Math KaTeX can't draw shows as code
+
+- **Decision:** a formula with an error, or with a command that loads or links to things (`\href`, `\includegraphics`, `\htmlClass` and the like), shows its TeX as code.
+- **Why:** an **Answer** is text from a **Model**, so those commands stay off. KaTeX draws a command it refuses in red instead of failing, so `rehypeMath` runs `rehype-katex` one formula at a time and looks for both.
+- **Alternatives:** KaTeX's own error output; rejected, red text that means nothing to the reader.
