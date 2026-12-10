@@ -6,7 +6,26 @@ import {
 
 import { GENERATED_HEADER } from "./generated-header.const.ts";
 
-/** The design.md `css-tailwind` export: a Tailwind v4 `@theme` block. */
+const DARK_SUFFIX = "-dark";
+
+/**
+ * Under `.dark`, each color with a `-dark` Brand token takes that value under
+ * its own variable, so `bg-success` and friends switch with the scheme.
+ */
+const toDarkBlock = (colors: Record<string, string>): string => {
+  const declarations = Object.keys(colors).flatMap((name) => {
+    const dark = colors[`${name}${DARK_SUFFIX}`];
+
+    return dark ? [`  --color-${name}: ${dark};\n`] : [];
+  });
+
+  return `.dark {\n${declarations.join("")}}\n`;
+};
+
+/**
+ * The design.md `css-tailwind` export (a Tailwind v4 `@theme` block), followed
+ * by the colors' dark values.
+ */
 export const generateThemeCss = (designSystem: DesignSystemState): string => {
   const result = new TailwindV4EmitterHandler().execute(designSystem);
 
@@ -14,5 +33,11 @@ export const generateThemeCss = (designSystem: DesignSystemState): string => {
     throw new Error(`Tailwind theme export failed: ${result.error.message}`);
   }
 
-  return `${GENERATED_HEADER}\n${serializeTailwindV4(result.data.theme)}`;
+  const { theme } = result.data;
+
+  return [
+    GENERATED_HEADER,
+    `${serializeTailwindV4(theme).trimEnd()}\n`,
+    toDarkBlock(theme.colors ?? {}),
+  ].join("\n");
 };
