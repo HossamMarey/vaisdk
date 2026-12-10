@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /** Answers as formatted Markdown, streamed by the real chat route. */
 import {
+  act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -77,6 +79,7 @@ beforeEach(saveDemoSettings);
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   window.localStorage.clear();
 });
@@ -569,15 +572,25 @@ describe("citations in an Answer", () => {
       expect(screen.queryByText(/useActionState is a React Hook/)).toBeNull(),
     );
 
-    chip2.focus();
-    expect(
-      await screen.findByText(/useActionState is a React Hook/),
-    ).toBeDefined();
+    // Fake timers: Escape must beat any open or close delay, then outlast it.
+    vi.useFakeTimers();
+    const queryDetails = () =>
+      screen.queryByText(/useActionState is a React Hook/);
+    const passDelays = () => act(() => vi.advanceTimersByTime(1_000));
 
-    await user.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(screen.queryByText(/useActionState is a React Hook/)).toBeNull(),
-    );
+    act(() => chip2.focus());
+    expect(queryDetails()).not.toBeNull();
+    fireEvent.keyDown(chip2, { key: "Escape" });
+    passDelays();
+    expect(queryDetails()).toBeNull();
+
+    // Leaving the chip and coming straight back keeps the card open.
+    act(() => chip2.blur());
+    act(() => chip2.focus());
+    act(() => chip2.blur());
+    act(() => chip2.focus());
+    passDelays();
+    expect(queryDetails()).not.toBeNull();
   });
 
   it("keeps markers without a matching Source as plain text", async () => {
