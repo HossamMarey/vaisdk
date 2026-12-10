@@ -32,13 +32,15 @@ import { StarterSuggestions } from "./starter-suggestions";
 
 interface ChatScreenProps {
   locale: Locale;
+  /** The Conversation the screen opens on. Left out, it opens empty. */
+  initialMessages?: ChatMessage[];
 }
 
 /**
  * It follows only which Messages there are and how the latest request is going,
  * so text arriving in an Answer doesn't render it again.
  */
-const Chat = ({ locale }: ChatScreenProps) => {
+const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
@@ -47,6 +49,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
   const [queue] = useState(createMessageQueueStore);
   const [chat] = useState(() => {
     const created: AiChat<ChatMessage> = new AiChat<ChatMessage>({
+      messages: initialMessages,
       transport: createChatTransport(getSettings),
       onError: () => setFailureCount((count) => count + 1),
       onFinish: ({ message, isAbort, isError }) => {
@@ -220,10 +223,10 @@ const Chat = ({ locale }: ChatScreenProps) => {
   );
 };
 
-export const ChatScreen = ({ locale }: ChatScreenProps) => (
-  <LocaleProvider locale={locale}>
+export const ChatScreen = (props: ChatScreenProps) => (
+  <LocaleProvider locale={props.locale}>
     <AiSettingsProvider>
-      <Chat locale={locale} />
+      <Chat {...props} />
     </AiSettingsProvider>
   </LocaleProvider>
 );
