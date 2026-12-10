@@ -48,103 +48,103 @@ typography:
     fontFamily: "Readex Pro"
     fontSize: 2.25rem
     fontWeight: 600
-    lineHeight: 1.15
+    lineHeight: "1.15"
     letterSpacing: -0.02em
   heading-lg:
     fontFamily: "Readex Pro"
     fontSize: 1.5rem
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: "1.25"
     letterSpacing: -0.015em
   heading-md:
     fontFamily: "Readex Pro"
     fontSize: 1.125rem
     fontWeight: 500
-    lineHeight: 1.35
+    lineHeight: "1.35"
     letterSpacing: -0.005em
   heading-sm:
     fontFamily: "Readex Pro"
     fontSize: 0.9375rem
     fontWeight: 500
-    lineHeight: 1.4
+    lineHeight: "1.4"
     letterSpacing: 0em
   body-lg:
     fontFamily: "Readex Pro"
     fontSize: 1.0625rem
     fontWeight: 300
-    lineHeight: 1.65
+    lineHeight: "1.65"
     letterSpacing: 0em
   body-md:
     fontFamily: "Readex Pro"
     fontSize: 0.9375rem
     fontWeight: 300
-    lineHeight: 1.6
+    lineHeight: "1.6"
     letterSpacing: 0em
   body-sm:
     fontFamily: "Readex Pro"
     fontSize: 0.8125rem
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: "1.5"
     letterSpacing: 0em
   label:
     fontFamily: "Readex Pro"
     fontSize: 0.8125rem
     fontWeight: 500
-    lineHeight: 1.35
+    lineHeight: "1.35"
     letterSpacing: 0em
   code:
     fontFamily: "Fira Code"
     fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: "1.6"
     letterSpacing: 0em
   display-ar:
     fontFamily: "Readex Pro"
     fontSize: 2.375rem
     fontWeight: 600
-    lineHeight: 1.35
+    lineHeight: "1.35"
     letterSpacing: 0em
   heading-lg-ar:
     fontFamily: "Readex Pro"
     fontSize: 1.5625rem
     fontWeight: 600
-    lineHeight: 1.45
+    lineHeight: "1.45"
     letterSpacing: 0em
   heading-md-ar:
     fontFamily: "Readex Pro"
     fontSize: 1.1875rem
     fontWeight: 500
-    lineHeight: 1.5
+    lineHeight: "1.5"
     letterSpacing: 0em
   heading-sm-ar:
     fontFamily: "Readex Pro"
     fontSize: 1rem
     fontWeight: 500
-    lineHeight: 1.55
+    lineHeight: "1.55"
     letterSpacing: 0em
   body-lg-ar:
     fontFamily: "Readex Pro"
     fontSize: 1.125rem
     fontWeight: 300
-    lineHeight: 1.85
+    lineHeight: "1.85"
     letterSpacing: 0em
   body-md-ar:
     fontFamily: "Readex Pro"
     fontSize: 1rem
     fontWeight: 300
-    lineHeight: 1.8
+    lineHeight: "1.8"
     letterSpacing: 0em
   body-sm-ar:
     fontFamily: "Readex Pro"
     fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.7
+    lineHeight: "1.7"
     letterSpacing: 0em
   label-ar:
     fontFamily: "Readex Pro"
     fontSize: 0.875rem
     fontWeight: 500
-    lineHeight: 1.55
+    lineHeight: "1.55"
     letterSpacing: 0em
 rounded:
   sm: 2px

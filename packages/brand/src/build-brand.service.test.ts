@@ -38,6 +38,7 @@ describe("the real DESIGN.md", () => {
     expect(theme?.startsWith(HEADER)).toBe(true);
     expect(theme).toContain("@theme {");
     expect(theme).toContain("--spacing-message-max-width: 720px;");
+    expect(theme).toContain("--leading-display: 1.15;");
   });
 });
 
@@ -112,11 +113,12 @@ describe("the React Native tokens", async () => {
   });
 
   it("turn rem and em type values into pixels at a 16px base", () => {
-    // 2.25rem, with -0.025em of letter spacing.
+    // 2.25rem, with a line height of 1.15 and -0.025em of letter spacing.
     expect(tokens.typography.display).toEqual({
       fontFamily: "IBM Plex Sans",
       fontSize: 36,
       fontWeight: 600,
+      lineHeight: 41.4,
       letterSpacing: -0.9,
     });
   });
@@ -133,7 +135,7 @@ describe("the React Native tokens", async () => {
     ["1.25em", 45],
   ])("turn a line height of %s into pixels", async (lineHeight, pixels) => {
     const designMd = DESIGN_MD.replace(
-      "lineHeight: 1.15",
+      'lineHeight: "1.15"',
       `lineHeight: ${lineHeight}`,
     );
     const built = buildBrand(designMd).files["tokens.ts"] ?? "";
@@ -179,6 +181,7 @@ describe("the component tokens", async () => {
         fontFamily: "IBM Plex Sans",
         fontSize: 13,
         fontWeight: 500,
+        lineHeight: 17.55,
         letterSpacing: 0,
       },
       rounded: 9999,

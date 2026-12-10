@@ -48,103 +48,103 @@ typography:
     fontFamily: "IBM Plex Sans"
     fontSize: 2.25rem
     fontWeight: 600
-    lineHeight: 1.15
+    lineHeight: "1.15"
     letterSpacing: -0.025em
   heading-lg:
     fontFamily: "IBM Plex Sans"
     fontSize: 1.5rem
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: "1.25"
     letterSpacing: -0.02em
   heading-md:
     fontFamily: "IBM Plex Sans"
     fontSize: 1.125rem
     fontWeight: 600
-    lineHeight: 1.35
+    lineHeight: "1.35"
     letterSpacing: -0.01em
   heading-sm:
     fontFamily: "IBM Plex Sans"
     fontSize: 0.9375rem
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: "1.4"
     letterSpacing: 0em
   body-lg:
     fontFamily: "IBM Plex Sans"
     fontSize: 1.0625rem
     fontWeight: 400
-    lineHeight: 1.65
+    lineHeight: "1.65"
     letterSpacing: 0em
   body-md:
     fontFamily: "IBM Plex Sans"
     fontSize: 0.9375rem
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: "1.6"
     letterSpacing: 0em
   body-sm:
     fontFamily: "IBM Plex Sans"
     fontSize: 0.8125rem
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: "1.5"
     letterSpacing: 0em
   label:
     fontFamily: "IBM Plex Sans"
     fontSize: 0.8125rem
     fontWeight: 500
-    lineHeight: 1.35
+    lineHeight: "1.35"
     letterSpacing: 0em
   code:
     fontFamily: "JetBrains Mono"
     fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: "1.6"
     letterSpacing: 0em
   display-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 2.375rem
     fontWeight: 600
-    lineHeight: 1.3
+    lineHeight: "1.3"
     letterSpacing: 0em
   heading-lg-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 1.5625rem
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: "1.4"
     letterSpacing: 0em
   heading-md-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 1.1875rem
     fontWeight: 600
-    lineHeight: 1.5
+    lineHeight: "1.5"
     letterSpacing: 0em
   heading-sm-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 1rem
     fontWeight: 600
-    lineHeight: 1.55
+    lineHeight: "1.55"
     letterSpacing: 0em
   body-lg-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 1.125rem
     fontWeight: 400
-    lineHeight: 1.85
+    lineHeight: "1.85"
     letterSpacing: 0em
   body-md-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 1rem
     fontWeight: 400
-    lineHeight: 1.8
+    lineHeight: "1.8"
     letterSpacing: 0em
   body-sm-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.7
+    lineHeight: "1.7"
     letterSpacing: 0em
   label-ar:
     fontFamily: "IBM Plex Sans Arabic"
     fontSize: 0.875rem
     fontWeight: 500
-    lineHeight: 1.55
+    lineHeight: "1.55"
     letterSpacing: 0em
 rounded:
   sm: 6px
