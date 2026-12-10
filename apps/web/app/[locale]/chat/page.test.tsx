@@ -287,6 +287,46 @@ describe("stopping an Answer", () => {
     expect(getComposer().value).toBe("Second question");
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["before the stream starts", "start"],
+    ["before the first word", "text-delta"],
+    ["mid-stream", "text-end"],
+  ])("shows no error when Stop is clicked %s", async (_, chunkType) => {
+    const { server, user } = await renderChat();
+    server.holdBefore((next) => next.type === chunkType);
+
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    if (chunkType === "text-end") {
+      await waitFor(() => expect(getAnswers()[0]).toContain(ANSWER_END));
+    }
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+
+    await waitFor(() => expect(getRegenerateButton()).toBeDefined());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("leaves a Tool call it cuts short as stopped, not running", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((next) => next.type === "tool-output-available");
+
+    await user.type(getComposer(), `${REACT_19_PROMPT}{Enter}`);
+    await waitFor(() =>
+      expect(screen.getByText("Searching the web…")).toBeDefined(),
+    );
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Search stopped")).toBeDefined(),
+    );
+    expect(screen.queryByText("Searching the web…")).toBeNull();
+    expect(document.querySelector("[aria-busy='true']")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Sources" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    // There is no text to copy, but the Answer can still be asked for again.
+    expect(queryCopyButtons()).toEqual([]);
+    expect(getRegenerateButton()).toBeDefined();
+  });
 });
 
 describe("regenerating an Answer", () => {
@@ -435,7 +475,10 @@ describe("copying an Answer", () => {
     await waitFor(() => expect(getCopyButton()).toBeDefined());
     await waitFor(() => expect(getSendButton()).toBeDefined());
 
+    // Everything that Copy has to leave out is on the screen.
     expect(screen.getByRole("note")).toBeDefined();
+    expect(screen.getByText("Searched the web")).toBeDefined();
+    expect(screen.getByRole("list", { name: "Sources" })).toBeDefined();
 
     await user.click(getCopyButton());
 
