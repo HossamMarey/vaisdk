@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { PARSE_CACHE_LIMIT } from "../constants/parse-cache.const";
 import {
+  clearParseCache,
   findFirstProseLetter,
   Markdown,
   type MarkdownComponents,
@@ -112,6 +113,18 @@ describe("the parse cache", () => {
 
     expect(nodes).toHaveLength(1);
     expect(showOnce(text)[0]).toBe(nodes[0]);
+  });
+
+  it("parses everything again once it's emptied", () => {
+    const text = "Kept until emptied.";
+    const [before] = showOnce(text);
+
+    clearParseCache();
+    const [after] = showOnce(text);
+
+    expect(after).not.toBe(before);
+    // And it keeps working afterwards.
+    expect(showOnce(text)[0]).toBe(after);
   });
 
   it("stays within its limit, dropping what was shown longest ago", () => {

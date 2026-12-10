@@ -23,6 +23,12 @@ const toKey = (args: ParseArguments): string => JSON.stringify(args);
 export const readParsedBlock = (...args: ParseArguments): Root =>
   trees.get(toKey(args)) ?? parseBlock(...args);
 
+/** Forgets every kept tree, so a measurement can start from nothing. */
+export const clearParseCache = (): void => {
+  trees.clear();
+  size = 0;
+};
+
 /**
  * Keeps a tree as the newest one, dropping the oldest beyond the limit. A Block
  * bigger than the whole limit isn't kept.

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { splitBlocks } from "../../utils/split-blocks.util";
+import type { BlockRenderListener } from "../types/block-render-listener.types";
 import type { MarkdownComponents } from "../types/markdown-components.types";
 import { MarkdownBlock } from "./markdown-block";
 
@@ -19,6 +20,8 @@ interface MarkdownProps {
    * every Block again.
    */
   components?: MarkdownComponents | undefined;
+  /** For measuring. Like `components`, pass the same function every time. */
+  onBlockRender?: BlockRenderListener | undefined;
 }
 
 /** Markdown as formatted Blocks, each rendered again only when it changes. */
@@ -27,17 +30,20 @@ export const Markdown = ({
   isStreaming = false,
   shouldKeepLineBreaks = false,
   components,
+  onBlockRender,
 }: MarkdownProps) => {
   const blocks = useMemo(() => splitBlocks(text), [text]);
 
   return blocks.map(({ key, source }) => (
     <MarkdownBlock
       key={key}
+      blockKey={key}
       // Blank lines after a Block change nothing in it, so they don't count.
       source={source.trimEnd()}
       isLive={isStreaming && key === blocks.length - 1}
       shouldKeepLineBreaks={shouldKeepLineBreaks}
       components={components}
+      onBlockRender={onBlockRender}
     />
   ));
 };
