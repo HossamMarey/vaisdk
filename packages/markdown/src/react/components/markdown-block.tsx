@@ -7,6 +7,7 @@ import { BlockContent } from "./block-content";
 interface MarkdownBlockProps {
   source: string;
   isLive: boolean;
+  shouldKeepLineBreaks: boolean;
   components: MarkdownComponents | undefined;
 }
 
@@ -14,6 +15,7 @@ interface MarkdownBlockProps {
 export const MarkdownBlock = memo(function MarkdownBlock({
   source,
   isLive,
+  shouldKeepLineBreaks,
   components,
 }: MarkdownBlockProps) {
   const block = useMemo(() => ({ source, isLive }), [source, isLive]);
@@ -21,7 +23,11 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   return (
     <MarkdownBlockContext value={block}>
       <div data-live={isLive ? "" : undefined}>
-        <BlockContent source={source} components={components} />
+        <BlockContent
+          source={source}
+          shouldKeepLineBreaks={shouldKeepLineBreaks}
+          components={components}
+        />
       </div>
     </MarkdownBlockContext>
   );

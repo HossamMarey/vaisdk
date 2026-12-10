@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+
+import { findFirstProseLetter } from "../index";
+
+describe("findFirstProseLetter", () => {
+  it.each([
+    ["plain prose", "مرحبا"],
+    ["a heading, after numbers and marks", "## 1. مرحبا"],
+    ["a table", "| 1 | مرحبا |\n| - | - |"],
+    ["after a code block", "```js\nconst a = 1;\n```\n\nمرحبا"],
+    ["after a code block with no blank line", "~~~\ncode\n~~~\nمرحبا"],
+    ["after indented code", "    const a = 1;\n\nمرحبا"],
+    ["after code in a list", "- ```\n  code\n  ```\n- مرحبا"],
+    ["after inline code", "`npm install` مرحبا"],
+    ["after a link, which is isolated", "[the docs](https://a.test) مرحبا"],
+    ["after a bare address", "https://a.test مرحبا"],
+    ["after an image, which is a link", "![logo](https://a.test/l.png) مرحبا"],
+  ])("finds the first letter of %s", (_, text) => {
+    expect(findFirstProseLetter(text)).toBe("م");
+  });
+
+  it.each([
+    ["a link that isn't clickable", "[docs](/a) مرحبا", "d"],
+    ["raw HTML, which shows as text", "<br> مرحبا", "b"],
+  ])("counts %s as prose", (_, text, letter) => {
+    expect(findFirstProseLetter(text)).toBe(letter);
+  });
+
+  it.each([
+    "",
+    "123 !?",
+    "`code` 123",
+    "```js\nconst a = 1;",
+    "<https://a.test>",
+  ])("finds none in %j", (text) => {
+    expect(findFirstProseLetter(text)).toBeUndefined();
+  });
+});

@@ -15,8 +15,7 @@ import {
   type ToolCallStatus,
 } from "@/modules/tool-calls";
 
-import { getAnswerText } from "../utils/get-answer-text.util";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { getMessageLang } from "../utils/get-message-lang.util";
 import { isVisiblePart } from "../utils/has-visible-part.util";
 import { ReasoningBlock } from "./reasoning-block";
 
@@ -94,7 +93,7 @@ export const MessageItem = ({
     <article
       dir="auto"
       // Picks the typography; `dir="auto"` alone can't be styled in every browser.
-      lang={getTextLang(getAnswerText(message))}
+      lang={getMessageLang(message)}
       aria-label={isUser ? copy.userMessageLabel : copy.answerLabel}
       className={cn(
         "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",
@@ -128,18 +127,26 @@ export const MessageItem = ({
       )}
       {message.parts.map((part, index) => {
         if (part.type === "text") {
+          const text = (
+            <Markdown
+              key={index}
+              text={part.text}
+              // Only the last part can still grow.
+              isStreaming={isStreaming && index === message.parts.length - 1}
+              // The person's own lines stay as they typed them.
+              shouldKeepLineBreaks={isUser}
+              components={
+                isUser ? MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS
+              }
+            />
+          );
+
+          // Only an Answer has Sources, so only its markers become Citations.
           return isUser ? (
-            <p key={index} className="whitespace-pre-wrap">
-              {part.text}
-            </p>
+            text
           ) : (
             <SourcesProvider key={index} sources={sources} locale={locale}>
-              <Markdown
-                text={part.text}
-                // Only the last part can still grow.
-                isStreaming={isStreaming && index === message.parts.length - 1}
-                components={ANSWER_MARKDOWN_COMPONENTS}
-              />
+              {text}
             </SourcesProvider>
           );
         }

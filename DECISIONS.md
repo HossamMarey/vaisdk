@@ -219,3 +219,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `DESIGN.md` and `DESIGN.alt.md` define six syntax color **Brand tokens** (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`, `syntax-function`, `syntax-type`), each with a `-dark` sibling. Shiki receives a custom theme whose token colors point at the generated `--color-syntax-*` CSS variables, so `.dark` and a rebrand both work with zero code edits.
 - **Why:** `plan.md` Phase 3 mentions Shiki's `github-light` and `github-dark` themes, but `CLAUDE.md` requires every color in `apps/*` to come from **Brand tokens** so swapping `DESIGN.md` restyles the whole app.
 - **Alternatives:** ship `github-light` and `github-dark`; rejected, code blocks would ignore a rebrand and carry hard-coded palette colors.
+
+## A Message's language is read from the drawn Markdown
+
+- **Decision:** a **Message**'s `lang` comes from the first letter of its parsed Markdown outside code and links, which `dir="auto"` passes over because they set `dir` or sit in a `<bdi>`. A **Message** whose letters are all in there is `en`. The composer and **Reasoning** are plain text and still go by their first letter.
+- **Why:** the typography has to agree with the direction the browser picks. So anything else drawn inside a **Message**, such as a button or a label, needs its own `dir`.
+- **Alternatives:** strip code from the source with patterns; rejected, it would disagree with the parser on unsafe links, raw HTML and open fences.

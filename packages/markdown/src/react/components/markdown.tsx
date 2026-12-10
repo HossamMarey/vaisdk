@@ -10,6 +10,11 @@ interface MarkdownProps {
   /** While true, the text can still grow, so its last Block is the Live block. */
   isStreaming?: boolean;
   /**
+   * Draws each line break as written, as the person's own Message wants.
+   * Markdown otherwise shows a single one as a space.
+   */
+  shouldKeepLineBreaks?: boolean;
+  /**
    * What draws each element. Pass the same object every time: a new one renders
    * every Block again.
    */
@@ -20,6 +25,7 @@ interface MarkdownProps {
 export const Markdown = ({
   text,
   isStreaming = false,
+  shouldKeepLineBreaks = false,
   components,
 }: MarkdownProps) => {
   const blocks = useMemo(() => splitBlocks(text), [text]);
@@ -30,6 +36,7 @@ export const Markdown = ({
       // Blank lines after a Block change nothing in it, so they don't count.
       source={source.trimEnd()}
       isLive={isStreaming && key === blocks.length - 1}
+      shouldKeepLineBreaks={shouldKeepLineBreaks}
       components={components}
     />
   ));

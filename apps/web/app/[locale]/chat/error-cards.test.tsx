@@ -445,6 +445,20 @@ describe("a declined question", () => {
     expect(document.activeElement).toBe(getComposer());
   });
 
+  it("goes back as it was typed, Markdown, HTML and line breaks and all", async () => {
+    const typed = "# Why **this**?\nSee [1]\n\n```js\n  run()\n```\n<br>";
+    const chat = await openChat();
+    FAILURES.content_filtered(chat);
+    await chat.user.click(getComposer());
+    await chat.user.paste(typed);
+    await chat.user.keyboard("{Enter}");
+    await findCard();
+
+    await click(chat, "Edit message");
+
+    expect(getComposer().value).toBe(typed);
+  });
+
   it("doesn't replace something already typed", async () => {
     const chat = await askAndFail("content_filtered");
     await chat.user.type(getComposer(), "Something else");

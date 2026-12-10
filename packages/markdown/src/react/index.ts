@@ -10,3 +10,4 @@ export type {
   MarkdownComponents,
   MarkdownElementProps,
 } from "./types/markdown-components.types";
+export { findFirstProseLetter } from "./utils/find-first-prose-letter.util";
