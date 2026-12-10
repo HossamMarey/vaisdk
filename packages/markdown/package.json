@@ -14,10 +14,14 @@
     "@types/hast": "^3.0.5",
     "hast-util-to-jsx-runtime": "^2.3.7",
     "marked": "^18.4.1",
+    "micromark-extension-math": "^3.1.0",
+    "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "unified": "^11.0.5"
+    "unified": "^11.0.5",
+    "vfile": "^6.0.3"
   },
   "peerDependencies": {
     "react": "^19.3.1"
@@ -30,6 +34,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.0.1",
+    "micromark-util-types": "^2.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }
