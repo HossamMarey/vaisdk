@@ -10,13 +10,13 @@ import {
   SourceChip,
   SourcesList,
   SourcesProvider,
-  ToolCallCard,
   type SourceLink,
   type ToolCallStatus,
 } from "@/modules/tool-calls";
 
 import { getMessageLang } from "../utils/get-message-lang.util";
 import { isVisiblePart } from "../utils/has-visible-part.util";
+import { ChatToolCall } from "./chat-tool-call";
 import { FoldableUserMessage } from "./foldable-user-message";
 import { ReasoningBlock } from "./reasoning-block";
 
@@ -122,6 +122,7 @@ export const MessageItem = ({
       return (
         <ReasoningBlock
           key={index}
+          id={`${message.id}:reasoning-${index}`}
           text={part.text}
           locale={locale}
           label={copy.reasoningLabel}
@@ -144,8 +145,9 @@ export const MessageItem = ({
           : undefined;
 
       return (
-        <ToolCallCard
+        <ChatToolCall
           key={part.toolCallId}
+          id={`${message.id}:${part.toolCallId}`}
           status={status}
           locale={locale}
           {...(query !== undefined ? { query } : {})}

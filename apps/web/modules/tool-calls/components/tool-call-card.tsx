@@ -14,7 +14,7 @@ import {
   motion,
   useReducedMotion,
 } from "motion/react";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 
 import { TOOL_CALLS_COPY } from "@sahm/i18n";
 
@@ -32,6 +32,9 @@ interface ToolCallCardProps {
   locale: Locale;
   query?: string;
   sources?: readonly SourceLink[];
+  /** Whether its Sources are showing. The caller remembers it. */
+  isOpen: boolean;
+  onToggle: () => void;
 }
 
 const SAFE_SOURCE_URL = /^(?:https?|mailto):/i;
@@ -91,8 +94,9 @@ export const ToolCallCard = ({
   locale,
   query,
   sources,
+  isOpen,
+  onToggle,
 }: ToolCallCardProps) => {
-  const [isOpen, setIsOpen] = useState(false);
   const triggerId = useId();
   const listId = useId();
   const shouldReduceMotion = usePrefersReducedMotion();
@@ -121,7 +125,7 @@ export const ToolCallCard = ({
             type="button"
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
-            onClick={() => setIsOpen((isCurrentlyOpen) => !isCurrentlyOpen)}
+            onClick={onToggle}
             className="flex w-full cursor-pointer items-center gap-sm rounded-md px-md py-sm text-start transition-colors duration-150 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
           >
             <CheckCircle2

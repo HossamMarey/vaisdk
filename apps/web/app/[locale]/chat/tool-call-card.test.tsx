@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 /** Tool call card on the chat screen, with the real chat route behind it. */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -221,7 +227,8 @@ describe("Tool call card", () => {
       const label = await screen.findByText(expectedLabel);
       expect(label.closest("button")).toBeNull();
       expect(screen.queryByRole("button", { name: expectedLabel })).toBeNull();
-      expect(screen.queryByRole("list")).toBeNull();
+      // The Answer, which holds the card, lists nothing.
+      expect(within(label.closest("article")!).queryByRole("list")).toBeNull();
     },
   );
 

@@ -33,6 +33,11 @@ export interface FollowScroll {
    * person who asked to be taken there and hasn't asked for less motion.
    */
   resume: (options?: { isSmooth?: boolean }) => void;
+  /**
+   * While following, or on the way back to the bottom. Nothing else should
+   * move the Conversation then.
+   */
+  isFollowing: () => boolean;
 }
 
 const getDistanceFromBottom = (area: HTMLElement) =>
@@ -167,8 +172,12 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
         lastTop = area.scrollTop;
 
         if (returningTo !== undefined) {
-          if (area.scrollTop >= returningTo - 1) {
-            // Arrived. The Conversation may have grown on the way.
+          if (
+            area.scrollTop >= returningTo - 1 ||
+            getDistanceFromBottom(area) < 1
+          ) {
+            // Arrived. The Conversation may have grown or shrunk on the way,
+            // as Messages are drawn and measured.
             keepAtBottom();
           }
         } else if (
@@ -217,5 +226,5 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     };
   };
 
-  return { store, attach, release, resume };
+  return { store, attach, release, resume, isFollowing: () => isFollowing };
 };

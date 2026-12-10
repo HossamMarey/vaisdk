@@ -14,3 +14,9 @@ export const AT_BOTTOM_PX = 24;
 
 /** A finger that moves less than this is tapping, not swiping. */
 export const SWIPE_MIN_PX = 4;
+
+/** The height a Message is taken to have until it has been drawn once. */
+export const ESTIMATED_MESSAGE_PX = 240;
+
+/** How many Messages are drawn beyond each edge of the view. */
+export const MESSAGE_OVERSCAN = 4;

@@ -56,6 +56,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   /** A rate limit is retried automatically once, until an Answer gets through. */
   const [hasAutoRetried, setHasAutoRetried] = useState(false);
   const [foldStore] = useState(createMessageFoldStore);
+  const [detailsStore] = useState(createMessageFoldStore);
   const [queue] = useState(createMessageQueueStore);
   const [editStore] = useState(createMessageEditStore);
   const [chat] = useState(() => {
@@ -160,6 +161,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const handleNewConversation = () => {
     setHasAutoRetried(false);
     foldStore.reset();
+    detailsStore.reset();
     queue.getState().clear();
     editing.cancel();
     chat.messages = [];
@@ -220,14 +222,21 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
             ref={areaRef}
             data-scroll-area=""
             className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl"
+            // No scroll anchoring of the browser's: the virtualised list keeps
+            // the reader's place, and both would move it twice.
+            style={{ overflowAnchor: "none" }}
           >
             <div
               ref={contentRef}
               className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col"
             >
-              <MessageFoldProvider store={foldStore}>
+              <MessageFoldProvider
+                store={foldStore}
+                detailsStore={detailsStore}
+              >
                 <MessageList
                   chat={chat}
+                  followScroll={followScroll}
                   locale={locale}
                   onConnectAi={isDemoMode ? openDialog : undefined}
                   isWaiting={isWaiting}

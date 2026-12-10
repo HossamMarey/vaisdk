@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1031,7 +1032,9 @@ describe("Tool calls and Sources", () => {
       await waitFor(() => expect(screen.getByText(label)).toBeDefined());
       expect(screen.getByText(explanation)).toBeDefined();
       expect(document.body.textContent).not.toContain("ETIMEDOUT");
-      expect(screen.queryByRole("list")).toBeNull();
+      // The Answer, the last article, lists no Sources.
+      const answer = screen.getAllByRole("article").at(-1)!;
+      expect(within(answer).queryByRole("list")).toBeNull();
     },
   );
 
