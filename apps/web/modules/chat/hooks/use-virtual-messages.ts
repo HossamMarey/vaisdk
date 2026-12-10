@@ -118,8 +118,9 @@ export const useVirtualMessages = (
       _delta,
       instance,
     ) => {
-      // Writing the position would stop a smooth scroll to the bottom.
-      if (followScroll.isReturning()) {
+      // Follow-scroll decides the position then. A correction would be made
+      // from where the view was before it moved, or stop its smooth scroll.
+      if (followScroll.isFollowing()) {
         return false;
       }
       const top = instance.scrollOffset ?? 0;

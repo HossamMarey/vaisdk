@@ -33,8 +33,11 @@ export interface FollowScroll {
    * person who asked to be taken there and hasn't asked for less motion.
    */
   resume: (options?: { isSmooth?: boolean }) => void;
-  /** While a smooth scroll is on its way to the bottom. */
-  isReturning: () => boolean;
+  /**
+   * While following, or on the way back to the bottom. Nothing else should
+   * move the Conversation then.
+   */
+  isFollowing: () => boolean;
 }
 
 const getDistanceFromBottom = (area: HTMLElement) =>
@@ -223,7 +226,5 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     };
   };
 
-  const isReturning = () => returningTo !== undefined;
-
-  return { store, attach, release, resume, isReturning };
+  return { store, attach, release, resume, isFollowing: () => isFollowing };
 };
