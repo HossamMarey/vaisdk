@@ -7,8 +7,30 @@ const HEX_COLOR =
 /** `rgb()`, `hsl()` and `oklch()`, matched at the opening parenthesis. */
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|oklch)\(/i;
 
+/** A utility whose value is written in brackets, such as `p-[13px]`. */
+const ARBITRARY_UTILITY = /^!?-?[a-z][a-z0-9-]*-\[.+\](?:\/\S+)?!?$/;
+
 /** Stands in for `${…}`, so a class or color split by one is still seen. */
 const INTERPOLATION = "${}";
+
+/**
+ * A class without its variants: `md:hover:p-md` → `p-md`.
+ * A `:` inside brackets is part of a value.
+ * @param {string} className
+ */
+const utilityOf = (className) => {
+  let depth = 0;
+  let start = 0;
+
+  for (let index = 0; index < className.length; index += 1) {
+    const character = className.charAt(index);
+    if (character === "[" || character === "(") depth += 1;
+    if (character === "]" || character === ")") depth -= 1;
+    if (character === ":" && depth === 0) start = index + 1;
+  }
+
+  return className.slice(start);
+};
 
 /** @type {import("eslint").Rule.RuleModule} */
 const noRawDesignValues = {
@@ -18,6 +40,7 @@ const noRawDesignValues = {
     schema: [],
     messages: {
       color: "Raw color `{{value}}`.",
+      arbitrary: "Arbitrary value `{{value}}`.",
     },
   },
   create(context) {
@@ -29,6 +52,17 @@ const noRawDesignValues = {
       const color = HEX_COLOR.exec(text) ?? COLOR_FUNCTION.exec(text);
       if (color) {
         context.report({ node, messageId: "color", data: { value: color[0] } });
+      }
+
+      // Tailwind builds a class from any string, so every string is checked.
+      for (const className of text.split(/\s+/)) {
+        if (ARBITRARY_UTILITY.test(utilityOf(className))) {
+          context.report({
+            node,
+            messageId: "arbitrary",
+            data: { value: className },
+          });
+        }
       }
     };
 

@@ -62,6 +62,70 @@ describe("raw design values in apps", () => {
   });
 });
 
+describe("arbitrary Tailwind values in apps", () => {
+  it.each([
+    "p-[13px]",
+    "-mt-[3px]",
+    "rounded-[7px]",
+    "text-[13px]",
+    "grid-cols-[1fr_auto]",
+    "w-[calc(100%-1rem)]",
+    "bg-[url(https://example.com/a.png)]",
+    "!p-[13px]",
+    "p-[13px]!",
+    "w-[13px]/50",
+    "md:hover:p-[13px]",
+    "data-[state=open]:p-[13px]",
+    "flex p-[13px] gap-sm",
+  ])("rejects %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
+  it("reports every arbitrary value in a class string", async () => {
+    expect(await findings(string("p-[13px] m-[7px]"))).toEqual([RULE, RULE]);
+  });
+
+  it.each([
+    ["a className", 'export const Card = () => <div className="p-[13px]" />;'],
+    [
+      "a cn() call",
+      'declare const cn: (...classes: string[]) => string;\nexport const classes = cn("p-[13px]");',
+    ],
+    [
+      "an object key",
+      'export const classes = (isOpen: boolean) => ({ "p-[13px]": isOpen });',
+    ],
+    [
+      "a template literal",
+      "export const classes = (width: number) => `flex w-[${width}px]`;",
+    ],
+  ])("rejects one in %s", async (_, source) => {
+    expect(await findings(`${source}\n`)).toEqual([RULE]);
+  });
+
+  it.each([
+    "bg-primary p-md",
+    "rounded-lg text-sm focus-visible:ring-ring/50",
+    "w-(--sidebar-width)",
+    // Brackets in a variant select an element; they set no design value.
+    "data-[state=open]:bg-muted",
+    "has-[>svg]:px-sm",
+    "[&_svg]:size-4",
+    // Not class names.
+    "/blog/post-[slug]",
+    "[a-z]+-[0-9]",
+    "items[0]",
+  ])("accepts %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([]);
+  });
+
+  it("accepts them in a package", async () => {
+    const filePath = "packages/shared/src/utils/theme.util.ts";
+
+    expect(await findings(string("p-[13px]"), filePath)).toEqual([]);
+  });
+});
+
 describe("raw design values outside apps", () => {
   it.each(["#fff", "rgb(0 0 0)", "hsl(0 0% 0%)", "oklch(0 0 0)"])(
     "accepts %s in a package",
