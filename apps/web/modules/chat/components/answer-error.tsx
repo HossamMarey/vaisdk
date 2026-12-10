@@ -28,8 +28,8 @@ import { RateLimitError } from "./rate-limit-error";
 interface AnswerErrorProps {
   failure: ErrorResponse;
   locale: Locale;
-  /** Asks for the Answer again. */
-  onRetry: () => void;
+  /** Asks for the Answer again. Left out while that isn't allowed. */
+  onRetry?: (() => void) | undefined;
   /** Left out once the one automatic retry is used up. */
   onAutoRetry?: ((hasFocus: boolean) => void) | undefined;
   /** Called when the person stops the automatic retry. */
@@ -67,9 +67,11 @@ export const AnswerError = ({
     );
   }
 
-  const retry = { label: copy.retryLabel, icon: RotateCw, onClick: onRetry };
+  const retry = onRetry
+    ? [{ label: copy.retryLabel, icon: RotateCw, onClick: onRetry }]
+    : [];
   // A new key, Provider or Model may well work, so then offer to ask again.
-  const retryOnceChanged = settings === failedSettings ? [] : [retry];
+  const retryOnceChanged = settings === failedSettings ? [] : retry;
   const actions: Record<
     Exclude<ProviderErrorCode, "rate_limited">,
     ErrorCardAction[]
@@ -102,7 +104,7 @@ export const AnswerError = ({
       },
     ],
     provider_unavailable: [
-      retry,
+      ...retry,
       {
         label: copy.switchProviderLabel,
         icon: ArrowLeftRight,
@@ -112,8 +114,8 @@ export const AnswerError = ({
     content_filtered: [
       { label: copy.editMessageLabel, icon: Pencil, onClick: onEditMessage },
     ],
-    network: [{ ...retry, isDisabled: !isOnline }],
-    unknown: [retry],
+    network: retry.map((action) => ({ ...action, isDisabled: !isOnline })),
+    unknown: retry,
   };
 
   return (
