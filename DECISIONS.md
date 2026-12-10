@@ -213,3 +213,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Markdown renderer turns an image into a link with its alt text (or its address, when it has none), opening in a new tab. At an address that isn't `http`, `https` or `mailto`, and inside another link, only the words are left.
 - **Why:** an **Answer** is text from a **Model**, and loading an image from it would tell another site that, and when, the person read it. The address itself could carry parts of the **Conversation**.
 - **Alternatives:** load images through a proxy on Sahm's server; rejected, more to build and run for a chat that never needs pictures. Drop them; rejected, the person would lose the link.
+
+## What Repair guesses while the text is still arriving
+
+- **Decision:** a few half-written things look like finished ones, so Repair picks one reading. A `$` before a number with nothing mathematical after it is a price. A `[` with no `]` is a link being written. A `*` between two digits multiplies. A table's last row shows once it ends in `|`, so in a table written without side pipes it shows when the next row starts.
+- **Why:** only the next tokens could tell, and a wrong guess shows for a moment: Repair stops when the **Block** is final.
+- **Alternatives:** hold back anything ambiguous until the **Block** is final; rejected, whole sentences would appear late.
