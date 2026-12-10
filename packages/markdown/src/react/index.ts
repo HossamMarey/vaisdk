@@ -3,4 +3,6 @@
  * `@sahm/markdown/react`. What draws each element is passed in (ADR 0005).
  */
 export { Markdown } from "./components/markdown";
+export { useMarkdownBlock } from "./hooks/use-markdown-block";
+export type { MarkdownBlockInfo } from "./types/markdown-block-info.interface";
 export type { MarkdownComponents } from "./types/markdown-components.types";

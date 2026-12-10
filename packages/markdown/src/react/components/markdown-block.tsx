@@ -1,31 +1,28 @@
-import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import { memo } from "react";
-import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { memo, useMemo } from "react";
 
+import { MarkdownBlockContext } from "../store/markdown-block-context";
 import type { MarkdownComponents } from "../types/markdown-components.types";
-import { parseBlock } from "../utils/parse-block.util";
+import { BlockContent } from "./block-content";
 
 interface MarkdownBlockProps {
   source: string;
+  isLive: boolean;
   components: MarkdownComponents | undefined;
 }
 
-const BlockContent = ({ source, components }: MarkdownBlockProps) =>
-  toJsxRuntime(parseBlock(source), {
-    Fragment,
-    jsx,
-    jsxs,
-    passNode: true,
-    ignoreInvalidStyle: true,
-    ...(components ? { components } : {}),
-  });
+/** One Block, and what the components inside it can know about it. */
+export const MarkdownBlock = memo(function MarkdownBlock({
+  source,
+  isLive,
+  components,
+}: MarkdownBlockProps) {
+  const block = useMemo(() => ({ source, isLive }), [source, isLive]);
 
-/** One Block. It renders again only when its source or `components` change. */
-export const MarkdownBlock = memo(
-  ({ source, components }: MarkdownBlockProps) => (
-    <div>
-      <BlockContent source={source} components={components} />
-    </div>
-  ),
-);
-MarkdownBlock.displayName = "MarkdownBlock";
+  return (
+    <MarkdownBlockContext value={block}>
+      <div data-live={isLive ? "" : undefined}>
+        <BlockContent source={source} components={components} />
+      </div>
+    </MarkdownBlockContext>
+  );
+});
