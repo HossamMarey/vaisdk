@@ -96,7 +96,7 @@ export const DraftField = ({
   );
 
   return (
-    <div className="relative min-w-0">
+    <div data-composer-field="" className="relative min-w-0">
       {editor ? (
         text === "" ? (
           <span
