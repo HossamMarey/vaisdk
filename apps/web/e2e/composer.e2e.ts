@@ -1,5 +1,23 @@
 /** The composer's editor, in the built app, in a real browser and in Demo mode. */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/** What another app puts on the clipboard: styled HTML, and its text. */
+const pasteFromElsewhere = (composer: Locator, text: string, html: string) =>
+  composer.evaluate(
+    (box, copied) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", copied.text);
+      clipboardData.setData("text/html", copied.html);
+      box.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { text, html },
+  );
 
 const LOCALES = {
   en: {
@@ -98,6 +116,68 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
 
       expect(sent).toBe(copy.typed.join("\n"));
       await expect(composer).toHaveText("");
+    });
+
+    test("pastes only the text, with its line endings as \\n", async ({
+      page,
+    }) => {
+      const composer = await openEditor(page, locale, copy);
+      await composer.click();
+      await page.keyboard.type("[]");
+      await page.keyboard.press("ArrowLeft");
+      const [first, , , last] = copy.typed;
+
+      await pasteFromElsewhere(
+        composer,
+        `${first}\r\n\r\n\tindented\r${last}`,
+        "<h1><b>styled</b></h1><ul><li>by another app</li></ul>",
+      );
+      const sent = await readSentText(page, () => page.keyboard.press("Enter"));
+
+      // The cursor's place in "[]" depends on the direction the arrow moves in.
+      const [before, after] = locale === "ar" ? ["[]", ""] : ["[", "]"];
+      expect(sent).toBe(`${before}${first}\n\n\tindented\n${last}${after}`);
+    });
+
+    test("copies lines out with one line break between them", async ({
+      page,
+    }) => {
+      const composer = await openEditor(page, locale, copy);
+      await composer.click();
+      await typeLines(page, ["one", "two", "", "three"]);
+      await page.keyboard.press("ControlOrMeta+a");
+
+      // The event itself, because a test's WebKit has no clipboard.
+      const copied = await composer.evaluate((box) => {
+        const clipboardData = new DataTransfer();
+        box.dispatchEvent(
+          new ClipboardEvent("copy", {
+            clipboardData,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        return clipboardData.getData("text/plain");
+      });
+
+      expect(copied).toBe("one\ntwo\n\nthree");
+    });
+
+    test("undoes typing and pasting", async ({ page }) => {
+      const composer = await openEditor(page, locale, copy);
+      await composer.click();
+      await page.keyboard.type(copy.early);
+      // Typing that stops for half a second is undone on its own.
+      await page.waitForTimeout(600);
+      await pasteFromElsewhere(composer, " pasted", "");
+      await expect(composer).toHaveText(`${copy.early} pasted`);
+
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(composer).toHaveText(copy.early);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(composer).toHaveText("");
+      await page.keyboard.press("ControlOrMeta+Shift+z");
+      await expect(composer).toHaveText(copy.early);
     });
 
     test("leaves alone an Enter that belongs to an input method", async ({

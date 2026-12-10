@@ -11,6 +11,7 @@ import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import { UndoRedo } from "@tiptap/extensions";
 import { splitBlock } from "@tiptap/pm/commands";
+import { Fragment, type Schema, Slice } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 
 import type { ComposerDraft } from "../types/composer-draft.interface";
@@ -39,13 +40,29 @@ export interface ComposerEditorOptions {
   onKeyDown: (event: KeyboardEvent) => boolean;
 }
 
-const toDocument = (text: string) => ({
-  type: "doc",
-  content: text.split("\n").map((line) => ({
+const toParagraphs = (text: string) =>
+  text.split("\n").map((line) => ({
     type: "paragraph",
     content: line ? [{ type: "text", text: line }] : [],
-  })),
+  }));
+
+const toDocument = (text: string) => ({
+  type: "doc",
+  content: toParagraphs(text),
 });
+
+/**
+ * `text` ready to be put at the cursor: its first line joins the line there,
+ * and its last one joins what follows.
+ */
+const toSlice = (schema: Schema, text: string) =>
+  new Slice(
+    Fragment.fromArray(
+      toParagraphs(text).map((paragraph) => schema.nodeFromJSON(paragraph)),
+    ),
+    1,
+    1,
+  );
 
 /** The place in the document of a place in its text. */
 const toPosition = (text: string, offset: number) =>
@@ -76,6 +93,27 @@ export const createComposerEditor = ({
     enablePasteRules: false,
     editorProps: {
       attributes,
+      // Only the text is pasted: no other app's HTML, and its line endings as `\n`.
+      handlePaste: (view, event) => {
+        const pasted = event.clipboardData?.getData("text/plain") ?? "";
+
+        if (pasted) {
+          const slice = toSlice(
+            view.state.schema,
+            pasted.replace(/\r\n?/g, "\n"),
+          );
+          view.dispatch(
+            view.state.tr
+              .replaceSelection(slice)
+              .scrollIntoView()
+              .setMeta("uiEvent", "paste"),
+          );
+        }
+        return true;
+      },
+      // One line break between lines, where the default puts a blank line.
+      clipboardTextSerializer: (slice) =>
+        slice.content.textBetween(0, slice.content.size, "\n"),
       handleDOMEvents: {
         // Ahead of ProseMirror's own handling, which on iOS loses Shift.
         keydown: (view, event) => {
