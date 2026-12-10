@@ -4,6 +4,8 @@ import { Check } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
+import { tokens } from "@sahm/brand/tokens";
+
 import { cn } from "@/common/utils/cn.util";
 
 // shadcn's DropdownMenu, cut down to what Sahm uses, in the `popover-menu` Brand tokens.
@@ -15,7 +17,9 @@ const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 
 function DropdownMenuContent({
   className,
-  sideOffset = 8,
+  sideOffset = tokens.spacing.sm,
+  // Keeps the menu off the edge of a narrow screen.
+  collisionPadding = tokens.spacing.sm,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -23,6 +27,7 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
           "z-50 w-popover-width overflow-hidden rounded-lg border border-border bg-surface-elevated p-sm text-body-sm leading-body-sm text-on-surface shadow-md outline-none rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar",
           className,

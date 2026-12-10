@@ -29,6 +29,7 @@ export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
   const saveSettings = useAiSettingsStore((state) => state.saveSettings);
   const setIsOpen = useAiSettingsStore((state) => state.setIsDialogOpen);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<Element>(null);
   const copy = AI_SETTINGS_COPY[locale];
 
   const handleOpenChange = (isNextOpen: boolean) => {
@@ -41,6 +42,18 @@ export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
   const handleChooseDemo = () => {
     saveSettings({ mode: "demo" });
     setIsOpen(false);
+  };
+
+  /** Back to what opened the dialog, or to the settings button if that's gone. */
+  const returnFocus = (event: Event) => {
+    event.preventDefault();
+    const opener = openerRef.current;
+    const canReturn =
+      opener instanceof HTMLElement &&
+      opener !== document.body &&
+      opener.isConnected;
+
+    (canReturn ? opener : triggerRef.current)?.focus();
   };
 
   return (
@@ -60,10 +73,11 @@ export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
       </DialogTrigger>
       <DialogContent
         closeLabel={copy.closeLabel}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          triggerRef.current?.focus();
+        // Focus hasn't moved into the dialog yet, so this is what opened it.
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement;
         }}
+        onCloseAutoFocus={returnFocus}
       >
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>{copy.description}</DialogDescription>

@@ -352,14 +352,14 @@ describe("Demo mode badge and Connect a real AI buttons", () => {
       name: "Connect a real AI",
     });
 
-    // Clicking the header button opens the dialog, and closing returns focus to the settings button.
+    // Clicking the header button opens the dialog, and closing returns focus to it.
     await user.click(headerConnect);
     expect(
       await screen.findByRole("dialog", { name: "AI settings" }),
     ).toBeDefined();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(queryDialog()).toBeNull());
-    expect(document.activeElement).toBe(getSettingsButton());
+    await waitFor(() => expect(document.activeElement).toBe(headerConnect));
 
     // Ask a free-text question to get a sample Answer with the sample note.
     await user.type(

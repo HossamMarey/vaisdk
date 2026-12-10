@@ -317,6 +317,26 @@ describe("a rejected key", () => {
 
   it.each([
     ["invalid_key", "Change key"],
+    ["provider_unavailable", "Switch provider"],
+  ] as const)(
+    "after %s, closing AI settings returns focus to %s",
+    async (code, action) => {
+      const chat = await askAndFail(code);
+      await click(chat, action);
+
+      await chat.user.keyboard("{Escape}");
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: action }),
+        ),
+      );
+    },
+  );
+
+  it.each([
+    ["invalid_key", "Change key"],
     ["insufficient_quota", "Change key or provider"],
   ] as const)(
     "after %s, offers Retry once a new key is saved",
