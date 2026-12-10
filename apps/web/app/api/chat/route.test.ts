@@ -325,17 +325,6 @@ describe("POST /api/chat with a bad request", () => {
   });
 });
 
-describe("POST /api/chat in Live mode", () => {
-  it("says Live mode isn't available yet", async () => {
-    const response = await POST(
-      buildChatRequest({ mode: "live", messages: [message] }),
-    );
-
-    expect(response.status).toBe(501);
-    expect(await response.json()).toEqual({ error: "live_mode_unavailable" });
-  });
-});
-
 /** The real route at its real speed, with the clock under the test's control. */
 describe("POST /api/chat as time passes", () => {
   afterEach(() => {

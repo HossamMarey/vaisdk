@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { EFFORTS } from "../ai/effort.const";
+
 const textPartSchema = z.looseObject({
   type: z.literal("text"),
   text: z.string(),
@@ -24,15 +26,26 @@ const hasText = ({ parts }: ChatRequestMessage) =>
       part.type === "text" && "text" in part && /\S/.test(String(part.text)),
   );
 
-/** What the chat route accepts: the mode, and the Conversation so far. */
-export const chatRequestSchema = z.object({
-  mode: z.enum(["live", "demo"]),
-  /** The last Message is the person's new one, and holds text. */
-  messages: z.array(chatRequestMessageSchema).refine((messages) => {
-    const last = messages.at(-1);
+/** The Conversation so far. The last Message is the person's, and holds text. */
+const messagesSchema = z.array(chatRequestMessageSchema).refine((messages) => {
+  const last = messages.at(-1);
 
-    return last?.role === "user" && hasText(last);
-  }),
+  return last?.role === "user" && hasText(last);
 });
+
+/**
+ * What the chat route accepts. In Live mode the API key travels in a header,
+ * and the route checks the Provider and Model against the allowlist.
+ */
+export const chatRequestSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("demo"), messages: messagesSchema }),
+  z.object({
+    mode: z.literal("live"),
+    provider: z.string(),
+    model: z.string(),
+    effort: z.enum(EFFORTS),
+    messages: messagesSchema,
+  }),
+]);
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
