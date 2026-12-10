@@ -6,8 +6,8 @@ const TEXT = `A model writes its answer one **token** at a time (a word or part 
 \`\`\`mermaid
 flowchart TD
     send["Browser: send the conversation in a POST request"] --> check["Server: check the request"]
-    check --> call["Server: call the model with streaming on"]
-    call --> token["Model: produce the next token"]
+    check --> callModel["Server: call the model with streaming on"]
+    callModel --> token["Model: produce the next token"]
     token --> event["Server: write it to the response as an event"]
     event --> done{"Is the answer finished?"}
     done -- No --> token

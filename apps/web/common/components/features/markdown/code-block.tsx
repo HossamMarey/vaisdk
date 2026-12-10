@@ -12,6 +12,7 @@ import { type HighlightedLine, highlightCode } from "@/lib/shiki.lib";
 import { ChartBlock } from "./chart-block";
 import { CodeBlockView } from "./code-block-view";
 import { extractCodeBlock, isFenceClosed } from "./code-fence.util";
+import { MermaidBlock } from "./mermaid-block";
 
 export interface CodeFenceProps {
   code: string;
@@ -28,6 +29,7 @@ const CUSTOM_CODE_BLOCKS: Partial<
   Record<string, ComponentType<CodeFenceProps>>
 > = {
   chart: ChartBlock,
+  mermaid: MermaidBlock,
 };
 
 type HighlightResult = {

@@ -13,6 +13,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
 
+vi.mock("mermaid", () => ({
+  default: {
+    initialize: vi.fn(),
+    render: vi.fn().mockResolvedValue({
+      svg: "<svg><text>Diagram</text></svg>",
+    }),
+  },
+}));
+
 const ENGLISH_PROMPTS = [
   "Compare React Server Components and Client Components in a table, with a code example",
   "Explain the quadratic formula and solve 2x² − 4x − 6 = 0 step by step",
@@ -29,7 +38,11 @@ const ARABIC_PROMPTS = [
 const EXPECTED_ANSWERS = [
   [ENGLISH_PROMPTS[0], "Server Components", "Read more in the React docs"],
   [ENGLISH_PROMPTS[1], "quadratic formula", "So the solutions are"],
-  [ENGLISH_PROMPTS[2], "flowchart TD", "Using server-sent events"],
+  [
+    ENGLISH_PROMPTS[2],
+    "What travels over the network",
+    "Using server-sent events",
+  ],
   [ENGLISH_PROMPTS[3], "38.9 million", "Population, total"],
   [ARABIC_PROMPTS[0], "useActionState", "Suspense"],
   [ARABIC_PROMPTS[1], "Intl.Segmenter", "التفاصيل في توثيق MDN."],
