@@ -1,3 +1,4 @@
+import { findOpenFence } from "@sahm/markdown";
 import type { MarkdownElementProps } from "@sahm/markdown/react";
 
 export interface ExtractedCodeBlock {
@@ -6,7 +7,6 @@ export interface ExtractedCodeBlock {
 }
 
 const LANGUAGE_PREFIX = "language-";
-const OPENING_FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 const readClassNames = (raw: unknown): string[] => {
   if (Array.isArray(raw)) {
@@ -43,33 +43,17 @@ export const extractCodeBlock = (
 };
 
 /**
- * Whether the fenced code block in `source` has received its closing fence.
- * Indented or nested code blocks (whose Block doesn't open with a fence) are
- * treated as closed once the Block is no longer the Live block.
+ * Whether the code block `node` draws has its whole code: only the fence that
+ * the Block's Markdown ends inside is still open. That goes for a fence in a
+ * list or quote too, whether the Block is still live or not.
  */
-export const isFenceClosed = (source: string, isLive: boolean): boolean => {
-  const lines = source.split(/\r?\n/);
-  const openingIndex = lines.findIndex((line) => line.trim() !== "");
-  if (openingIndex === -1) {
-    return !isLive;
-  }
+export const isFenceClosed = (
+  source: string,
+  node: MarkdownElementProps["node"],
+): boolean => {
+  const openFence = findOpenFence(source);
 
-  const openingMatch = OPENING_FENCE.exec(lines[openingIndex] ?? "");
-  if (!openingMatch?.[1]) {
-    return !isLive;
-  }
-
-  const fence = openingMatch[1];
-  const fenceChar = fence.charAt(0);
-  const closingPattern = new RegExp(
-    `^ {0,3}${fenceChar}{${fence.length},}[ \\t]*$`,
+  return (
+    openFence === undefined || (node?.position?.start.offset ?? 0) < openFence
   );
-
-  for (let index = openingIndex + 1; index < lines.length; index += 1) {
-    if (closingPattern.test(lines[index] ?? "")) {
-      return true;
-    }
-  }
-
-  return false;
 };

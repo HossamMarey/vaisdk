@@ -186,6 +186,13 @@ const answeringText = (text: string): Options => ({
   }),
 });
 
+const LISTED_CHART = JSON.stringify({
+  type: "bar",
+  xKey: "year",
+  series: [{ key: "population", label: "Population" }],
+  data: [{ year: "2025", population: 118.4 }],
+});
+
 const stubReducedMotion = (isReduced: boolean) => {
   vi.stubGlobal(
     "matchMedia",
@@ -329,6 +336,37 @@ describe("charts in an Answer", () => {
     await waitForEnd();
 
     expect(getAnswer().querySelector("pre")?.textContent).toContain('"1985"');
+    expect(loadRechartsSpy).not.toHaveBeenCalled();
+  });
+
+  it("draws a chart in a list once its fence closes, while the list streams on", async () => {
+    const { server, ask, getAnswer } = await openChat(
+      answeringText(`- ~~~chart\n  ${LISTED_CHART}\n  ~~~\n- That was it.`),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("That"));
+
+    await ask("Go");
+
+    expect(
+      await within(getAnswer()).findByTestId("recharts-bar-chart"),
+    ).toBeDefined();
+    server.release();
+  });
+
+  it("shows the code view when Stop cuts off a quoted chart fence", async () => {
+    const { server, user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(`> \`\`\`chart\n> ${LISTED_CHART}\n> \`\`\``),
+    );
+    // The whole spec has arrived, but not the closing fence.
+    server.holdBefore((_, sentText) => sentText.includes("}]}"));
+
+    await ask("Go");
+    await within(getAnswer()).findByText("Preparing chart…");
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitForEnd();
+
+    expect(getAnswer().querySelector("pre")?.textContent).toContain('"bar"');
     expect(loadRechartsSpy).not.toHaveBeenCalled();
   });
 

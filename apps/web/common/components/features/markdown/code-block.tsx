@@ -44,7 +44,7 @@ type HighlightResult = {
 export const CodeBlock = ({ node }: MarkdownElementProps) => {
   const { source, isLive } = useMarkdownBlock();
   const { code, language } = extractCodeBlock(node);
-  const isClosed = isFenceClosed(source, isLive);
+  const isClosed = isFenceClosed(source, node);
   const normalizedLanguage = language?.toLowerCase();
   const CustomRenderer = normalizedLanguage
     ? CUSTOM_CODE_BLOCKS[normalizedLanguage]

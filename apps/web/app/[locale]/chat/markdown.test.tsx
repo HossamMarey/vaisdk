@@ -675,6 +675,42 @@ describe("code blocks", () => {
     );
   });
 
+  it("highlights quoted code once its fence closes, while the quote streams on", async () => {
+    const { server, ask, getAnswer } = await openChat(
+      answeringText("> ```ts\n> const answer = 42;\n> ```\n> That was it."),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("That"));
+
+    await ask("Go");
+
+    await waitFor(() =>
+      expect(getAnswer().querySelector("pre span[style]")).not.toBeNull(),
+    );
+    server.release();
+  });
+
+  it("leaves the code Stop cut off plain, and highlights the finished one before it", async () => {
+    const { server, user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(
+        "- ~~~ts\n  const first = 1;\n  ~~~\n- ~~~ts\n  const second = 2;\n  ~~~",
+      ),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("const second"));
+
+    await ask("Go");
+    await waitFor(() =>
+      expect(getAnswer().querySelectorAll("pre")).toHaveLength(2),
+    );
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitForEnd();
+
+    const [finished, cutOff] = getAnswer().querySelectorAll("pre");
+    await waitFor(() =>
+      expect(finished?.querySelector("span[style]")).not.toBeNull(),
+    );
+    expect(cutOff?.querySelector("span[style]")).toBeNull();
+  });
+
   it("shows an unknown language as plain code", async () => {
     const { ask, getAnswer, waitForEnd } = await openChat(
       answeringText("```madeuplang\nhello world\n```"),

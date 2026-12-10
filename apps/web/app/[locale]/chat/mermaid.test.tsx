@@ -185,6 +185,71 @@ describe("Mermaid diagrams on the chat screen", () => {
     expect(mermaidMocks.render).not.toHaveBeenCalled();
   });
 
+  it("draws a quoted diagram once its fence closes, while the quote streams on", async () => {
+    const { server, ask, getAnswer } = await openChat(
+      answeringText(
+        "> ```mermaid\n> flowchart TD\n>   A --> B\n> ```\n> That was the flow.",
+      ),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("That"));
+
+    await ask("Go");
+
+    await within(getAnswer()).findByRole("figure", { name: "Diagram" });
+    expect(mermaidMocks.render).toHaveBeenCalledWith(
+      expect.stringMatching(/^mermaid-/),
+      "flowchart TD\n  A --> B",
+    );
+    server.release();
+  });
+
+  it("falls back to the code view when Stop cuts off a quoted fence", async () => {
+    const { server, user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("> ```mermaid\n> flowchart TD\n>   A --> B\n> ```"),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("flowchart TD"));
+
+    await ask("Go");
+    await within(getAnswer()).findByRole("status", {
+      name: "Rendering diagram…",
+    });
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitForEnd();
+
+    expect(getAnswer().querySelector("pre")?.textContent).toContain(
+      "flowchart TD",
+    );
+    expect(mermaidMocks.render).not.toHaveBeenCalled();
+  });
+
+  it("draws the finished diagram of a list and keeps the code view for the one Stop cut off", async () => {
+    const { server, user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText(
+        "- ~~~mermaid\n  flowchart TD\n  ~~~\n- ~~~mermaid\n  flowchart LR\n  ~~~",
+      ),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("flowchart LR"));
+
+    await ask("Go");
+
+    await within(getAnswer()).findByRole("figure", { name: "Diagram" });
+    expect(
+      within(getAnswer()).getByRole("status", { name: "Rendering diagram…" }),
+    ).toBeDefined();
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitForEnd();
+
+    expect(
+      within(getAnswer()).getByRole("figure", { name: "Diagram" }),
+    ).toBeDefined();
+    expect(getAnswer().querySelector("pre")?.textContent).toContain(
+      "flowchart LR",
+    );
+    expect(mermaidMocks.render).toHaveBeenCalledTimes(1);
+  });
+
   it("does not load Mermaid when an Answer contains no diagram", async () => {
     const { ask, waitForEnd } = await openChat(
       answeringText("Just a paragraph and ```ts\nconst x = 1;\n```"),
