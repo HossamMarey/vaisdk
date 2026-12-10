@@ -1,14 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { useVirtualMessages } from "../hooks/use-virtual-messages";
 import type { FollowScroll } from "../services/follow-scroll.service";
+import type { MessageScroller } from "../types/message-scroller.interface";
 
 interface VirtualMessageListProps {
   /** The Messages' ids, oldest first. */
   ids: string[];
   followScroll: FollowScroll;
+  /** For taking the Conversation to a Message that isn't drawn. */
+  scrollerRef?: Ref<MessageScroller> | undefined;
   renderMessage: (id: string) => ReactNode;
 }
 
@@ -19,9 +22,10 @@ interface VirtualMessageListProps {
 export const VirtualMessageList = ({
   ids,
   followScroll,
+  scrollerRef,
   renderMessage,
 }: VirtualMessageListProps) => {
-  const { listRef, rows } = useVirtualMessages(ids, followScroll);
+  const { listRef, rows } = useVirtualMessages(ids, followScroll, scrollerRef);
 
   return (
     <div ref={listRef} role="list" className="flex flex-col">

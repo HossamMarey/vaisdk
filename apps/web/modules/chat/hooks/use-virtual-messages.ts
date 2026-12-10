@@ -9,6 +9,7 @@ import {
 import {
   type Ref,
   useCallback,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -19,6 +20,7 @@ import {
   MESSAGE_OVERSCAN,
 } from "../constants/chat.const";
 import type { FollowScroll } from "../services/follow-scroll.service";
+import type { MessageScroller } from "../types/message-scroller.interface";
 
 /** A Message to draw, and the room to leave for the ones around it. */
 export interface MessageRow {
@@ -50,6 +52,7 @@ export interface UseVirtualMessagesResult {
 export const useVirtualMessages = (
   ids: string[],
   followScroll: FollowScroll,
+  scrollerRef?: Ref<MessageScroller>,
 ): UseVirtualMessagesResult => {
   const listRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
@@ -138,6 +141,24 @@ export const useVirtualMessages = (
       );
     };
   }, [virtualizer, followScroll]);
+
+  useImperativeHandle(
+    scrollerRef,
+    () => ({
+      scrollToMessage: (id) => {
+        const index = ids.indexOf(id);
+
+        // The last Message isn't in the virtualiser, and is always drawn.
+        if (index === count) {
+          lastRef.current?.scrollIntoView({ block: "nearest" });
+        } else if (index !== -1) {
+          virtualizer.scrollToIndex(index, { align: "center" });
+        }
+      },
+      stop: () => virtualizer.cancelScroll(),
+    }),
+    [ids, count, virtualizer],
+  );
 
   const items = virtualizer.getVirtualItems();
   const end = scrollMargin + virtualizer.getTotalSize();
