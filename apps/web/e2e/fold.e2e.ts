@@ -200,7 +200,14 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
     const longMessage = page
       .locator(`article[aria-label="${copy.user}"]`)
       .filter({ hasText: copy.longConversationStart })
-      .first();
+      .last();
+    // Only the Messages near the view are drawn, so scroll back to one.
+    const area = page.locator("[data-scroll-area]");
+    await area.hover();
+    await expect(async () => {
+      await page.mouse.wheel(0, -600);
+      expect(await longMessage.count()).toBe(1);
+    }).toPass({ intervals: [100], timeout: 30_000 });
 
     await expect(
       longMessage.getByRole("button", { name: copy.showFull }),

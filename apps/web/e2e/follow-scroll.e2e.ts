@@ -1,9 +1,6 @@
 /**
  * The chat follows a streaming Answer until the person scrolls away. Each test
  * starts on a Conversation already taller than the screen.
- *
- * It isn't the long Conversation page: until that is virtualised (#61), WebKit
- * takes seconds to draw each frame of it.
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
