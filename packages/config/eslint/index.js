@@ -16,6 +16,8 @@ export default defineConfig(
     "**/dist/",
     "**/.next/",
     "**/next-env.d.ts",
+    "**/playwright-report/",
+    "**/test-results/",
     // Vendored agent skills and tool caches.
     ".agents/",
     ".claude/",

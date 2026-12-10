@@ -13,7 +13,8 @@
     "gen:module": "node packages/config/gen-module/gen-module.js",
     "typecheck": "pnpm --recursive run typecheck",
     "lint": "eslint --max-warnings 0 . && prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "pnpm --filter @sahm/web test:browser"
   },
   "prettier": "@sahm/config/prettier",
   "devDependencies": {
