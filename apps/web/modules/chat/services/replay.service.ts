@@ -1,16 +1,17 @@
 import type { UIMessageChunk } from "ai";
 
 import type { ChatMessageMetadata } from "@sahm/shared";
-import type { ScriptedAnswer, ToolCallStep } from "@sahm/shared/demo";
+import {
+  type ScriptedAnswer,
+  splitIntoTokens,
+  type ToolCallStep,
+} from "@sahm/shared/demo";
 
 import type { ReplayPacer } from "./replay-pacer.service";
 
-/** Whole words, with long ones cut up, so text arrives about a token at a time. */
-const TEXT_PIECE = /\s*\S{1,6}|\s+/gu;
-
 function* toTextChunks(id: string, text: string): Generator<UIMessageChunk> {
   yield { type: "text-start", id };
-  for (const delta of text.match(TEXT_PIECE) ?? []) {
+  for (const delta of splitIntoTokens(text)) {
     yield { type: "text-delta", id, delta };
   }
   yield { type: "text-end", id };

@@ -17,3 +17,4 @@ export {
   type ToolCallStep,
 } from "./scripted-answer.schema";
 export { SCRIPTED_ANSWERS } from "./scripted-answers.const";
+export { splitIntoTokens } from "./split-into-tokens.util";
