@@ -27,6 +27,59 @@ describe("math", () => {
   });
 });
 
+/** Anything KaTeX drew in its error color, or left behind as an error. */
+const RED = ".katex-error, [style*='color']";
+
+describe("broken math", () => {
+  it.each([
+    ["an unfinished command", String.raw`\frac{1}`],
+    ["an unknown command", String.raw`\nope + 1`],
+    ["an unclosed group", "x^{2"],
+  ])("shows its source for %s, never in red", (_, tex) => {
+    const container = renderMarkdown(`Here: $${tex}$ done`);
+
+    expect(container.querySelector("p code")?.textContent).toBe(tex);
+    expect(container.querySelector("p")?.textContent).toBe(`Here: ${tex} done`);
+    expect(container.querySelector(`.katex, ${RED}`)).toBeNull();
+  });
+
+  it("shows broken display math as a code block", () => {
+    const container = renderMarkdown("$$\n\\frac{1}\n$$");
+
+    expect(container.querySelector("pre > code")?.textContent).toBe(
+      "\\frac{1}",
+    );
+    expect(container.querySelector(`.katex, ${RED}`)).toBeNull();
+  });
+
+  it("leaves the formulas around it drawn", () => {
+    const container = renderMarkdown(String.raw`$a$, $\nope$ and $b$`);
+
+    expect(formulasOf(container)).toEqual(["a", "b"]);
+  });
+});
+
+describe("KaTeX's commands that load or link to things", () => {
+  it.each([
+    String.raw`\href{https://example.com}{x}`,
+    String.raw`\href{javascript:alert(1)}{x}`,
+    String.raw`\href{java&#58;script}{x}`,
+    String.raw`\url{https://example.com}`,
+    String.raw`\includegraphics{https://example.com/a.png}`,
+    String.raw`\htmlClass{fixed}{x}`,
+    String.raw`\htmlId{composer}{x}`,
+    String.raw`\htmlStyle{position: fixed}{x}`,
+    String.raw`\htmlData{live=1}{x}`,
+  ])("are off, so %j shows as source", (tex) => {
+    const container = renderMarkdown(`$${tex}$`);
+
+    expect(container.querySelector("p code")?.textContent).toBe(tex);
+    expect(
+      container.querySelector(`a, img, [href], [src], [id], .katex, ${RED}`),
+    ).toBeNull();
+  });
+});
+
 describe("a dollar sign", () => {
   it.each([
     "It costs $5 and $10",
