@@ -279,3 +279,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Tiptap editor's document (ADR 0008) is the draft's text, one paragraph for each line, with no marks and no other kinds of node. Direction, and later Markdown styling, are decorations drawn over it. The rest of the chat reads, sets and focuses the draft through `ComposerDraft`, which the editor and the plain box both offer.
 - **Why:** what is sent must be what was typed, character for character. A document of headings, lists and bold marks would have to be written back as Markdown, which picks its own markers, spacing and escapes.
 - **Alternatives:** Tiptap's StarterKit with its Markdown extension; rejected, `__bold__` would come back as `**bold**`. One paragraph with hard breaks; rejected, direction is set for each paragraph.
+
+## The virtualised history stays in the page's flow
+
+- **Decision:** the **Messages** that `@tanstack/react-virtual` draws are ordinary rows, one after another, with margins standing in for the ones left out. The last **Message** is a sibling the virtualiser doesn't know, keyed like the rest. While following, the virtualiser never moves the scroll position; once released, it corrects it when a **Message** above the view changes height. The browser's own scroll anchoring is off.
+- **Why:** a **Message** that grows moves what's below it in the same frame, and one that stops being the last stays the same element, so its focus and drawn diagrams survive. Follow-scroll and the virtualiser writing the position from different readings left the long **Conversation** short of its end.
+- **Alternatives:** the library's usual absolutely positioned rows; rejected, rows overlap until React catches up with a new height. The library's `anchorTo: "end"` and `followOnAppend`; rejected, follow-scroll already does this, and the last **Message** is outside the virtualiser.
