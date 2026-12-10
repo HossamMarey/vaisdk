@@ -1,34 +1,34 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import type { Locale } from "@/config/locales.const";
+import {
+  AiSettingsDialog,
+  AiSettingsProvider,
+  useAiSettings,
+} from "@/modules/ai-settings";
 
-import { CHAT_API_PATH } from "../constants/chat.const";
+import { createChatTransport } from "../services/chat-transport.service";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { StarterSuggestions } from "./starter-suggestions";
 
-/** Every Conversation is in Demo mode until there is an API key to use. */
-const TRANSPORT = new DefaultChatTransport<ChatMessage>({
-  api: CHAT_API_PATH,
-  body: { mode: "demo" },
-});
-
 interface ChatScreenProps {
   locale: Locale;
 }
 
-export const ChatScreen = ({ locale }: ChatScreenProps) => {
+const Chat = ({ locale }: ChatScreenProps) => {
+  const { getSettings } = useAiSettings();
+  const [transport] = useState(() => createChatTransport(getSettings));
   const { messages, sendMessage, regenerate, status, stop } =
-    useChat<ChatMessage>({ transport: TRANSPORT });
+    useChat<ChatMessage>({ transport });
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
   /** Asks for the latest Answer again, dropping whatever arrived of it. */
   const handleRegenerate = () => {
@@ -57,6 +57,7 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
           <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
             {APP_NAME[locale]}
           </h1>
+          <AiSettingsDialog locale={locale} />
         </div>
       </header>
 
@@ -115,3 +116,9 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
     </div>
   );
 };
+
+export const ChatScreen = ({ locale }: ChatScreenProps) => (
+  <AiSettingsProvider>
+    <Chat locale={locale} />
+  </AiSettingsProvider>
+);

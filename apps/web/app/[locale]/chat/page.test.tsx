@@ -749,9 +749,15 @@ describe("chat screen when an Answer fails", () => {
   it.each([
     [400, "invalid_request", {}],
     [
-      501,
-      "live_mode_unavailable",
-      { mode: "live", messages: [userMessage(QUESTION)] },
+      401,
+      "invalid_key",
+      {
+        mode: "live",
+        provider: "google",
+        model: "gemini-3.5-flash-lite",
+        effort: "medium",
+        messages: [userMessage(QUESTION)],
+      },
     ],
   ])(
     "shows the error when the route answers %i, and Retry recovers",

@@ -141,3 +141,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** inline styles are allowed, and styles and fonts may also come from Google Fonts. Next.js's built-in 404 for an unmatched path (such as `/en/nothing`) stays static, so its scripts are blocked and only its HTML shows.
 - **Why:** the brand page uses `style` attributes, and Radix adds `<style>` tags for dialogs and menus. Styles can't read the **API key**. The 404 needs no script.
 - **Alternatives:** a nonce for styles too; rejected, it blocks `style` attributes. A custom `global-not-found`; rejected, experimental, for a page that already reads correctly.
+
+## Effort is the AI SDK's `reasoning` setting
+
+- **Decision:** the chosen **Effort** is passed to `streamText` as `reasoning`, and only for a **Model** that reasons. This replaces the per-Provider mapping table in `plan.md` Phase 2.5.
+- **Why:** AI SDK 7 turns the one setting into what each **Provider** expects (for Google, `thinkingLevel`).
+- **Alternatives:** `providerOptions` per **Provider**; rejected, a table to keep up with every new **Model**.
+
+## Routes pass the Provider adapters in
+
+- **Decision:** each **Provider**'s server code is an adapter in `common/services/`, marked `server-only`. `app/api/key-check/route.ts` passes them to the `ai-settings` Module's handler, which imports only their type.
+- **Why:** the browser imports that Module's **Public API**, so anything the handler imports reaches the bundle; importing the adapters put all of `@ai-sdk/google` in it.
+- **Alternatives:** a second, server-only entry point per Module; rejected, ADR 0007 allows one **Public API**.
+
+## Tests replace a Provider's server, not the AI SDK
+
+- **Decision:** the chat and key check handlers take a `providerFetch`. Tests pass `createProviderStandIn()` (`app/api/provider-stand-in.ts`), which answers in each **Provider**'s own wire format and refuses any other host.
+- **Why:** what the **Provider** receives, and how its failures are read, are only covered if the AI SDK runs for real.
+- **Alternatives:** the AI SDK's mock models; rejected, they skip the request, the headers and the error parsing.

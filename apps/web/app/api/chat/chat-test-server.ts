@@ -5,8 +5,12 @@
  */
 import type { UIMessageChunk } from "ai";
 
+import { providerAdapters } from "@/common/services/provider-adapters.service";
+import { createKeyCheckHandler } from "@/modules/ai-settings";
 import { createChatHandler } from "@/modules/chat";
 import type { ChatHandlerOptions, ReplayPacer } from "@/modules/chat";
+
+import { createProviderStandIn, GOOD_API_KEY } from "../provider-stand-in";
 
 const CHAT_URL = "http://localhost/api/chat";
 
@@ -28,6 +32,35 @@ export const buildChatRequest = (body: unknown, init?: RequestInit) =>
     ...init,
   });
 
+/**
+ * A Live mode request to the chat route. `fields` replaces parts of the body,
+ * and an `apiKey` of `null` sends no key.
+ */
+export const buildLiveRequest = (
+  fields: Record<string, unknown> = {},
+  {
+    apiKey = GOOD_API_KEY,
+    signal,
+  }: { apiKey?: string | null; signal?: AbortSignal } = {},
+) =>
+  buildChatRequest(
+    {
+      mode: "live",
+      provider: "google",
+      model: "gemini-3.5-flash-lite",
+      effort: "medium",
+      messages: [userMessage("What is the capital of Egypt?")],
+      ...fields,
+    },
+    {
+      headers: {
+        "content-type": "application/json",
+        ...(apiKey === null ? {} : { "x-sahm-api-key": apiKey }),
+      },
+      ...(signal ? { signal } : {}),
+    },
+  );
+
 /** The chunks of a UI message stream response, until the stream ends. */
 export const readChunks = async (
   response: Response,
@@ -46,16 +79,26 @@ export const joinText = (chunks: UIMessageChunk[]) =>
     .map((chunk) => (chunk.type === "text-delta" ? chunk.delta : ""))
     .join("");
 
+/** As `fetch` does: aborting rejects at once, whatever the server is doing. */
+const abortable = (response: Promise<Response>, signal?: AbortSignal | null) =>
+  new Promise<Response>((resolve, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason));
+    response.then(resolve, reject);
+  });
+
 /**
- * The real chat route handler with no replay delay.
+ * The real route handlers, with no replay delay and a stand-in in place of the
+ * Provider's server (`provider`).
  *
  * `holdBefore` stops the replay at a chosen point until `release` lets it go on
  * or `fail` breaks the stream there. `isReplayStopped` says whether the latest
- * replay was told to end early, and `fetch` answers the chat screen's requests.
+ * replay was told to end early, and `fetch` answers the chat screen's requests,
+ * for the chat route and the key check.
  */
 export const createChatTestServer = (
-  options: Omit<ChatHandlerOptions, "pace"> = {},
+  options: Omit<ChatHandlerOptions, "pace" | "providerFetch"> = {},
 ) => {
+  const provider = createProviderStandIn();
   let shouldHold: HoldCondition | undefined;
   let resume: ((failure?: Error) => void) | undefined;
   let sentText = "";
@@ -78,10 +121,20 @@ export const createChatTestServer = (
     }
   };
 
-  const handle = createChatHandler({ ...options, pace });
+  const handle = createChatHandler({
+    ...options,
+    pace,
+    providerFetch: provider.fetch,
+  });
+
+  const checkKey = createKeyCheckHandler({
+    adapters: providerAdapters,
+    providerFetch: provider.fetch,
+  });
 
   return {
     handle,
+    provider,
     holdBefore: (condition: HoldCondition) => {
       shouldHold = condition;
     },
@@ -89,12 +142,15 @@ export const createChatTestServer = (
     isReplayStopped: () => replaySignal?.aborted ?? false,
     /** The response body errors with `failure`, as when a connection drops. */
     fail: (failure: Error) => resume?.(failure),
-    fetch: (input: string | URL | Request, init?: RequestInit) =>
-      handle(
-        new Request(
-          new URL(input instanceof Request ? input.url : input, CHAT_URL),
-          init,
-        ),
-      ),
+    fetch: (input: string | URL | Request, init?: RequestInit) => {
+      const request = new Request(
+        new URL(input instanceof Request ? input.url : input, CHAT_URL),
+        init,
+      );
+
+      return new URL(request.url).pathname === "/api/key-check"
+        ? abortable(checkKey(request), init?.signal)
+        : handle(request);
+    },
   };
 };

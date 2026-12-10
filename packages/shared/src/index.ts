@@ -1,6 +1,18 @@
 /** Placeholder the package's first test checks. */
 export const PACKAGE_NAME = "@sahm/shared";
 
+export { API_KEY_HEADER } from "./ai/api-key.const";
+export { DEFAULT_EFFORT, EFFORTS, type Effort } from "./ai/effort.const";
+export { ERROR_CODES, type ErrorCode } from "./ai/error-code.const";
+export { findModel, isProviderId } from "./ai/find-model.util";
+export {
+  keyCheckRequestSchema,
+  keyCheckResponseSchema,
+  type KeyCheckRequest,
+  type KeyCheckResponse,
+} from "./ai/key-check.schema";
+export { PROVIDERS, type ProviderId } from "./ai/provider.const";
+export type { ModelInfo, ProviderInfo } from "./ai/provider.types";
 export type {
   ChatMessage,
   ChatMessageMetadata,
