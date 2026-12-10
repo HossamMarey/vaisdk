@@ -596,3 +596,123 @@ describe("citations in an Answer", () => {
     expect(answer.getByRole("link", { name: "link [2]" })).toBeDefined();
   });
 });
+
+describe("code blocks", () => {
+  it("shows plain code before its fence closes, then highlights it with Brand tokens", async () => {
+    const { server, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```ts\nconst answer = 42;\n```"),
+    );
+    server.holdBefore((_, sentText) => sentText.includes("const answer = 42;"));
+
+    await ask("Go");
+
+    await waitFor(() =>
+      expect(getAnswer().querySelector("pre")?.textContent).toContain(
+        "const answer = 42;",
+      ),
+    );
+    // Language header is shown and code is still plain (no highlighted spans).
+    expect(within(getAnswer()).getByText("ts")).toBeDefined();
+    expect(getAnswer().querySelector("pre span[style]")).toBeNull();
+
+    server.release();
+    await waitForEnd();
+
+    // Once the fence closes, Shiki highlights using Sahm's Brand token variables.
+    await waitFor(() => {
+      const styledSpans = Array.from(
+        getAnswer().querySelectorAll("pre span[style]"),
+      );
+      expect(styledSpans.length).toBeGreaterThan(0);
+      expect(
+        styledSpans.some((span) =>
+          span.getAttribute("style")?.includes("var(--color-syntax-"),
+        ),
+      ).toBe(true);
+    });
+    expect(getAnswer().querySelector("pre")?.textContent).toBe(
+      "const answer = 42;",
+    );
+  });
+
+  it("shows an unknown language as plain code", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```madeuplang\nhello world\n```"),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    expect(within(getAnswer()).getByText("madeuplang")).toBeDefined();
+    expect(getAnswer().querySelector("pre")?.textContent).toBe("hello world");
+    expect(getAnswer().querySelector("pre span[style]")).toBeNull();
+  });
+
+  it("copies code without its fence", async () => {
+    const { user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText('```ts\nconst greeting = "hi";\n```'),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    await user.click(
+      within(getAnswer()).getByRole("button", { name: "Copy code" }),
+    );
+
+    expect(await navigator.clipboard.readText()).toBe('const greeting = "hi";');
+    expect(
+      within(getAnswer()).getByRole("button", { name: "Code copied" }),
+    ).toBeDefined();
+  });
+
+  it("toggles wrapping long lines on and off", async () => {
+    const { user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText('```ts\nconst line = "very long line";\n```'),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    const pre = getAnswer().querySelector("pre");
+    const wrapButton = within(getAnswer()).getByRole("button", {
+      name: "Wrap lines",
+    });
+
+    expect(wrapButton.getAttribute("aria-pressed")).toBe("false");
+    expect(pre?.className).toContain("whitespace-pre");
+    expect(pre?.className).not.toContain("whitespace-pre-wrap");
+
+    await user.click(wrapButton);
+    expect(wrapButton.getAttribute("aria-pressed")).toBe("true");
+    expect(pre?.className).toContain("whitespace-pre-wrap");
+
+    await user.click(wrapButton);
+    expect(wrapButton.getAttribute("aria-pressed")).toBe("false");
+    expect(pre?.className).not.toContain("whitespace-pre-wrap");
+  });
+
+  it("keeps code LTR inside an Arabic Message while showing Arabic header labels", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("مثال بسيط:\n\n```\nplain text\n```"),
+      "ar",
+    );
+
+    await ask("ابدأ");
+    await waitForEnd();
+
+    const answer = within(getAnswer());
+    const copyButton = answer.getByRole("button", { name: "نسخ الشيفرة" });
+    const wrapButton = answer.getByRole("button", { name: "التفاف الأسطر" });
+    const plainLabel = answer.getByText("نص عادي");
+    const pre = getAnswer().querySelector("pre");
+
+    expect(copyButton.closest("[dir]")?.getAttribute("dir")).toBe("rtl");
+    expect(copyButton.closest("[lang]")?.getAttribute("lang")).toBe("ar");
+    expect(wrapButton.closest("[dir]")?.getAttribute("dir")).toBe("rtl");
+    expect(plainLabel.closest("[lang]")?.getAttribute("lang")).toBe("ar");
+    expect(pre?.getAttribute("dir")).toBe("ltr");
+    expect(pre?.getAttribute("lang")).toBe("en");
+    expect(pre?.getAttribute("tabindex")).toBe("0");
+  });
+});

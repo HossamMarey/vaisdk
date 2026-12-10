@@ -375,6 +375,12 @@ describe("the Tailwind colors in dark mode", () => {
       "surface",
       "surface-elevated",
       "surface-muted",
+      "syntax-comment",
+      "syntax-function",
+      "syntax-keyword",
+      "syntax-number",
+      "syntax-string",
+      "syntax-type",
       "warning",
     ]);
   });
