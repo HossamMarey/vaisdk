@@ -225,3 +225,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** a **Message**'s `lang` comes from the first letter of its parsed Markdown outside code and links, which `dir="auto"` passes over because they set `dir` or sit in a `<bdi>`. A **Message** whose letters are all in there is `en`. The composer and **Reasoning** are plain text and still go by their first letter.
 - **Why:** the typography has to agree with the direction the browser picks. So anything else drawn inside a **Message**, such as a button or a label, needs its own `dir`.
 - **Alternatives:** strip code from the source with patterns; rejected, it would disagree with the parser on unsafe links, raw HTML and open fences.
+
+## The chat screen reads the Conversation through selectors
+
+- **Decision:** the screen holds the AI SDK's `Chat` and each part of it follows one thing with `useChatSelector`: the screen the request's status, the list which **Messages** there are, each **Message** itself. The hook listens with the `Chat`'s `~register…Callback` methods.
+- **Why:** `useChat` renders its caller for every token, which is the whole screen.
+- **Alternatives:** `useSyncExternalStore`; rejected, it renders every token on its own, where `useChat` lets React batch a burst. A copy of the **Conversation** in a Zustand store; rejected, a second copy to keep in step.
