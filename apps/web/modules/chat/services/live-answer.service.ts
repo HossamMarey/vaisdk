@@ -8,6 +8,7 @@ import {
 } from "ai";
 
 import type {
+  ChatMessageMetadata,
   ChatRequestMessage,
   Effort,
   ErrorCode,
@@ -59,9 +60,10 @@ export const streamLiveAnswer = ({
     messages: toModelMessages(messages),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     ...(model.isReasoning ? { reasoning: effort } : {}),
-    ...(adapter.providerOptions
-      ? { providerOptions: adapter.providerOptions }
-      : {}),
+    providerOptions: {
+      ...adapter.providerOptions,
+      ...(model.isReasoning ? adapter.reasoningProviderOptions : {}),
+    },
     // The person should see a failure, not a silent wait.
     maxRetries: 0,
     abortSignal: AbortSignal.any([signal, cancellation.signal]),
@@ -90,7 +92,10 @@ export const streamLiveAnswer = ({
 
   const stream = toUIMessageStream({
     stream: result.stream,
-    sendReasoning: false,
+    messageMetadata: ({ part }): ChatMessageMetadata | undefined =>
+      part.type === "finish" && part.finishReason === "length"
+        ? { isCutOff: true }
+        : undefined,
     onError: reportError,
   });
 

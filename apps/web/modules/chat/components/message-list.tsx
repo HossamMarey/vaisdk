@@ -4,9 +4,11 @@ import type { ChatMessage } from "@sahm/shared";
 
 import type { Locale } from "@/config/locales.const";
 
+import { getAnswerEnd } from "../utils/get-answer-end.util";
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
+import { AnswerEndLabel } from "./answer-end-label";
 import { MessageItem } from "./message-item";
 
 interface MessageListProps {
@@ -15,6 +17,9 @@ interface MessageListProps {
   userMessageLabel: string;
   answerLabel: string;
   demoNote: string;
+  reasoningLabel: string;
+  stoppedLabel: string;
+  cutOffLabel: string;
   connectAiLabel: string;
   /** Shown on a sample Answer's note in Demo mode only. */
   onConnectAi?: (() => void) | undefined;
@@ -33,12 +38,22 @@ interface MessageListProps {
   children?: ReactNode;
 }
 
+/**
+ * An Answer is there to be seen once something of it has arrived, or once it
+ * has ended early, which its label says.
+ */
+const isShownAnswer = (message: ChatMessage): boolean =>
+  hasVisiblePart(message) || getAnswerEnd(message) !== undefined;
+
 export const MessageList = ({
   messages,
   locale,
   userMessageLabel,
   answerLabel,
   demoNote,
+  reasoningLabel,
+  stoppedLabel,
+  cutOffLabel,
   connectAiLabel,
   onConnectAi,
   welcomeTitle,
@@ -54,15 +69,16 @@ export const MessageList = ({
 }: MessageListProps) => {
   // An Answer that has only just started has nothing to show yet.
   const visibleMessages = messages.filter(
-    (message) => message.role === "user" || hasVisiblePart(message),
+    (message) => message.role === "user" || isShownAnswer(message),
   );
   const lastMessage = messages.at(-1);
-  /** Unset after stopping before any text: there is no Answer to be seen. */
+  /** Unset when the last Message has no Answer to be seen. */
   const latestAnswerId =
-    lastMessage?.role === "assistant" && hasVisiblePart(lastMessage)
+    lastMessage?.role === "assistant" && isShownAnswer(lastMessage)
       ? lastMessage.id
       : undefined;
   const actionLabels = { copyLabel, copiedLabel, regenerateLabel };
+  const endLabels = { stopped: stoppedLabel, "cut-off": cutOffLabel };
 
   if (visibleMessages.length === 0 && !isWaiting) {
     return (
@@ -88,29 +104,38 @@ export const MessageList = ({
               locale={locale}
               label={userMessageLabel}
               demoNote={demoNote}
+              reasoningLabel={reasoningLabel}
             />
           );
         }
         const isLatest = message.id === latestAnswerId;
         const isStreaming = isLatest && isAnswering;
+        const end = getAnswerEnd(message);
 
         return (
           <div key={message.id} className="flex flex-col gap-xs">
-            <MessageItem
-              message={message}
-              locale={locale}
-              label={answerLabel}
-              demoNote={demoNote}
-              connectAiLabel={connectAiLabel}
-              onConnectAi={onConnectAi}
-              isStreaming={isStreaming}
-            />
+            {hasVisiblePart(message) ? (
+              <MessageItem
+                message={message}
+                locale={locale}
+                label={answerLabel}
+                demoNote={demoNote}
+                reasoningLabel={reasoningLabel}
+                connectAiLabel={connectAiLabel}
+                onConnectAi={onConnectAi}
+                isStreaming={isStreaming}
+              />
+            ) : null}
             {isStreaming ? null : (
               <AnswerActions
                 {...actionLabels}
                 text={getAnswerText(message)}
                 onRegenerate={isLatest ? onRegenerate : undefined}
-              />
+              >
+                {end ? (
+                  <AnswerEndLabel end={end} label={endLabels[end]} />
+                ) : null}
+              </AnswerActions>
             )}
           </div>
         );

@@ -3,7 +3,11 @@ export const PACKAGE_NAME = "@sahm/shared";
 
 export { API_KEY_HEADER } from "./ai/api-key.const";
 export { DEFAULT_EFFORT, EFFORTS, type Effort } from "./ai/effort.const";
-export { ERROR_CODES, type ErrorCode } from "./ai/error-code.const";
+export {
+  ERROR_CODES,
+  type ErrorCode,
+  type ProviderErrorCode,
+} from "./ai/error-code.const";
 export { findModel, isProviderId } from "./ai/find-model.util";
 export {
   keyCheckRequestSchema,

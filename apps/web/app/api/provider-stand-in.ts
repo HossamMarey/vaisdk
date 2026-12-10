@@ -24,23 +24,51 @@ interface ProviderDialect {
   isModelList: (request: ProviderRequest) => boolean;
   modelList: () => Response;
   rejectedKey: () => Response;
-  /** The events a streamed Answer opens with, before any text. */
+  /** The events a streamed Answer opens with, before anything it says. */
   startEvents: () => object[];
+  /** The Reasoning, which comes before the text: how it opens, grows and ends. */
+  reasoning: {
+    startEvents: () => object[];
+    pieceEvents: (text: string) => object[];
+    endEvents: () => object[];
+  };
+  /** The events between the Reasoning, if any, and the first text. */
+  textStartEvents: () => object[];
   /** One piece of the Answer's text. */
   textEvent: (text: string) => object;
   /** The events that say the Answer is complete. */
   endEvents: () => object[];
+  /** The events that say the Answer hit the output limit instead. */
+  cutOffEvents: () => object[];
 }
 
-const googleCandidate = (text: string, finishReason?: string) => ({
+const googleCandidate = (
+  text: string,
+  finishReason?: string,
+  isThought = false,
+) => ({
   candidates: [
     {
-      content: { parts: [{ text }], role: "model" },
+      content: {
+        parts: [{ text, ...(isThought ? { thought: true } : {}) }],
+        role: "model",
+      },
       index: 0,
       ...(finishReason ? { finishReason } : {}),
     },
   ],
 });
+
+const googleEnd = (finishReason: string) => [
+  {
+    ...googleCandidate("", finishReason),
+    usageMetadata: {
+      promptTokenCount: 10,
+      candidatesTokenCount: 10,
+      totalTokenCount: 20,
+    },
+  },
+];
 
 const GOOGLE: ProviderDialect = {
   host: "generativelanguage.googleapis.com",
@@ -70,17 +98,21 @@ const GOOGLE: ProviderDialect = {
       { status: 400 },
     ),
   startEvents: () => [],
+  reasoning: {
+    startEvents: () => [],
+    pieceEvents: (text) => [googleCandidate(text, undefined, true)],
+    endEvents: () => [],
+  },
+  textStartEvents: () => [],
   textEvent: (text) => googleCandidate(text),
-  endEvents: () => [
-    {
-      ...googleCandidate("", "STOP"),
-      usageMetadata: {
-        promptTokenCount: 10,
-        candidatesTokenCount: 10,
-        totalTokenCount: 20,
-      },
-    },
-  ],
+  endEvents: () => googleEnd("STOP"),
+  cutOffEvents: () => googleEnd("MAX_TOKENS"),
+};
+
+const openaiMessageDone = {
+  type: "response.output_item.done",
+  output_index: 1,
+  item: { type: "message", id: "msg_1" },
 };
 
 /** The Responses API. */
@@ -112,31 +144,72 @@ const OPENAI: ProviderDialect = {
       type: "response.created",
       response: { id: "resp_1", created_at: 1, model: "gpt-6-luna" },
     },
+  ],
+  // Without a summary, which Sahm doesn't ask for, a reasoning item has no text.
+  reasoning: {
+    startEvents: () => [
+      {
+        type: "response.output_item.added",
+        output_index: 0,
+        item: { type: "reasoning", id: "rs_1", encrypted_content: null },
+      },
+    ],
+    pieceEvents: () => [],
+    endEvents: () => [
+      {
+        type: "response.output_item.done",
+        output_index: 0,
+        item: {
+          type: "reasoning",
+          id: "rs_1",
+          encrypted_content: null,
+          summary: [],
+        },
+      },
+    ],
+  },
+  textStartEvents: () => [
     {
       type: "response.output_item.added",
-      output_index: 0,
+      output_index: 1,
       item: { type: "message", id: "msg_1" },
     },
   ],
   textEvent: (text) => ({
     type: "response.output_text.delta",
     item_id: "msg_1",
-    output_index: 0,
+    output_index: 1,
     content_index: 0,
     delta: text,
   }),
   endEvents: () => [
-    {
-      type: "response.output_item.done",
-      output_index: 0,
-      item: { type: "message", id: "msg_1" },
-    },
+    openaiMessageDone,
     {
       type: "response.completed",
       response: { usage: { input_tokens: 10, output_tokens: 10 } },
     },
   ],
+  cutOffEvents: () => [
+    openaiMessageDone,
+    {
+      type: "response.incomplete",
+      response: {
+        incomplete_details: { reason: "max_output_tokens" },
+        usage: { input_tokens: 10, output_tokens: 10 },
+      },
+    },
+  ],
 };
+
+const anthropicEnd = (stopReason: string) => [
+  { type: "content_block_stop", index: 1 },
+  {
+    type: "message_delta",
+    delta: { stop_reason: stopReason, stop_sequence: null },
+    usage: { output_tokens: 10 },
+  },
+  { type: "message_stop" },
+];
 
 /** The Messages API. */
 const ANTHROPIC: ProviderDialect = {
@@ -177,26 +250,45 @@ const ANTHROPIC: ProviderDialect = {
         usage: { input_tokens: 10, output_tokens: 1 },
       },
     },
+  ],
+  reasoning: {
+    startEvents: () => [
+      {
+        type: "content_block_start",
+        index: 0,
+        content_block: { type: "thinking", thinking: "", signature: "" },
+      },
+    ],
+    pieceEvents: (text) => [
+      {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "thinking_delta", thinking: text },
+      },
+    ],
+    endEvents: () => [
+      {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "signature_delta", signature: "sig" },
+      },
+      { type: "content_block_stop", index: 0 },
+    ],
+  },
+  textStartEvents: () => [
     {
       type: "content_block_start",
-      index: 0,
+      index: 1,
       content_block: { type: "text", text: "" },
     },
   ],
   textEvent: (text) => ({
     type: "content_block_delta",
-    index: 0,
+    index: 1,
     delta: { type: "text_delta", text },
   }),
-  endEvents: () => [
-    { type: "content_block_stop", index: 0 },
-    {
-      type: "message_delta",
-      delta: { stop_reason: "end_turn", stop_sequence: null },
-      usage: { output_tokens: 10 },
-    },
-    { type: "message_stop" },
-  ],
+  endEvents: () => anthropicEnd("end_turn"),
+  cutOffEvents: () => anthropicEnd("max_tokens"),
 };
 
 const DIALECTS = [GOOGLE, OPENAI, ANTHROPIC];
@@ -208,12 +300,51 @@ const toServerSentEvent = (event: object) => {
   return `${name}data: ${JSON.stringify(event)}\n\n`;
 };
 
-/** Says whether to hold the stream here; `sentText` is what went out. */
-type HoldCondition = (sentText: string) => boolean;
+/**
+ * Says whether to hold the stream here; `sentText` is the text that went out,
+ * and `nextText` the piece about to, if it's text that comes next.
+ */
+type HoldCondition = (sentText: string, nextText?: string) => boolean;
+
+/** Part of a streamed Answer, sent in one go. */
+interface Step {
+  events: object[];
+  /** The Answer's text in these events, if they carry some. */
+  text?: string;
+}
+
+/** A whole Answer, step by step: any Reasoning, then the text, then the end. */
+const toSteps = (
+  dialect: ProviderDialect,
+  thoughts: string[],
+  pieces: string[],
+  isCutOff: boolean,
+): Step[] => {
+  const { reasoning } = dialect;
+  const steps: Step[] = [
+    { events: dialect.startEvents() },
+    ...(thoughts.length > 0
+      ? [
+          { events: reasoning.startEvents() },
+          ...thoughts.map((thought) => ({
+            events: reasoning.pieceEvents(thought),
+          })),
+          { events: reasoning.endEvents() },
+        ]
+      : []),
+    { events: dialect.textStartEvents() },
+    ...pieces.map((text) => ({ events: [dialect.textEvent(text)], text })),
+    { events: isCutOff ? dialect.cutOffEvents() : dialect.endEvents() },
+  ];
+
+  return steps.filter(({ events }) => events.length > 0);
+};
 
 export const createProviderStandIn = () => {
   const requests: ProviderRequest[] = [];
   let pieces = ["A real ", "Answer."];
+  let thoughts: string[] = [];
+  let isCutOff = false;
   let shouldHold: HoldCondition | undefined;
   let resume: ((failure?: Error) => void) | undefined;
   let behaviour: (() => Promise<Response>) | undefined;
@@ -223,7 +354,7 @@ export const createProviderStandIn = () => {
     signal: AbortSignal | undefined,
   ): Response => {
     const encoder = new TextEncoder();
-    const queue = [...pieces];
+    const queue = toSteps(dialect, thoughts, pieces, isCutOff);
     let sentText = "";
     let isEnded = false;
     const send = (
@@ -236,11 +367,6 @@ export const createProviderStandIn = () => {
 
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        const opening = dialect.startEvents();
-
-        if (opening.length > 0) {
-          send(controller, opening);
-        }
         // As `fetch` does: aborting breaks the body where it is.
         signal?.addEventListener("abort", () => {
           if (!isEnded) {
@@ -251,7 +377,7 @@ export const createProviderStandIn = () => {
         });
       },
       async pull(controller) {
-        if (shouldHold?.(sentText)) {
+        if (shouldHold?.(sentText, queue[0]?.text)) {
           shouldHold = undefined;
           await new Promise<void>((resolve, reject) => {
             resume = (failure) => (failure ? reject(failure) : resolve());
@@ -260,16 +386,13 @@ export const createProviderStandIn = () => {
         if (isEnded) {
           return;
         }
-        const piece = queue.shift();
+        const step = queue.shift();
 
-        send(
-          controller,
-          piece === undefined
-            ? dialect.endEvents()
-            : [dialect.textEvent(piece)],
-        );
-        sentText += piece ?? "";
-        if (piece === undefined) {
+        if (step) {
+          send(controller, step.events);
+          sentText += step.text ?? "";
+        }
+        if (queue.length === 0) {
           isEnded = true;
           controller.close();
         }
@@ -323,6 +446,14 @@ export const createProviderStandIn = () => {
     /** The pieces the next Answers stream, in order. */
     answerWith: (...next: string[]) => {
       pieces = next;
+    },
+    /** The Reasoning the next Answers stream first. OpenAI sends no words. */
+    thinkWith: (...next: string[]) => {
+      thoughts = next;
+    },
+    /** Whether the next Answers end at the output limit, not complete. */
+    cutOff: (shouldCutOff = true) => {
+      isCutOff = shouldCutOff;
     },
     /** Stops the next stream at a chosen point, until `release` or `fail`. */
     holdBefore: (condition: HoldCondition) => {

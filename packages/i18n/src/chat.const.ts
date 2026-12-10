@@ -14,6 +14,9 @@ export const CHAT_COPY = {
       "Ask a question in English or Arabic to start a conversation.",
     starterSuggestionsLabel: "Starter suggestions",
     waitingLabel: "Answering…",
+    reasoningLabel: "Thinking…",
+    stoppedLabel: "Stopped",
+    cutOffLabel: "Cut off at the length limit",
     demoNote:
       "Demo mode: showing a sample answer. Connect a real AI to ask anything.",
     errorMessage: "Something went wrong, and the answer didn't finish.",
@@ -33,6 +36,9 @@ export const CHAT_COPY = {
     welcomeSubtitle: "اطرح سؤالاً بالعربية أو الإنجليزية لبدء المحادثة.",
     starterSuggestionsLabel: "اقتراحات للبدء",
     waitingLabel: "جارٍ كتابة الإجابة…",
+    reasoningLabel: "جارٍ التفكير…",
+    stoppedLabel: "تم الإيقاف",
+    cutOffLabel: "انقطعت الإجابة عند الحد الأقصى للطول",
     demoNote:
       "الوضع التجريبي: هذه إجابة مُعدّة مسبقًا كمثال. اربط ذكاءً اصطناعيًا حقيقيًا لتسأل عن أي شيء.",
     errorMessage: "حدث خطأ، ولم تكتمل الإجابة.",

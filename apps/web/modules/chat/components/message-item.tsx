@@ -12,6 +12,8 @@ import {
 
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { getTextLang } from "../utils/get-text-lang.util";
+import { isVisiblePart } from "../utils/has-visible-part.util";
+import { ReasoningBlock } from "./reasoning-block";
 
 interface MessageItemProps {
   message: ChatMessage;
@@ -20,6 +22,8 @@ interface MessageItemProps {
   label: string;
   /** Shown on an Answer that is only a sample, in the UI locale. */
   demoNote: string;
+  /** Names an Answer's Reasoning, in the UI locale. */
+  reasoningLabel: string;
   connectAiLabel?: string | undefined;
   onConnectAi?: (() => void) | undefined;
   isStreaming?: boolean;
@@ -77,6 +81,7 @@ export const MessageItem = ({
   locale,
   label,
   demoNote,
+  reasoningLabel,
   connectAiLabel,
   onConnectAi,
   isStreaming = false,
@@ -126,6 +131,22 @@ export const MessageItem = ({
             <p key={index} className="whitespace-pre-wrap">
               {part.text}
             </p>
+          );
+        }
+
+        if (part.type === "reasoning" && isVisiblePart(part)) {
+          // Still thinking until something follows the Reasoning.
+          const isThinking =
+            isStreaming && !message.parts.slice(index + 1).some(isVisiblePart);
+
+          return (
+            <ReasoningBlock
+              key={index}
+              text={part.text}
+              locale={locale}
+              label={reasoningLabel}
+              isThinking={isThinking}
+            />
           );
         }
 

@@ -2,6 +2,10 @@ import type { LanguageModel, streamText } from "ai";
 
 import type { ErrorCode } from "@sahm/shared";
 
+type ProviderOptions = NonNullable<
+  Parameters<typeof streamText>[0]["providerOptions"]
+>;
+
 /** What the server needs to talk to one Provider. */
 export interface ProviderAdapter {
   /** The AI SDK model that answers with the person's API key. */
@@ -11,9 +15,9 @@ export interface ProviderAdapter {
     fetch: typeof fetch;
   }) => LanguageModel;
   /** Settings only this Provider knows, sent with every request for an Answer. */
-  providerOptions?: NonNullable<
-    Parameters<typeof streamText>[0]["providerOptions"]
-  >;
+  providerOptions?: ProviderOptions;
+  /** More of them, sent only when the Model reasons. */
+  reasoningProviderOptions?: ProviderOptions;
   /** Asks for the list of Models: a free request only a good key can make. */
   listModels: (options: {
     apiKey: string;

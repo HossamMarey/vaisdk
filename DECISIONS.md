@@ -171,3 +171,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the chat route drops `custom` chunks from a **Live mode** stream.
 - **Why:** Anthropic sends one about the call before any text. The chat has no use for it, and would take it for the start of the **Answer**.
 - **Alternatives:** ignore it in the chat; rejected, every client, the mobile app included, would have to.
+
+## Reasoning never leaves the browser again
+
+- **Decision:** the chat drops **Reasoning** parts from the **Conversation** before sending it, although the route would leave them out of what the **Model** gets anyway.
+- **Why:** they can be long, they carry each **Provider**'s signatures, and they count against the request size limit for nothing.
+- **Alternatives:** send them and let the route drop them; rejected, a long **Conversation** would hit the limit sooner.
+
+## How the chat knows an Answer ended early
+
+- **Decision:** it's in the **Message**'s metadata. The route sets `isCutOff` when the finish reason is `length`. The chat sets `errorCode: "aborted"` on Stop, adding an empty **Answer** to carry it when nothing had arrived yet.
+- **Why:** a label belongs to one **Answer**: it stays as the **Conversation** goes on, and goes when Regenerate replaces that **Answer**. Only the browser knows about a Stop.
+- **Alternatives:** state beside the **Conversation**; rejected, a second list to keep in step, and to save in Phase 6.

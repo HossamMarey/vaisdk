@@ -1,10 +1,13 @@
 import { RefreshCw } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "@/common/components/ui/button";
 
 import { CopyButton } from "./copy-button";
 
 interface AnswerActionsProps {
+  /** Shown first, such as the label of an Answer that ended early. */
+  children?: ReactNode;
   /** The Answer's text. Copy is left out when there is none. */
   text?: string;
   copyLabel: string;
@@ -14,20 +17,25 @@ interface AnswerActionsProps {
   onRegenerate?: (() => void) | undefined;
 }
 
-/** What the person can do with an Answer that isn't streaming. */
+/**
+ * Under an Answer that isn't streaming: how it ended, if early, and what the
+ * person can do with it.
+ */
 export const AnswerActions = ({
+  children,
   text,
   copyLabel,
   copiedLabel,
   regenerateLabel,
   onRegenerate,
 }: AnswerActionsProps) => {
-  if (!text && !onRegenerate) {
+  if (!children && !text && !onRegenerate) {
     return null;
   }
 
   return (
-    <div className="flex items-center gap-xs">
+    <div className="flex flex-wrap items-center gap-xs">
+      {children}
       {text ? (
         <CopyButton
           text={text}

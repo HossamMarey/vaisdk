@@ -17,6 +17,7 @@ import {
 
 import { createChatTransport } from "../services/chat-transport.service";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
+import { markStopped } from "../utils/mark-stopped.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
@@ -29,8 +30,15 @@ interface ChatScreenProps {
 const Chat = ({ locale }: ChatScreenProps) => {
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
   const [transport] = useState(() => createChatTransport(getSettings));
-  const { messages, sendMessage, regenerate, status, stop } =
-    useChat<ChatMessage>({ transport });
+  const { messages, setMessages, sendMessage, regenerate, status, stop } =
+    useChat<ChatMessage>({
+      transport,
+      onFinish: ({ message, isAbort }) => {
+        if (isAbort) {
+          setMessages((current) => markStopped(current, message));
+        }
+      },
+    });
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
   /** Asks for the latest Answer again, dropping whatever arrived of it. */
   const handleRegenerate = () => {
@@ -77,6 +85,9 @@ const Chat = ({ locale }: ChatScreenProps) => {
               userMessageLabel={copy.userMessageLabel}
               answerLabel={copy.answerLabel}
               demoNote={copy.demoNote}
+              reasoningLabel={copy.reasoningLabel}
+              stoppedLabel={copy.stoppedLabel}
+              cutOffLabel={copy.cutOffLabel}
               connectAiLabel={aiSettingsCopy.connectAiLabel}
               onConnectAi={isDemoMode ? openDialog : undefined}
               welcomeTitle={copy.welcomeTitle}

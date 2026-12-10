@@ -1,5 +1,6 @@
 import type { UIDataTypes, UIMessage } from "ai";
 
+import type { ErrorCode } from "../ai/error-code.const";
 import type { WebSearchInput, WebSearchResult } from "./tool-call.schema";
 
 /** The tools a Tool call can use, by name. */
@@ -14,6 +15,10 @@ export interface ChatMessageMetadata {
    * question, so the person is told it's a sample.
    */
   isSampleAnswer?: boolean;
+  /** Set on an Answer the person stopped. */
+  errorCode?: Extract<ErrorCode, "aborted">;
+  /** Set on an Answer that hit the output limit before it was complete. */
+  isCutOff?: boolean;
 }
 
 /**
