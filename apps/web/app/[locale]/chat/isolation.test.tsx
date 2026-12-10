@@ -42,6 +42,9 @@ vi.mock("@/modules/chat/components/message-list", async (original) =>
 vi.mock("@/modules/chat/components/composer", async (original) =>
   count(await original(), "Composer", () => "the composer"),
 );
+vi.mock("@/modules/chat/components/queued-messages", async (original) =>
+  count(await original(), "QueuedMessages", () => "the queue"),
+);
 vi.mock("@/modules/chat/components/message-item", async (original) =>
   count(
     await original(),
@@ -99,6 +102,9 @@ it("renders only the streaming Answer while its text arrives", async () => {
   server.holdBefore((_, sentText) => sentText.includes("Bravo"));
   await ask("Second");
   await waitFor(() => expect(getLiveText()).toContain("Bravo"));
+  // With a Queued message waiting, so there is a queue to leave alone.
+  await ask("Third");
+  expect(screen.getByRole("list", { name: "Queued messages" })).toBeDefined();
   renders.length = 0;
 
   server.holdBefore((_, sentText) => sentText.includes("Charlie"));
@@ -108,7 +114,8 @@ it("renders only the streaming Answer while its text arrives", async () => {
   expect([...new Set(renders)]).toEqual(["the streaming Answer"]);
 
   server.release();
+  // The Queued message goes by itself, and gets an Answer too.
   await waitFor(() =>
-    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2),
+    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(3),
   );
 });

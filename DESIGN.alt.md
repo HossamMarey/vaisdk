@@ -219,6 +219,12 @@ components:
     rounded: "{rounded.xl}"
     padding: "{spacing.lg}"
     height: "{spacing.composer-height}"
+  queued-message:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -293,7 +299,8 @@ Corners are **tight and precise**: `sm` (`2px`) for chips, `md` (`4px`) for butt
 
 - **Buttons (`button-primary`, `button-ghost`)**: Squared-off `{rounded.md}` buttons. The primary one has `-hover`, `-pressed` and `-disabled` states.
 - **Messages (`message-user`, `message-assistant`)**: User messages sit in a sand bubble; answers flow directly on the page.
-- **Composer, menus and sheets (`composer`, `popover-menu`, `sheet`)**: Elevated surfaces with a hairline outline.
+- **Composer, menus and sheets (`composer`, `popover-menu`, `sheet`)**: Elevated surfaces with a hairline outline. While an answer streams, the composer's send button becomes Stop; once there is text, it becomes Queue, with an outlined Stop beside it.
+- **Queued Messages (`queued-message`)**: Flat sand rows with a hairline outline above the composer, in sending order, under a muted label. Each has its text and a Remove button; an outlined Send button appears when the queue can be sent.
 - **Tool-Call Card (`tool-call-card`)**: Flat `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. Pending shows the active query with a `{colors.primary}` icon and a `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). Done with sources collapses to a single-line disclosure button (`{colors.success}` icon, tabular count, inline-end chevron, `{colors.primary}` focus ring) that opens to that tool call's unnumbered sources; done with no sources, error (`{colors.danger}`), and stopped (`{colors.on-surface-muted}`) stay flat and non-interactive.
 - **Source Chip, Code Block (`source-chip`, `code-block`)**: Compact, flat, and always `dir="ltr"` for code.
 
