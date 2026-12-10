@@ -16,6 +16,20 @@ type RenderState =
   | { status: "ready"; key: string; svg: string }
   | { status: "error"; key: string };
 
+/** A diagram shrinks to fit down to this share of its size, then scrolls. */
+const MIN_SCALE = 0.75;
+
+/** Stops the labels of a wide diagram from shrinking until nobody can read them. */
+const keepLabelsReadable = (container: HTMLDivElement | null) => {
+  const svg = container?.querySelector("svg");
+  // Mermaid sets the diagram's own width as the most it may take.
+  const width = Number.parseFloat(svg?.style.maxWidth ?? "");
+
+  if (svg && width > 0) {
+    svg.style.minWidth = `${width * MIN_SCALE}px`;
+  }
+};
+
 const readIsDarkScheme = (): boolean =>
   typeof document !== "undefined" &&
   document.documentElement.classList.contains("dark");
@@ -114,6 +128,7 @@ export const MermaidBlock = ({
         className="my-sm flex min-h-56 w-full max-w-full min-w-0 items-center overflow-x-auto rounded-md border border-border bg-surface-elevated p-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div
+          ref={keepLabelsReadable}
           className="w-full [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto"
           dangerouslySetInnerHTML={{ __html: renderState.svg }}
         />

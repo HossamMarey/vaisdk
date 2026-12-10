@@ -260,6 +260,25 @@ describe("Mermaid diagrams on the chat screen", () => {
     expect(figure.getAttribute("lang")).toBe("en");
   });
 
+  it("shrinks a wide diagram only so far, so its labels stay readable", async () => {
+    // As Mermaid writes it: the diagram's own width is the most it may take.
+    mermaidMocks.render.mockResolvedValue({
+      svg: '<svg width="100%" style="max-width: 1320px;"><text>Flow</text></svg>',
+    });
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```mermaid\nflowchart LR\n  A --> B\n```"),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    const figure = await within(getAnswer()).findByRole("figure", {
+      name: "Diagram",
+    });
+    // Three quarters of its own width; a narrower screen scrolls the rest.
+    expect(figure.querySelector("svg")?.style.minWidth).toBe("990px");
+  });
+
   it("draws the Mermaid diagram in the long Scripted answer", async () => {
     const { ask, getAnswer, waitForEnd } = await openChat({
       chooseAnswer: () => ({ answer: LONG_ANSWER, isExactMatch: true }),
