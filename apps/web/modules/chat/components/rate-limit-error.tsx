@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { CHAT_COPY } from "@sahm/i18n";
 
+import { FilledCopy } from "@/common/components/features/filled-copy";
 import type { Locale } from "@/config/locales.const";
 
 import { MAX_AUTO_RETRY_SECONDS } from "../constants/chat.const";
@@ -73,7 +74,9 @@ export const RateLimitError = ({
         countdown ? (
           // A timer isn't read out each time it changes, though the alert is.
           <p role="timer" aria-live="off" className="text-on-surface-muted">
-            {countdown.replace("{seconds}", String(secondsLeft))}
+            <FilledCopy template={countdown}>
+              <bdi>{secondsLeft}</bdi>
+            </FilledCopy>
           </p>
         ) : null
       }

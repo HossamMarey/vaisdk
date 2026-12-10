@@ -3,7 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { useRef, useState } from "react";
 
-import { AI_SETTINGS_COPY, APP_NAME, CHAT_COPY } from "@sahm/i18n";
+import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import type { Locale } from "@/config/locales.const";
@@ -99,7 +99,6 @@ const Chat = ({ locale }: ChatScreenProps) => {
   const shouldShowSuggestions = messages.length === 0 && !isAnswering;
   const isDemoMode = isLoaded && settings?.mode === "demo";
   const copy = CHAT_COPY[locale];
-  const aiSettingsCopy = AI_SETTINGS_COPY[locale];
 
   const handleSelectSuggestion = (prompt: string) => {
     // Suggestions unmount once the Conversation starts, so hand focus to the composer.
@@ -127,20 +126,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
             <MessageList
               messages={messages}
               locale={locale}
-              userMessageLabel={copy.userMessageLabel}
-              answerLabel={copy.answerLabel}
-              demoNote={copy.demoNote}
-              reasoningLabel={copy.reasoningLabel}
-              stoppedLabel={copy.stoppedLabel}
-              cutOffLabel={copy.cutOffLabel}
-              connectAiLabel={aiSettingsCopy.connectAiLabel}
               onConnectAi={isDemoMode ? openDialog : undefined}
-              welcomeTitle={copy.welcomeTitle}
-              welcomeSubtitle={copy.welcomeSubtitle}
-              waitingLabel={copy.waitingLabel}
-              copyLabel={copy.copyLabel}
-              copiedLabel={copy.copiedLabel}
-              regenerateLabel={copy.regenerateLabel}
               isWaiting={isWaiting}
               isAnswering={isAnswering}
               onRegenerate={status === "ready" ? handleRegenerate : undefined}

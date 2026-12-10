@@ -331,7 +331,9 @@ describe("keyboard access and Arabic UI", () => {
       name: "النموذج: Gemini 3.5 Flash-Lite",
     });
     await user.click(modelTrigger);
-    expect(screen.getByText("نماذج Google")).toBeDefined();
+    // The Provider's name is isolated from the heading around it.
+    const providerName = screen.getByText("Google", { selector: "bdi" });
+    expect(providerName.parentElement?.textContent).toBe("نماذج Google");
     expect(
       screen.getByRole("menuitem", { name: "إعدادات الذكاء الاصطناعي" }),
     ).toBeDefined();

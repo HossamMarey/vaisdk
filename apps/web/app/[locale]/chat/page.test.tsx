@@ -769,9 +769,12 @@ describe("chat screen when an Answer fails", () => {
   };
 
   it("shows the error when the route answers 400, and Retry recovers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const { fetch, user } = await askAndBeTurnedDown({});
 
-    expect(await findError()).toBe("Something went wrong.Retry");
+    expect(await findError()).toMatch(
+      /^Something went wrong\.Error ID: [0-9a-f]{8}Retry$/,
+    );
     expect((await fetch.mock.results[0]?.value)?.status).toBe(400);
     expect(document.body.textContent).not.toContain("invalid_request");
 

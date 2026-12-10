@@ -188,6 +188,23 @@ describe("dialog controls and client-side key check", () => {
   });
 
   it.each([
+    ["en", "Google API key"],
+    ["ar", "مفتاح API من Google"],
+  ] as const)(
+    "isolates the Provider's name in the key field's label in %s",
+    async (locale, label) => {
+      await openChat(locale);
+      await screen.findByRole("dialog");
+
+      const [fieldLabel] =
+        screen.getByLabelText<HTMLInputElement>(label).labels ?? [];
+
+      expect(fieldLabel?.textContent).toBe(label);
+      expect(fieldLabel?.querySelector("bdi")?.textContent).toBe("Google");
+    },
+  );
+
+  it.each([
     ["contains spaces", "AIza bad key"],
     ["clearly belongs to OpenAI", "sk-proj-1234567890"],
     ["clearly belongs to Anthropic", "sk-ant-api03-1234567890"],
@@ -241,8 +258,11 @@ describe("reopening, masking, keeping, and removing the key", () => {
     ).toEqual(expect.objectContaining({ state: { settings: savedLive } }));
   });
 
-  it("resets Model and Effort to defaults when saving a replacement key", async () => {
-    window.localStorage.setItem(STORAGE_KEY, savedSettings(savedLive));
+  it("keeps Model and Effort when saving a replacement key", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      savedSettings({ ...savedLive, apiKey: "the-old-key" }),
+    );
     const { user } = await openChat();
 
     await user.click(getSettingsButton());
@@ -252,19 +272,7 @@ describe("reopening, masking, keeping, and removing the key", () => {
     await waitFor(() => expect(queryDialog()).toBeNull());
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
-    ).toEqual(
-      expect.objectContaining({
-        state: {
-          settings: {
-            mode: "live",
-            provider: "google",
-            apiKey: GOOD_API_KEY,
-            model: "gemini-3.5-flash-lite",
-            effort: "medium",
-          },
-        },
-      }),
-    );
+    ).toEqual(expect.objectContaining({ state: { settings: savedLive } }));
   });
 
   it("asks for the new Provider's key, keeping the old settings until it passes", async () => {
@@ -296,12 +304,13 @@ describe("reopening, masking, keeping, and removing the key", () => {
     await user.click(saveButton);
 
     await waitFor(() => expect(queryDialog()).toBeNull());
+    // The Model has to be one of the new Provider's; Effort is any Provider's.
     expect(getSaved()).toEqual({
       mode: "live",
       provider: "openai",
       apiKey: GOOD_API_KEY,
       model: "gpt-6-luna",
-      effort: "medium",
+      effort: "high",
     });
   });
 

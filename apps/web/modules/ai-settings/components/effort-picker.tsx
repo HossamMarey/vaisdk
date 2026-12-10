@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Gauge } from "lucide-react";
+import { Gauge } from "lucide-react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { EFFORTS } from "@sahm/shared";
@@ -15,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@/common/components/ui/dropdown-menu";
 import type { Locale } from "@/config/locales.const";
+
+import { PickerTrigger } from "./picker-trigger";
 
 interface EffortPickerProps {
   locale: Locale;
@@ -37,21 +39,16 @@ export const EffortPicker = ({
   return (
     <DropdownMenu dir={dir}>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
+        <PickerTrigger
           aria-label={`${copy.effortLabel}: ${copy.efforts[effort]}`}
-          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-xs rounded-full border border-border bg-surface px-sm font-label text-label leading-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated focus-visible:outline-none aria-expanded:border-primary aria-expanded:bg-accent aria-expanded:text-on-accent sm:px-md rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar motion-reduce:transition-none"
+          className="shrink-0"
         >
           <Gauge
             className="size-md shrink-0 text-on-surface-muted"
             aria-hidden="true"
           />
           <span>{copy.efforts[effort]}</span>
-          <ChevronDown
-            className="size-md shrink-0 text-on-surface-muted"
-            aria-hidden="true"
-          />
-        </button>
+        </PickerTrigger>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start">
         <DropdownMenuLabel>{copy.effortLabel}</DropdownMenuLabel>

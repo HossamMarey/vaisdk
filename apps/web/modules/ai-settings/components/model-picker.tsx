@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronDown, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { PROVIDERS } from "@sahm/shared";
 import type { ModelInfo, ProviderId } from "@sahm/shared";
 
+import { FilledCopy } from "@/common/components/features/filled-copy";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@/common/components/ui/dropdown-menu";
 import type { Locale } from "@/config/locales.const";
+
+import { PickerTrigger } from "./picker-trigger";
 
 interface ModelPickerProps {
   locale: Locale;
@@ -45,23 +48,22 @@ export const ModelPicker = ({
   return (
     <DropdownMenu dir={dir} open={isOpen} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
+        <PickerTrigger
           aria-label={`${copy.modelLabel}: ${selectedModel.name}`}
-          className="inline-flex h-8 max-w-full min-w-0 cursor-pointer items-center gap-xs rounded-full border border-border bg-surface px-sm font-label text-label leading-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated focus-visible:outline-none aria-expanded:border-primary aria-expanded:bg-accent aria-expanded:text-on-accent sm:px-md rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar motion-reduce:transition-none"
+          className="max-w-full min-w-0"
         >
           <bdi dir="ltr" lang="en" className="truncate">
             {selectedModel.name}
           </bdi>
-          <ChevronDown
-            className="size-md shrink-0 text-on-surface-muted"
-            aria-hidden="true"
-          />
-        </button>
+        </PickerTrigger>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start">
         <DropdownMenuLabel>
-          {copy.modelsHeading.replace("{provider}", provider.name)}
+          <FilledCopy template={copy.modelsHeading}>
+            <bdi dir="ltr" lang="en">
+              {provider.name}
+            </bdi>
+          </FilledCopy>
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={selectedModel.id}

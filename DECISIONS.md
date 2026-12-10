@@ -201,3 +201,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the cards for `invalid_key`, `insufficient_quota` and `model_not_found` offer only the fix. After the person saves a new key or picks another **Model**, the same card also offers Retry.
 - **Why:** without it the question would have to be typed again, and before it, Retry could only fail the same way.
 - **Alternatives:** retry by itself when the settings change; rejected, it spends the person's credit unasked.
+
+## The browser makes an error ID when none came
+
+- **Decision:** an `unknown` failure with no ID from the server, such as a gateway's error page or a request the route couldn't read, gets one in the browser, which logs it to the console.
+- **Why:** the card promises an ID to report, and the server never saw some of these failures.
+- **Alternatives:** show no ID; rejected, the person would have nothing to quote.

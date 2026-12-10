@@ -189,6 +189,31 @@ describe("an unknown failure's card", () => {
       expect(card.textContent).toContain(`${label} ${errorId}`);
     },
   );
+
+  it.each([
+    [
+      "a response that isn't Sahm's",
+      () => new Response("<h1>502 Bad Gateway</h1>", { status: 502 }),
+    ],
+    [
+      "a request Sahm's server can't read",
+      () => Response.json({ error: "invalid_request" }, { status: 400 }),
+    ],
+  ])("has an error ID, logged in the browser, for %s", async (_, respond) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const chat = await openChat();
+    chat.fetch.mockResolvedValueOnce(respond());
+
+    await ask(chat);
+
+    const card = await findCard();
+    const errorId = /Error ID: ([0-9a-f]{8})/.exec(card.textContent)?.[1];
+    expect(errorId).toBeDefined();
+    expect(log.mock.calls.flat()).toContain(errorId);
+    // It's the same one for as long as the card is there to be reported.
+    await chat.user.type(getComposer(), "Not sent yet");
+    expect(card.textContent).toContain(errorId);
+  });
 });
 
 describe("a key check that fails", () => {
@@ -470,8 +495,8 @@ describe("a rate limit", () => {
   });
 
   /** Opens the chat, whose clock only the test moves. */
-  const openTimedChat = async () => {
-    const chat = await openChat();
+  const openTimedChat = async (locale = "en") => {
+    const chat = await openChat(locale);
 
     return {
       ...chat,
@@ -543,6 +568,20 @@ describe("a rate limit", () => {
     await ask(chat, "Something else");
 
     await waitFor(() => expect(getCountdown()).toBe("Retrying in 3s…"));
+  });
+
+  it.each([
+    ["en", "Retrying in 3s…"],
+    ["ar", "ستُعاد المحاولة خلال 3 ث…"],
+  ])("isolates the seconds from the words in %s", async (locale, text) => {
+    const timed = await openTimedChat(locale);
+
+    await askAndWait(3, timed);
+
+    expect(getCountdown()).toBe(text);
+    expect(screen.getByRole("timer").querySelector("bdi")?.textContent).toBe(
+      "3",
+    );
   });
 
   it("waits up to a minute by itself", async () => {

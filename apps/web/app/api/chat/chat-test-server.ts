@@ -24,6 +24,25 @@ export const userMessage = (text: string, id = "message-1") => ({
   parts: [{ type: "text" as const, text }],
 });
 
+/** An Answer as Demo mode leaves it: Tool call, Source, Reasoning and text. */
+export const demoAnswer = (id: string, ...text: string[]) => ({
+  id,
+  role: "assistant",
+  parts: [
+    { type: "step-start" },
+    { type: "reasoning", text: "private thinking" },
+    {
+      type: "tool-webSearch",
+      toolCallId: `${id}-search`,
+      state: "output-available",
+      input: { query: "a search" },
+      output: { sources: [] },
+    },
+    { type: "source-url", sourceId: `${id}-source`, url: "https://a.test/" },
+    ...text.map((piece) => ({ type: "text", text: piece, state: "done" })),
+  ],
+});
+
 /** A request to the chat route. A string is sent as the body, unchanged. */
 export const buildChatRequest = (body: unknown, init?: RequestInit) =>
   new Request(CHAT_URL, {
