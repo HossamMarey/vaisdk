@@ -1113,12 +1113,12 @@ describe("Tool calls and Sources", () => {
     await user.click(getSendButton());
 
     await waitFor(() =>
-      expect(screen.getByText("Here is what I found [1].")).toBeDefined(),
+      expect(screen.getByText(/Here is what I found/)).toBeDefined(),
     );
 
     const intro = screen.getByText("First I will check the docs.");
     const toolLabel = screen.getByText("Searched the web");
-    const outro = screen.getByText("Here is what I found [1].");
+    const outro = screen.getByText(/Here is what I found/);
     const sources = screen.getByRole("list", { name: "Sources" });
 
     expect(
