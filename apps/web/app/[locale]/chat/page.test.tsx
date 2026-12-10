@@ -197,32 +197,6 @@ describe("chat screen", () => {
     ]);
   });
 
-  it("keeps the next message in the composer while an Answer streams", async () => {
-    const { server, fetch, user } = await renderChat();
-    server.holdBefore((_, sentText) => sentText.length > 0);
-
-    await user.type(getComposer(), "First quadratic question");
-    await user.click(getSendButton());
-    await waitFor(() => expect(getAnswers()).toHaveLength(1));
-
-    await user.type(getComposer(), "Second quadratic question{Enter}");
-
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(getComposer().value).toBe("Second quadratic question");
-
-    server.release();
-    await waitForAnswers(1);
-    expect(getComposer().value).toBe("Second quadratic question");
-
-    await user.type(getComposer(), "{Enter}");
-
-    await waitForAnswers(2);
-    expect(getMessages()).toEqual([
-      "First quadratic question",
-      "Second quadratic question",
-    ]);
-  });
-
   it("sends on Enter and adds a line on Shift+Enter", async () => {
     const { fetch, user } = await renderChat();
 

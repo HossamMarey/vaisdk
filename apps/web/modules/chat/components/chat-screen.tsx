@@ -18,6 +18,7 @@ import {
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { createChatTransport } from "../services/chat-transport.service";
+import { createMessageQueueStore } from "../store/message-queue-store";
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { markStopped } from "../utils/mark-stopped.util";
@@ -26,6 +27,7 @@ import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import type { ComposerHandle } from "./composer";
 import { MessageList } from "./message-list";
+import { QueuedMessages } from "./queued-messages";
 import { StarterSuggestions } from "./starter-suggestions";
 
 interface ChatScreenProps {
@@ -42,6 +44,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
   const [failureCount, setFailureCount] = useState(0);
   /** A rate limit is retried automatically once, until an Answer gets through. */
   const [hasAutoRetried, setHasAutoRetried] = useState(false);
+  const [queue] = useState(createMessageQueueStore);
   const [chat] = useState(() => {
     const created: AiChat<ChatMessage> = new AiChat<ChatMessage>({
       transport: createChatTransport(getSettings),
@@ -52,6 +55,13 @@ const Chat = ({ locale }: ChatScreenProps) => {
         }
         if (isAbort) {
           created.messages = markStopped(created.messages, message);
+        }
+        if (!isAbort && !isError) {
+          const next = queue.getState().takeNext();
+
+          if (next) {
+            void created.sendMessage({ text: next.text });
+          }
         }
       },
     });
@@ -88,6 +98,11 @@ const Chat = ({ locale }: ChatScreenProps) => {
     void chat.regenerate();
   };
   const handleSend = (text: string) => {
+    // Asked of the Chat itself: an Answer may have ended since the last render.
+    if (chat.status === "submitted" || chat.status === "streaming") {
+      queue.getState().add(text);
+      return;
+    }
     setHasAutoRetried(false);
     void chat.sendMessage({ text });
   };
@@ -167,11 +182,13 @@ const Chat = ({ locale }: ChatScreenProps) => {
 
         <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">
           <div className="mx-auto w-full max-w-message-max-width">
+            <QueuedMessages queue={queue} locale={locale} />
             <Composer
               ref={composerRef}
               label={copy.composerLabel}
               placeholder={copy.composerPlaceholder}
               sendLabel={copy.sendLabel}
+              queueLabel={copy.queueLabel}
               stopLabel={copy.stopLabel}
               isAnswering={isAnswering}
               inputRef={composerInputRef}
