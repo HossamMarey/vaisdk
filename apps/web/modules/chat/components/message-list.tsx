@@ -6,12 +6,14 @@ interface MessageListProps {
   messages: ChatMessage[];
   userMessageLabel: string;
   answerLabel: string;
+  demoNote: string;
 }
 
 export const MessageList = ({
   messages,
   userMessageLabel,
   answerLabel,
+  demoNote,
 }: MessageListProps) => (
   <div className="flex flex-1 flex-col gap-lg">
     {messages.map((message) => (
@@ -19,6 +21,7 @@ export const MessageList = ({
         key={message.id}
         message={message}
         label={message.role === "user" ? userMessageLabel : answerLabel}
+        demoNote={demoNote}
       />
     ))}
   </div>

@@ -36,6 +36,7 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
         messages={messages}
         userMessageLabel={copy.userMessageLabel}
         answerLabel={copy.answerLabel}
+        demoNote={copy.demoNote}
       />
       <Composer
         label={copy.composerLabel}

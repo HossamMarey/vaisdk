@@ -6,10 +6,12 @@ interface MessageItemProps {
   message: ChatMessage;
   /** Names the Message for screen readers. */
   label: string;
+  /** Shown on an Answer that is only a sample, in the UI locale. */
+  demoNote: string;
 }
 
 /** One Message, its parts in the order they arrived. */
-export const MessageItem = ({ message, label }: MessageItemProps) => (
+export const MessageItem = ({ message, label, demoNote }: MessageItemProps) => (
   <article
     aria-label={label}
     className={cn(
@@ -17,6 +19,11 @@ export const MessageItem = ({ message, label }: MessageItemProps) => (
       message.role === "user" && "self-end rounded-lg bg-muted p-lg",
     )}
   >
+    {message.metadata?.isSampleAnswer && (
+      <p role="note" dir="auto" className="text-body-sm text-muted-foreground">
+        {demoNote}
+      </p>
+    )}
     {message.parts.map((part, index) =>
       part.type === "text" ? <p key={index}>{part.text}</p> : null,
     )}

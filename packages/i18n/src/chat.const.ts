@@ -5,6 +5,8 @@ export const CHAT_COPY = {
     sendLabel: "Send",
     userMessageLabel: "You",
     answerLabel: "Answer",
+    demoNote:
+      "Demo mode: showing a sample answer. Connect a real AI to ask anything.",
   },
   ar: {
     composerLabel: "الرسالة",
@@ -12,5 +14,7 @@ export const CHAT_COPY = {
     sendLabel: "إرسال",
     userMessageLabel: "أنت",
     answerLabel: "الإجابة",
+    demoNote:
+      "الوضع التجريبي: هذه إجابة مُعدّة مسبقًا كمثال. اربط ذكاءً اصطناعيًا حقيقيًا لتسأل عن أي شيء.",
   },
 } as const;
