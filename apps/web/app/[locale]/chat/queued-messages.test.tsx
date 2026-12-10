@@ -235,3 +235,164 @@ describe("sending a Queued message by itself", () => {
     expect(screen.getAllByText("Cut off at the length limit")).not.toEqual([]);
   });
 });
+
+describe("a paused queue", () => {
+  const querySendQueued = () =>
+    screen.queryByRole("button", { name: "Send queued" });
+  const getSendQueued = () =>
+    screen.getByRole("button", { name: "Send queued" });
+
+  /** Two Messages queued behind an Answer that is then stopped. */
+  const stopWithTwoQueued = async (chat: Chat) => {
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question{Enter}");
+    await chat.user.type(getComposer(), "Third quadratic question{Enter}");
+    await chat.user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(getSendQueued()).toBeDefined());
+  };
+
+  it("waits after Stop, until its Send button is pressed", async () => {
+    const chat = await openChat();
+
+    await stopWithTwoQueued(chat);
+
+    expect(chat.fetch).toHaveBeenCalledTimes(1);
+    expect(getQueued()).toEqual([
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+
+    await chat.user.click(getSendQueued());
+
+    expect(document.activeElement).toBe(getComposer());
+    await waitFor(() => expect(getMessages()).toHaveLength(3));
+    await waitFor(() => expect(getAnswers().at(-1)).toContain(ANSWER_END));
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+    expect(queryQueue()).toBeNull();
+    expect(querySendQueued()).toBeNull();
+  });
+
+  it("offers Send only while no Answer is streaming", async () => {
+    const chat = await openChat();
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question{Enter}");
+    expect(querySendQueued()).toBeNull();
+
+    await chat.user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(getSendQueued()).toBeDefined());
+
+    chat.server.holdBefore((next) => next.type === "start");
+    await chat.user.click(screen.getByRole("button", { name: "Regenerate" }));
+
+    await waitFor(() => expect(querySendQueued()).toBeNull());
+    chat.server.release();
+    await waitFor(() => expect(getSendQueued()).toBeDefined());
+  });
+
+  it("sends a Message from the composer at once, ahead of the queue, and stays paused", async () => {
+    const chat = await openChat();
+    await stopWithTwoQueued(chat);
+
+    await chat.user.type(getComposer(), "Urgent quadratic question{Enter}");
+
+    await waitFor(() => expect(getAnswers().at(-1)).toContain(ANSWER_END));
+    await waitFor(() => expect(getSendQueued()).toBeDefined());
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Urgent quadratic question",
+    ]);
+    expect(getQueued()).toEqual([
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+    expect(chat.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("adds what is queued during a later Answer to the end, still paused", async () => {
+    const chat = await openChat();
+    await stopWithTwoQueued(chat);
+    await askAndHold(chat, "Urgent quadratic question");
+
+    await chat.user.type(getComposer(), "Fourth quadratic question{Enter}");
+    chat.server.release();
+
+    await waitFor(() => expect(getSendQueued()).toBeDefined());
+    expect(getQueued()).toEqual([
+      "Second quadratic question",
+      "Third quadratic question",
+      "Fourth quadratic question",
+    ]);
+  });
+
+  it("is over once it's emptied, so the next Queued message sends itself", async () => {
+    const chat = await openChat();
+    await stopWithTwoQueued(chat);
+
+    for (const button of screen.getAllByRole("button", { name: "Remove" })) {
+      await chat.user.click(button);
+    }
+    expect(queryQueue()).toBeNull();
+    expect(querySendQueued()).toBeNull();
+
+    await askAndHold(chat, "Fourth quadratic question");
+    await chat.user.type(getComposer(), "Fifth quadratic question{Enter}");
+    chat.server.release();
+
+    await waitFor(() =>
+      expect(getMessages().at(-1)).toBe("Fifth quadratic question"),
+    );
+  });
+
+  it("waits after a failure, even once Retry works", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const chat = await openChat();
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question{Enter}");
+
+    chat.server.fail(new TypeError("network error"));
+
+    await screen.findByRole("alert");
+    expect(getQueued()).toEqual(["Second quadratic question"]);
+    expect(getSendQueued()).toBeDefined();
+
+    await chat.user.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => expect(getAnswers().at(-1)).toContain(ANSWER_END));
+    await waitFor(() => expect(getSendQueued()).toBeDefined());
+    expect(getQueued()).toEqual(["Second quadratic question"]);
+    expect(chat.fetch).toHaveBeenCalledTimes(2);
+
+    await chat.user.click(getSendQueued());
+
+    await waitFor(() => expect(getAnswers()).toHaveLength(2));
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Second quadratic question",
+    ]);
+  });
+
+  it("is cleared by starting a new Conversation", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    saveLiveSettings();
+    const chat = await openChat();
+    chat.server.provider.holdBefore((sentText) => sentText.length > 0);
+    await chat.user.type(getComposer(), "First question{Enter}");
+    await waitFor(() => expect(getAnswers()).toEqual(["A real"]));
+    await chat.user.type(getComposer(), "Second question{Enter}");
+    chat.server.provider.fail(new TypeError("terminated"));
+    await screen.findByRole("alert");
+    chat.server.provider.respondWith(413, { error: { message: "too long" } });
+    await chat.user.click(screen.getByRole("button", { name: "Retry" }));
+
+    await chat.user.click(
+      await screen.findByRole("button", { name: "New conversation" }),
+    );
+
+    expect(queryQueue()).toBeNull();
+    expect(getMessages()).toEqual([]);
+  });
+});

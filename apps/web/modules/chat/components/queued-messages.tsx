@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { SendHorizontal, X } from "lucide-react";
 import { useId } from "react";
 import { useStore } from "zustand";
 
@@ -15,6 +15,10 @@ import { getTextLang } from "../utils/get-text-lang.util";
 interface QueuedMessagesProps {
   queue: MessageQueueStore;
   locale: Locale;
+  /** While true, the queue waits for the Answer, so it can't be sent. */
+  isAnswering: boolean;
+  /** Sends the next Queued message, ending a pause. */
+  onSend: () => void;
   /** Called when the control with focus goes away. */
   onFocusLost: () => void;
 }
@@ -23,52 +27,84 @@ interface QueuedMessagesProps {
 export const QueuedMessages = ({
   queue,
   locale,
+  isAnswering,
+  onSend,
   onFocusLost,
 }: QueuedMessagesProps) => {
   const messages = useStore(queue, (state) => state.messages);
+  const isPaused = useStore(queue, (state) => state.isPaused);
   const idPrefix = useId();
   const copy = CHAT_COPY[locale];
 
   if (messages.length === 0) {
     return null;
   }
+  const handleSend = () => {
+    onSend();
+    onFocusLost();
+  };
   const handleRemove = (id: string) => {
     queue.getState().remove(id);
     onFocusLost();
   };
 
   return (
-    <ol
-      aria-label={copy.queuedMessagesLabel}
-      className="mb-sm flex max-h-48 flex-col gap-xs overflow-y-auto"
-    >
-      {messages.map(({ id, text }) => (
-        <li
-          key={id}
-          className="flex items-center gap-sm rounded-md border border-border bg-surface-muted py-xs ps-md pe-xs"
+    <div className="mb-sm flex flex-col gap-xs">
+      <div className="flex flex-wrap items-center justify-between gap-sm ps-md">
+        <p
+          id={`${idPrefix}-title`}
+          className="font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
         >
-          <p
-            id={`${idPrefix}-${id}`}
-            dir="auto"
-            lang={getTextLang(text)}
-            className="line-clamp-2 min-w-0 flex-1 text-start font-body-sm text-body-sm leading-body-sm whitespace-pre-wrap text-on-surface wrap-break-word rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
-          >
-            {text}
-          </p>
+          {isPaused ? copy.queuePausedLabel : copy.queueWaitingLabel}
+        </p>
+        {isAnswering ? null : (
           <Button
-            variant="ghost"
-            size="icon-lg"
+            variant="outline"
+            size="lg"
             type="button"
-            aria-label={copy.removeQueuedLabel}
-            aria-describedby={`${idPrefix}-${id}`}
-            title={copy.removeQueuedLabel}
-            onClick={() => handleRemove(id)}
-            className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+            onClick={handleSend}
+            className="rounded-md font-label text-label leading-label text-on-surface motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
-            <X className="size-lg" aria-hidden="true" />
+            <SendHorizontal
+              className="size-lg rtl:-scale-x-100"
+              aria-hidden="true"
+            />
+            {copy.sendQueuedLabel}
           </Button>
-        </li>
-      ))}
-    </ol>
+        )}
+      </div>
+      <ol
+        aria-label={copy.queuedMessagesLabel}
+        className="flex max-h-48 flex-col gap-xs overflow-y-auto"
+      >
+        {messages.map(({ id, text }) => (
+          <li
+            key={id}
+            className="flex items-center gap-sm rounded-md border border-border bg-surface-muted py-xs ps-md pe-xs"
+          >
+            <p
+              id={`${idPrefix}-${id}`}
+              dir="auto"
+              lang={getTextLang(text)}
+              className="line-clamp-2 min-w-0 flex-1 text-start font-body-sm text-body-sm leading-body-sm whitespace-pre-wrap text-on-surface wrap-break-word rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+            >
+              {text}
+            </p>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              type="button"
+              aria-label={copy.removeQueuedLabel}
+              aria-describedby={`${idPrefix}-${id}`}
+              title={copy.removeQueuedLabel}
+              onClick={() => handleRemove(id)}
+              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+            >
+              <X className="size-lg" aria-hidden="true" />
+            </Button>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 };

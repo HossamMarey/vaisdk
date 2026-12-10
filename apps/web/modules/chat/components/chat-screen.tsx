@@ -56,12 +56,15 @@ const Chat = ({ locale }: ChatScreenProps) => {
         if (isAbort) {
           created.messages = markStopped(created.messages, message);
         }
-        if (!isAbort && !isError) {
-          const next = queue.getState().takeNext();
+        // Stop or a failure leaves the Queued messages for the person to send.
+        if (isAbort || isError) {
+          queue.getState().pause();
+          return;
+        }
+        const next = queue.getState().takeNext();
 
-          if (next) {
-            void created.sendMessage({ text: next.text });
-          }
+        if (next) {
+          void created.sendMessage({ text: next.text });
         }
       },
     });
@@ -106,8 +109,16 @@ const Chat = ({ locale }: ChatScreenProps) => {
     setHasAutoRetried(false);
     void chat.sendMessage({ text });
   };
+  const handleSendQueued = () => {
+    const next = queue.getState().resume();
+
+    if (next) {
+      handleSend(next.text);
+    }
+  };
   const handleNewConversation = () => {
     setHasAutoRetried(false);
+    queue.getState().clear();
     chat.messages = [];
     chat.clearError();
     focusComposer();
@@ -185,6 +196,8 @@ const Chat = ({ locale }: ChatScreenProps) => {
             <QueuedMessages
               queue={queue}
               locale={locale}
+              isAnswering={isAnswering}
+              onSend={handleSendQueued}
               onFocusLost={focusComposer}
             />
             <Composer
