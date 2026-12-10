@@ -20,6 +20,34 @@ const LOCALES = {
 
 type Copy = (typeof LOCALES)["en"];
 
+/** A draft with every kind of Markdown in it. */
+const DRAFTS: Record<string, string[]> = {
+  en: [
+    "a **bold** *italic* ~~gone~~ `code` end",
+    "[docs](https://example.com) <https://sahm.example>",
+    "## Title",
+    "- item",
+    "1. first",
+    "> quoted",
+    "```ts",
+    "const a = 1;",
+    "```",
+    "last",
+  ],
+  ar: [
+    "هذه **غليظة** *مائلة* ~~محذوفة~~ `شيفرة` هنا",
+    "[المستندات](https://example.com) هنا",
+    "## عنوان",
+    "- عنصر",
+    "1. أول",
+    "> اقتباس",
+    "```ts",
+    "const a = 1;",
+    "```",
+    "النهاية",
+  ],
+};
+
 interface InlineKind {
   name: string;
   write: (word: string) => string;
@@ -95,6 +123,17 @@ const typeLines = async (page: Page, lines: string[]) => {
   }
 };
 
+/** Does `send`, and gives back the text of the Message it sent. */
+const readSentText = async (page: Page, send: () => Promise<unknown>) => {
+  const request = page.waitForRequest("**/api/chat");
+  await send();
+  const { messages } = (await request).postDataJSON() as {
+    messages: { parts: { type: string; text?: string }[] }[];
+  };
+
+  return messages.at(-1)?.parts.find(({ type }) => type === "text")?.text;
+};
+
 /** What is drawn in front of an element by its style sheet. */
 const readBullet = (marker: Locator) =>
   marker.evaluate((element) => getComputedStyle(element, "::before").content);
@@ -109,6 +148,50 @@ const press = async (page: Page, key: string, count: number) => {
 const ARROWS: Record<string, { back: string; on: string }> = {
   en: { back: "ArrowLeft", on: "ArrowRight" },
   ar: { back: "ArrowRight", on: "ArrowLeft" },
+};
+
+/** Which line the cursor is on, how far along, and which way the line runs. */
+const readCursor = (composer: Locator) =>
+  composer.evaluate((box) => {
+    const { focusNode, focusOffset } = getSelection()!;
+    const lines = [...box.querySelectorAll("p")];
+    const line = lines.findIndex((element) => element.contains(focusNode));
+    const before = document.createRange();
+    before.setStart(lines[line]!, 0);
+    before.setEnd(focusNode!, focusOffset);
+
+    return {
+      line,
+      offset: before.toString().length,
+      direction: getComputedStyle(lines[line]!).direction,
+    };
+  });
+
+/**
+ * Presses the arrow that goes one way, as it is in the cursor's line, until the
+ * cursor arrives. `presses` is one for each character, so a cursor that gets
+ * stuck anywhere never arrives.
+ */
+const walk = async (
+  page: Page,
+  composer: Locator,
+  way: "back" | "on",
+  presses: number,
+  hasArrived: (cursor: { line: number; offset: number }) => boolean,
+) => {
+  for (let count = 0; count <= presses; count += 1) {
+    const cursor = await readCursor(composer);
+
+    if (hasArrived(cursor)) {
+      return;
+    }
+    await page.keyboard.press(
+      ARROWS[cursor.direction === "rtl" ? "ar" : "en"]![way],
+    );
+  }
+  throw new Error(
+    `The cursor stopped at ${JSON.stringify(await readCursor(composer))}`,
+  );
 };
 
 for (const [locale, copy] of Object.entries(LOCALES)) {
@@ -294,6 +377,163 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
         await expect(line(index)).toHaveAttribute("lang", "en");
       }
       await expect(line(5)).toHaveCSS("direction", "rtl");
+    });
+
+    test("sends exactly what was typed", async ({ page }) => {
+      await openEditor(page, locale, copy);
+      const draft = DRAFTS[locale]!;
+
+      await typeLines(page, draft);
+      const sent = await readSentText(page, () => page.keyboard.press("Enter"));
+
+      expect(sent).toBe(draft.join("\n"));
+    });
+
+    test("moves the cursor from the start to the end without getting stuck", async ({
+      page,
+    }) => {
+      // WebKit takes a while over each of a hundred-odd key presses.
+      test.slow();
+      const composer = await openEditor(page, locale, copy);
+      const draft = DRAFTS[locale]!;
+      const text = draft.join("\n");
+      await typeLines(page, draft);
+      await press(page, "ArrowUp", draft.length * 2);
+      await page.keyboard.press("Home");
+
+      await walk(page, composer, "on", text.length, ({ line, offset }) => {
+        return line === draft.length - 1 && offset === draft.at(-1)!.length;
+      });
+      await page.keyboard.type("X");
+
+      const sent = await readSentText(page, () => page.keyboard.press("Enter"));
+      expect(sent).toBe(`${text}X`);
+    });
+
+    test("moves the cursor from the end to the start without getting stuck", async ({
+      page,
+    }) => {
+      // WebKit takes a while over each of a hundred-odd key presses.
+      test.slow();
+      const composer = await openEditor(page, locale, copy);
+      const draft = DRAFTS[locale]!;
+      const text = draft.join("\n");
+      await typeLines(page, draft);
+
+      await walk(page, composer, "back", text.length, ({ line, offset }) => {
+        return line === 0 && offset === 0;
+      });
+      await page.keyboard.type("X");
+
+      const sent = await readSentText(page, () => page.keyboard.press("Enter"));
+      expect(sent).toBe(`X${text}`);
+    });
+
+    test("keeps the text still under the pointer until a click is over", async ({
+      page,
+    }) => {
+      const { before, styled, after } = copy;
+      const composer = await openEditor(page, locale, copy);
+      const line = composer.locator("p").first();
+      await typeLines(page, [`${before} **${styled}** ${after}`, ""]);
+
+      await findText(composer, styled).hover();
+      await page.mouse.down();
+      // Long enough for the cursor to have moved there.
+      await page.waitForTimeout(200);
+      await expectToShow(line, `${before} ${styled} ${after}`);
+      await page.mouse.up();
+
+      await expectToShow(line, `${before} **${styled}** ${after}`);
+      expect(await page.evaluate(() => getSelection()?.toString())).toBe("");
+    });
+
+    /**
+     * Composes words the way an input method does, one step at a time, and
+     * counts the compositions that started and ended.
+     */
+    const openInputMethod = async (page: Page, composer: Locator) => {
+      await composer.evaluate((box) => {
+        for (const type of ["compositionstart", "compositionend"]) {
+          box.addEventListener(type, () => {
+            box.dataset[type] = String(Number(box.dataset[type] ?? 0) + 1);
+          });
+        }
+      });
+      const session = await page.context().newCDPSession(page);
+
+      return {
+        compose: async (text: string) => {
+          await session.send("Input.imeSetComposition", {
+            text,
+            selectionStart: text.length,
+            selectionEnd: text.length,
+          });
+          // Long enough for the editor to have read it.
+          await page.waitForTimeout(100);
+        },
+        commit: (text: string) => session.send("Input.insertText", { text }),
+        /** One composition has started, and it hasn't been cut short. */
+        expectStillComposing: async () => {
+          await expect(composer).toHaveAttribute("data-compositionstart", "1");
+          await expect(composer).not.toHaveAttribute(
+            "data-compositionend",
+            /./,
+          );
+        },
+      };
+    };
+
+    const CHROMIUM_ONLY = "Only Chromium can be told to compose a word.";
+
+    test("leaves an IME word alone until it is finished", async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== "chromium", CHROMIUM_ONLY);
+      const composer = await openEditor(page, locale, copy);
+      const line = composer.locator("p").first();
+      const inputMethod = await openInputMethod(page, composer);
+      await page.keyboard.type(`**${copy.before}`);
+
+      // The word being composed closes the bold.
+      for (const word of ["ك", "كل", "كلمة", "كلمة**"]) {
+        await inputMethod.compose(word);
+        await expectToShow(line, `**${copy.before}${word}`);
+        await expect(composer.locator("p span")).toHaveCount(0);
+      }
+      await inputMethod.expectStillComposing();
+      await inputMethod.commit("كلمة**");
+
+      await expect(findText(composer, `${copy.before}كلمة`)).toHaveCSS(
+        "font-weight",
+        "600",
+      );
+      const sent = await readSentText(page, () => page.keyboard.press("Enter"));
+      expect(sent).toBe(`**${copy.before}كلمة**`);
+    });
+
+    test("hides no markers while a word is composed beside them", async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== "chromium", CHROMIUM_ONLY);
+      const composer = await openEditor(page, locale, copy);
+      const line = composer.locator("p").first();
+      const inputMethod = await openInputMethod(page, composer);
+      await page.keyboard.type(`**${copy.styled}**`);
+
+      for (const word of ["ك", "كل", "كلمة"]) {
+        await inputMethod.compose(word);
+        // The cursor has left the bold, but its markers wait for the word.
+        await expectToShow(line, `**${copy.styled}**${word}`);
+      }
+      await inputMethod.expectStillComposing();
+      await inputMethod.commit("كلمة");
+
+      await expectToShow(line, `${copy.styled}كلمة`);
+      const sent = await readSentText(page, () => page.keyboard.press("Enter"));
+      expect(sent).toBe(`**${copy.styled}**كلمة`);
     });
   });
 }

@@ -3,12 +3,16 @@
  * markers around a stretch show while the cursor is by it, and hide when it
  * leaves.
  *
+ * The drawing holds still while an input method is composing a word, because
+ * changing the text around the word can cut it off, and while the mouse button
+ * is down, so that nothing moves under the pointer.
+ *
  * Only `composer-editor.service` imports this, so it stays out of the page's
  * first download.
  */
 import { Extension } from "@tiptap/core";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import {
   BULLET_ATTRIBUTE,
@@ -38,6 +42,9 @@ interface LiveMarkdownState {
 }
 
 const key = new PluginKey<LiveMarkdownState>("liveMarkdown");
+
+/** Just after ProseMirror has finished with a composed word. */
+const AFTER_COMPOSITION_MS = 50;
 
 const decorate = (
   { doc, selection }: EditorState,
@@ -103,9 +110,14 @@ const decorate = (
   ]);
 };
 
-const createState = (state: EditorState): LiveMarkdownState => {
+const read = (state: EditorState) => {
   const text = readEditorText(state.doc);
-  const styling = readMarkdownStyling(text);
+
+  return { text, styling: readMarkdownStyling(text) };
+};
+
+const createState = (state: EditorState): LiveMarkdownState => {
+  const { text, styling } = read(state);
 
   return { text, styling, decorations: decorate(state, text, styling) };
 };
@@ -137,19 +149,92 @@ export const readLineProse = (state: EditorState): (string | undefined)[] => {
 
 export const LiveMarkdown = Extension.create({
   name: "liveMarkdown",
-  addProseMirrorPlugins: () => [
-    new Plugin<LiveMarkdownState>({
-      key,
-      state: {
-        init: (_, state) => createState(state),
-        apply: (transaction, previous, _, state) =>
-          transaction.docChanged || transaction.selectionSet
-            ? createState(state)
-            : previous,
-      },
-      props: {
-        decorations: (state) => key.getState(state)?.decorations,
-      },
-    }),
-  ],
+  addProseMirrorPlugins: () => {
+    let view: EditorView | undefined;
+    let isPressed = false;
+
+    return [
+      new Plugin<LiveMarkdownState>({
+        key,
+        state: {
+          init: (_, state) => createState(state),
+          apply: (transaction, previous, _, state) => {
+            const isAskedFor = transaction.getMeta(key) === true;
+
+            if (
+              !transaction.docChanged &&
+              !transaction.selectionSet &&
+              !isAskedFor
+            ) {
+              return previous;
+            }
+            if (view?.composing) {
+              // The text is read all the same, for each line's direction.
+              return {
+                ...read(state),
+                decorations: previous.decorations.map(
+                  transaction.mapping,
+                  transaction.doc,
+                ),
+              };
+            }
+            return isPressed && !transaction.docChanged
+              ? previous
+              : createState(state);
+          },
+        },
+        props: {
+          decorations: (state) => key.getState(state)?.decorations,
+        },
+        view: (editorView) => {
+          view = editorView;
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const listening = new AbortController();
+          const { signal } = listening;
+          const page = editorView.dom.ownerDocument;
+
+          /** Draws again, once what held the drawing still is over. */
+          const redraw = (delay: number) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              if (!editorView.composing) {
+                editorView.dispatch(editorView.state.tr.setMeta(key, true));
+              }
+            }, delay);
+          };
+          const release = () => {
+            if (isPressed) {
+              isPressed = false;
+              redraw(0);
+            }
+          };
+
+          // Ahead of ProseMirror, which may move the cursor as it hears this.
+          editorView.dom.addEventListener(
+            "mousedown",
+            (event) => {
+              isPressed = event.button === 0;
+            },
+            { capture: true, signal },
+          );
+          // Wherever the button is let go, even if that is never reported.
+          for (const type of ["mouseup", "dragend", "keydown"]) {
+            page.addEventListener(type, release, { capture: true, signal });
+          }
+          editorView.dom.addEventListener(
+            "compositionend",
+            () => redraw(AFTER_COMPOSITION_MS),
+            { signal },
+          );
+
+          return {
+            destroy: () => {
+              clearTimeout(timer);
+              listening.abort();
+            },
+          };
+        },
+      }),
+    ];
+  },
 });
