@@ -51,9 +51,9 @@ describe("chartSpecSchema", () => {
     expect(chartSpecSchema.safeParse({ ...VALID_BAR, xKey: "" }).success).toBe(
       false,
     );
-    expect(chartSpecSchema.safeParse({ ...VALID_BAR, series: [] }).success).toBe(
-      false,
-    );
+    expect(
+      chartSpecSchema.safeParse({ ...VALID_BAR, series: [] }).success,
+    ).toBe(false);
     expect(chartSpecSchema.safeParse({ ...VALID_BAR, data: [] }).success).toBe(
       false,
     );

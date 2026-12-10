@@ -117,7 +117,7 @@ describe("a formatted Answer", () => {
       }),
     ).toBeDefined();
     expect(textsOf(getAnswer(), "h3")).toContain("A checklist");
-    expect(getAnswer().querySelectorAll("table")).toHaveLength(2);
+    expect(getAnswer().querySelectorAll("table:not(.sr-only)")).toHaveLength(2);
     expect(getAnswer().querySelector("blockquote")?.textContent).toContain(
       "A good streaming interface is one nobody notices.",
     );
