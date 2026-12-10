@@ -3,6 +3,7 @@ import { BRAND_GUIDE_COPY } from "@sahm/i18n";
 import type { Locale } from "@/config/locales.const";
 
 import type { RadiusEntry, SpacingEntry } from "../types/brand-guide.types";
+import { SectionHeading } from "./section-heading";
 
 interface SpacingRadiusSectionProps {
   spacing: readonly SpacingEntry[];
@@ -20,15 +21,11 @@ export const SpacingRadiusSection = ({
   const layoutDimensions = spacing.filter((entry) => entry.isLayoutDimension);
 
   return (
-    <section id="spacing-radius" className="scroll-mt-20 space-y-2xl">
-      <div className="space-y-xs">
-        <h2 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg text-on-surface rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar">
-          {copy.heading}
-        </h2>
-        <p className="max-w-message-max-width text-body-md leading-body-md text-on-surface-muted rtl:text-body-md-ar rtl:leading-body-md-ar">
-          {copy.description}
-        </p>
-      </div>
+    <section
+      id="spacing-radius"
+      className="scroll-mt-lg space-y-2xl md:scroll-mt-composer-height"
+    >
+      <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="grid grid-cols-1 gap-2xl lg:grid-cols-2">
         <div className="space-y-md">
@@ -39,9 +36,9 @@ export const SpacingRadiusSection = ({
             {scaleSteps.map((entry) => (
               <div
                 key={entry.name}
-                className="flex items-center justify-between gap-lg py-md"
+                className="grid grid-cols-3 items-center gap-lg py-md"
               >
-                <div className="flex min-w-28 items-baseline gap-md">
+                <div className="col-span-1 flex items-baseline gap-md">
                   <bdi
                     dir="ltr"
                     className="font-code text-body-sm font-medium text-on-surface"
@@ -55,7 +52,7 @@ export const SpacingRadiusSection = ({
                     {entry.value}px
                   </bdi>
                 </div>
-                <div className="flex flex-1 items-center">
+                <div className="col-span-2 flex items-center">
                   <div
                     className="h-md rounded-sm bg-primary"
                     style={{ width: `${entry.value}px` }}
@@ -99,16 +96,19 @@ export const SpacingRadiusSection = ({
         </div>
       </div>
 
-      <div id="radius" className="scroll-mt-20 space-y-md">
+      <div
+        id="radius"
+        className="scroll-mt-lg space-y-md md:scroll-mt-composer-height"
+      >
         <h3 className="border-b border-border pb-sm text-heading-sm font-semibold text-on-surface rtl:text-heading-sm-ar">
           {copy.radiusScaleTitle}
         </h3>
         <div className="grid grid-cols-2 gap-lg sm:grid-cols-3 lg:grid-cols-5">
           {radii.map((entry) => (
             <div key={entry.name} className="flex flex-col gap-sm">
-              <div className="flex h-24 items-center justify-center rounded-md border border-border bg-surface-elevated p-md">
+              <div className="flex items-center justify-center rounded-md border border-border bg-surface-elevated p-lg">
                 <div
-                  className="h-14 w-full border-2 border-primary bg-accent"
+                  className="h-3xl w-full border-2 border-primary bg-accent"
                   style={{ borderRadius: `${entry.value}px` }}
                 />
               </div>
@@ -119,9 +119,18 @@ export const SpacingRadiusSection = ({
                 >
                   {entry.name}
                 </bdi>
-                <span className="font-code text-on-surface-muted tabular-nums">
-                  {entry.isPill ? copy.pillLabel : `${entry.value}px`}
-                </span>
+                {entry.isPill ? (
+                  <span className="text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar">
+                    {copy.pillLabel}
+                  </span>
+                ) : (
+                  <bdi
+                    dir="ltr"
+                    className="font-code text-on-surface-muted tabular-nums"
+                  >
+                    {entry.value}px
+                  </bdi>
+                )}
               </div>
             </div>
           ))}

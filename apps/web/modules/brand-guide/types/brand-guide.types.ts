@@ -15,6 +15,8 @@ export interface ColorSwatchEntry {
   readonly pairedTokenName: string | null;
   readonly lightPairHex: string | null;
   readonly darkPairHex: string | null;
+  readonly lightLabelHex: string | null;
+  readonly darkLabelHex: string | null;
   readonly lightContrast: number | null;
   readonly darkContrast: number | null;
   readonly isTextToken: boolean;
@@ -66,7 +68,7 @@ export interface ComponentTokenSpec {
 
 export interface ComponentStateVariant {
   readonly name: string;
-  readonly stateKey: "hover" | "pressed" | "disabled" | "active";
+  readonly stateKey: string;
   readonly token: ComponentTokenSpec;
 }
 

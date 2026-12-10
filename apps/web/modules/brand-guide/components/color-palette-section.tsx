@@ -7,10 +7,12 @@ import type {
   ColorGroupSection,
   ColorSwatchEntry,
 } from "../types/brand-guide.types";
+import { SectionHeading } from "./section-heading";
 
 interface ColorSwatchTileProps {
   hex: string | null;
   pairHex: string | null;
+  labelHex: string | null;
   contrast: number | null;
   schemeLabel: string;
   noDarkVariantLabel: string;
@@ -22,6 +24,7 @@ interface ColorSwatchTileProps {
 const ColorSwatchTile = ({
   hex,
   pairHex,
+  labelHex,
   contrast,
   schemeLabel,
   noDarkVariantLabel,
@@ -44,8 +47,8 @@ const ColorSwatchTile = ({
 
   const previewStyle = isBorderToken
     ? {
-        backgroundColor: pairHex ?? undefined,
-        borderColor: hex,
+        backgroundColor: hex,
+        color: labelHex ?? undefined,
       }
     : isTextToken
       ? {
@@ -62,7 +65,7 @@ const ColorSwatchTile = ({
   return (
     <div className="flex flex-col gap-xs">
       <div
-        className="flex h-16 items-end justify-between rounded-md border border-border px-md py-sm"
+        className="flex h-composer-height items-end justify-between rounded-md border border-border px-md py-sm"
         style={previewStyle}
       >
         <span className="text-heading-md font-semibold">
@@ -114,6 +117,7 @@ const ColorSwatchRow = ({ entry, copy }: ColorSwatchRowProps) => (
       <ColorSwatchTile
         hex={entry.lightHex}
         pairHex={entry.lightPairHex}
+        labelHex={entry.lightLabelHex}
         contrast={entry.lightContrast}
         schemeLabel={copy.lightLabel}
         noDarkVariantLabel={copy.noDarkVariant}
@@ -124,6 +128,7 @@ const ColorSwatchRow = ({ entry, copy }: ColorSwatchRowProps) => (
       <ColorSwatchTile
         hex={entry.darkHex}
         pairHex={entry.darkPairHex}
+        labelHex={entry.darkLabelHex}
         contrast={entry.darkContrast}
         schemeLabel={copy.darkLabel}
         noDarkVariantLabel={copy.noDarkVariant}
@@ -147,15 +152,11 @@ export const ColorPaletteSection = ({
   const copy = BRAND_GUIDE_COPY[locale].colors;
 
   return (
-    <section id="colors" className="scroll-mt-20 space-y-xl">
-      <div className="space-y-xs">
-        <h2 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg text-on-surface rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar">
-          {copy.heading}
-        </h2>
-        <p className="max-w-message-max-width text-body-md leading-body-md text-on-surface-muted rtl:text-body-md-ar rtl:leading-body-md-ar">
-          {copy.description}
-        </p>
-      </div>
+    <section
+      id="colors"
+      className="scroll-mt-lg space-y-xl md:scroll-mt-composer-height"
+    >
+      <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="space-y-2xl">
         {groups.map((group) => (

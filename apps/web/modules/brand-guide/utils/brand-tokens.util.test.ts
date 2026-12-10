@@ -9,6 +9,7 @@ import {
   buildRadiusEntries,
   buildSpacingEntries,
   buildTypographyPairs,
+  resolveComponentTypography,
 } from "./brand-tokens.util";
 
 describe("brand-tokens.util", () => {
@@ -33,6 +34,11 @@ describe("brand-tokens.util", () => {
     expect(disabledBg?.darkHex).toBeNull();
     expect(disabledBg?.pairedTokenName).toBe("on-disabled");
     expect(disabledBg?.lightContrast).toBeGreaterThanOrEqual(4.5);
+
+    const border = entries.find((entry) => entry.name === "border");
+    expect(border?.isBorderToken).toBe(true);
+    expect(border?.lightLabelHex).toBe(tokens.colors["on-surface"]);
+    expect(border?.darkLabelHex).toBe(tokens.colors["on-surface-dark"]);
   });
 
   it("pairs every Latin typography token with its Arabic sibling and keeps code separate", () => {
@@ -93,5 +99,44 @@ describe("brand-tokens.util", () => {
     expect(popoverMenu?.states.map((state) => state.stateKey)).toEqual([
       "active",
     ]);
+
+    const extended = buildComponentGroups({
+      ...components,
+      "button-ghost-hover": { backgroundColor: tokens.colors["surface-muted"] },
+      "composer-focus": { backgroundColor: tokens.colors["surface-elevated"] },
+    });
+    expect(
+      extended
+        .find((group) => group.baseName === "button-ghost")
+        ?.states.map((state) => state.stateKey),
+    ).toEqual(["hover"]);
+    expect(
+      extended
+        .find((group) => group.baseName === "composer")
+        ?.states.map((state) => state.stateKey),
+    ).toEqual(["focus"]);
+  });
+
+  it("resolves Arabic typography tokens with zero letter-spacing under RTL", () => {
+    const latinLabel = components["button-primary"].typography;
+    expect(
+      resolveComponentTypography(latinLabel, "en", tokens.typography),
+    ).toEqual(latinLabel);
+
+    const arabicLabel = resolveComponentTypography(
+      latinLabel,
+      "ar",
+      tokens.typography,
+    );
+    expect(arabicLabel?.fontFamily).toBe(
+      tokens.typography["label-ar"].fontFamily,
+    );
+    expect(arabicLabel?.fontSize).toBe(tokens.typography["label-ar"].fontSize);
+    expect(arabicLabel?.letterSpacing).toBe(0);
+
+    const codeSpec = components["code-block"].typography;
+    expect(
+      resolveComponentTypography(codeSpec, "ar", tokens.typography, true),
+    ).toEqual(codeSpec);
   });
 });
