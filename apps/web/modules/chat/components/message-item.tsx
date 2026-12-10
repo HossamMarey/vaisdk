@@ -17,6 +17,7 @@ import {
 
 import { getMessageLang } from "../utils/get-message-lang.util";
 import { isVisiblePart } from "../utils/has-visible-part.util";
+import { FoldableUserMessage } from "./foldable-user-message";
 import { ReasoningBlock } from "./reasoning-block";
 
 interface MessageItemProps {
@@ -89,6 +90,73 @@ export const MessageItem = ({
   const sources = isUser ? [] : collectSources(message);
   const copy = CHAT_COPY[locale];
 
+  const parts = message.parts.map((part, index) => {
+    if (part.type === "text") {
+      const text = (
+        <Markdown
+          key={index}
+          text={part.text}
+          // Only the last part can still grow.
+          isStreaming={isStreaming && index === message.parts.length - 1}
+          // The person's own lines stay as they typed them.
+          shouldKeepLineBreaks={isUser}
+          components={isUser ? MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS}
+        />
+      );
+
+      // Only an Answer has Sources, so only its markers become Citations.
+      return isUser ? (
+        text
+      ) : (
+        <SourcesProvider key={index} sources={sources} locale={locale}>
+          {text}
+        </SourcesProvider>
+      );
+    }
+
+    if (part.type === "reasoning" && isVisiblePart(part)) {
+      // Still thinking until something follows the Reasoning.
+      const isThinking =
+        isStreaming && !message.parts.slice(index + 1).some(isVisiblePart);
+
+      return (
+        <ReasoningBlock
+          key={index}
+          text={part.text}
+          locale={locale}
+          label={copy.reasoningLabel}
+          isThinking={isThinking}
+        />
+      );
+    }
+
+    if (part.type === "tool-webSearch") {
+      const status = getToolCallStatus(part.state, isStreaming);
+      const query = part.input?.query;
+      const toolSources: SourceLink[] | undefined =
+        part.state === "output-available"
+          ? part.output.sources.map((source, sourceIndex) => ({
+              id: `${part.toolCallId}-${sourceIndex}`,
+              url: source.url,
+              title: source.title,
+              snippet: source.snippet,
+            }))
+          : undefined;
+
+      return (
+        <ToolCallCard
+          key={part.toolCallId}
+          status={status}
+          locale={locale}
+          {...(query !== undefined ? { query } : {})}
+          {...(toolSources !== undefined ? { sources: toolSources } : {})}
+        />
+      );
+    }
+
+    return null;
+  });
+
   return (
     <article
       dir="auto"
@@ -125,74 +193,13 @@ export const MessageItem = ({
           ) : null}
         </div>
       )}
-      {message.parts.map((part, index) => {
-        if (part.type === "text") {
-          const text = (
-            <Markdown
-              key={index}
-              text={part.text}
-              // Only the last part can still grow.
-              isStreaming={isStreaming && index === message.parts.length - 1}
-              // The person's own lines stay as they typed them.
-              shouldKeepLineBreaks={isUser}
-              components={
-                isUser ? MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS
-              }
-            />
-          );
-
-          // Only an Answer has Sources, so only its markers become Citations.
-          return isUser ? (
-            text
-          ) : (
-            <SourcesProvider key={index} sources={sources} locale={locale}>
-              {text}
-            </SourcesProvider>
-          );
-        }
-
-        if (part.type === "reasoning" && isVisiblePart(part)) {
-          // Still thinking until something follows the Reasoning.
-          const isThinking =
-            isStreaming && !message.parts.slice(index + 1).some(isVisiblePart);
-
-          return (
-            <ReasoningBlock
-              key={index}
-              text={part.text}
-              locale={locale}
-              label={copy.reasoningLabel}
-              isThinking={isThinking}
-            />
-          );
-        }
-
-        if (part.type === "tool-webSearch") {
-          const status = getToolCallStatus(part.state, isStreaming);
-          const query = part.input?.query;
-          const toolSources: SourceLink[] | undefined =
-            part.state === "output-available"
-              ? part.output.sources.map((source, sourceIndex) => ({
-                  id: `${part.toolCallId}-${sourceIndex}`,
-                  url: source.url,
-                  title: source.title,
-                  snippet: source.snippet,
-                }))
-              : undefined;
-
-          return (
-            <ToolCallCard
-              key={part.toolCallId}
-              status={status}
-              locale={locale}
-              {...(query !== undefined ? { query } : {})}
-              {...(toolSources !== undefined ? { sources: toolSources } : {})}
-            />
-          );
-        }
-
-        return null;
-      })}
+      {isUser ? (
+        <FoldableUserMessage messageId={message.id} locale={locale}>
+          {parts}
+        </FoldableUserMessage>
+      ) : (
+        parts
+      )}
       <SourcesList sources={sources} locale={locale} />
     </article>
   );

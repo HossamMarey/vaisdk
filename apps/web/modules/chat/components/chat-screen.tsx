@@ -18,6 +18,8 @@ import {
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { createChatTransport } from "../services/chat-transport.service";
+import { MessageFoldProvider } from "../store/message-fold-provider";
+import { createMessageFoldStore } from "../store/message-fold-store";
 import { createMessageQueueStore } from "../store/message-queue-store";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getAnswerText } from "../utils/get-answer-text.util";
@@ -46,6 +48,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const [failureCount, setFailureCount] = useState(0);
   /** A rate limit is retried automatically once, until an Answer gets through. */
   const [hasAutoRetried, setHasAutoRetried] = useState(false);
+  const [foldStore] = useState(createMessageFoldStore);
   const [queue] = useState(createMessageQueueStore);
   const [chat] = useState(() => {
     const created: AiChat<ChatMessage> = new AiChat<ChatMessage>({
@@ -120,6 +123,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   };
   const handleNewConversation = () => {
     setHasAutoRetried(false);
+    foldStore.reset();
     queue.getState().clear();
     chat.messages = [];
     chat.clearError();
@@ -167,27 +171,29 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
         {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
         <div className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl">
           <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
-            <MessageList
-              chat={chat}
-              locale={locale}
-              onConnectAi={isDemoMode ? openDialog : undefined}
-              isWaiting={isWaiting}
-              isAnswering={isAnswering}
-              onRegenerate={status === "ready" ? handleRegenerate : undefined}
-            >
-              {status === "error" ? (
-                <AnswerError
-                  key={failureCount}
-                  failure={readAnswerFailure(error)}
-                  locale={locale}
-                  onRetry={handleRegenerate}
-                  onAutoRetry={hasAutoRetried ? undefined : handleAutoRetry}
-                  onCancelRetry={focusComposer}
-                  onNewConversation={handleNewConversation}
-                  onEditMessage={handleEditMessage}
-                />
-              ) : null}
-            </MessageList>
+            <MessageFoldProvider store={foldStore}>
+              <MessageList
+                chat={chat}
+                locale={locale}
+                onConnectAi={isDemoMode ? openDialog : undefined}
+                isWaiting={isWaiting}
+                isAnswering={isAnswering}
+                onRegenerate={status === "ready" ? handleRegenerate : undefined}
+              >
+                {status === "error" ? (
+                  <AnswerError
+                    key={failureCount}
+                    failure={readAnswerFailure(error)}
+                    locale={locale}
+                    onRetry={handleRegenerate}
+                    onAutoRetry={hasAutoRetried ? undefined : handleAutoRetry}
+                    onCancelRetry={focusComposer}
+                    onNewConversation={handleNewConversation}
+                    onEditMessage={handleEditMessage}
+                  />
+                ) : null}
+              </MessageList>
+            </MessageFoldProvider>
             {shouldShowSuggestions ? (
               <StarterSuggestions
                 locale={locale}
