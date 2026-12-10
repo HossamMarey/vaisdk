@@ -27,6 +27,7 @@ import { createMessageFoldStore } from "../store/message-fold-store";
 import { createMessageQueueStore } from "../store/message-queue-store";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
+import { keepComposerOpen } from "../utils/keep-composer-open.util";
 import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
@@ -176,7 +177,10 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-surface text-on-surface">
+    <div
+      onMouseDown={keepComposerOpen}
+      className="flex h-dvh flex-col bg-surface text-on-surface"
+    >
       <header
         data-chat-header=""
         className="shrink-0 border-b border-border bg-surface/95 px-lg pb-md backdrop-blur-sm sm:px-xl"

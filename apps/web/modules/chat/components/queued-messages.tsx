@@ -114,7 +114,7 @@ export const QueuedMessages = ({
               aria-describedby={`${idPrefix}-${id}`}
               title={copy.editLabel}
               onClick={() => onEdit(id)}
-              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none"
             >
               <Pencil className="size-lg" aria-hidden="true" />
             </Button>

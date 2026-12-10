@@ -17,6 +17,11 @@ const LOCALES = {
     sendQueued: "Send queued",
     modelPicker: /^Model:/,
     effortPicker: /^Effort:/,
+    edit: "Edit",
+    save: "Save",
+    cancel: "Cancel",
+    editingMessage: "Editing message",
+    editingQueued: "Editing queued message",
   },
   ar: {
     composer: "الرسالة",
@@ -27,6 +32,11 @@ const LOCALES = {
     sendQueued: "إرسال المنتظِرة",
     modelPicker: /^النموذج:/,
     effortPicker: /^الجهد:/,
+    edit: "تعديل",
+    save: "حفظ",
+    cancel: "إلغاء",
+    editingMessage: "تعديل رسالة مُرسَلة",
+    editingQueued: "تعديل رسالة في الانتظار",
   },
 };
 
@@ -189,6 +199,75 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
 
       expect(sent).toBe("First line\nSecond line");
       await expect(composer).toHaveText("");
+    });
+
+    test("edits with 44px buttons, in a composer that stays open", async ({
+      page,
+    }) => {
+      await seedSettings(page, { mode: "demo" });
+      const composer = await openEditor(page, locale, copy);
+      const edit = page.getByRole("button", { name: copy.edit, exact: true });
+      const cancel = page.getByRole("button", { name: copy.cancel });
+      const stop = page.getByRole("button", { name: copy.stop });
+
+      /** Emptied and without focus, it would be one line if it weren't editing. */
+      const expectOpenWhenEmptied = async (title: string) => {
+        await composer.fill("");
+        await composer.blur();
+        await expect(composer).not.toBeFocused();
+        await expect(page.getByText(title)).toBeVisible();
+        await expect(cancel).toBeVisible();
+        const lines = await composer.evaluate(
+          (box) =>
+            box.getBoundingClientRect().height /
+            Number.parseFloat(getComputedStyle(box).lineHeight),
+        );
+        expect(lines).toBeGreaterThanOrEqual(1.8);
+      };
+
+      await composer.tap();
+      await page.keyboard.type("Hello");
+      await page.getByRole("button", { name: copy.send }).tap();
+      await expect(stop).toBeVisible();
+      await composer.tap();
+      await page.keyboard.type("Follow-up");
+      await page.getByRole("button", { name: copy.queue }).tap();
+
+      // A Queued message, while the Answer streams.
+      await expectTouchTarget(edit);
+      await edit.tap();
+      await expect(composer).toHaveText("Follow-up");
+      const save = page.getByRole("button", { name: copy.save });
+      await expectTouchTarget(save);
+      await expectTouchTarget(cancel);
+      await expectTouchTarget(stop);
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Another line");
+      await expect(composer.locator("p")).toHaveCount(2);
+      await expect(page.getByText(copy.editingQueued)).toBeVisible();
+      await expectOpenWhenEmptied(copy.editingQueued);
+      await cancel.tap();
+      await expect(page.getByText(copy.editingQueued)).toBeHidden();
+
+      // A sent Message, once nothing streams.
+      await page
+        .getByRole("button", { name: copy.removeQueued, exact: true })
+        .tap();
+      await stop.tap();
+      await expectTouchTarget(edit);
+      await edit.tap();
+      await expect(composer).toHaveText("Hello");
+      await expectTouchTarget(page.getByRole("button", { name: copy.send }));
+      // Cancel is where Stop was, which ignores taps for half a second.
+      await expectTouchTarget(cancel);
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Another line");
+      await expect(composer.locator("p")).toHaveCount(2);
+      await expectOpenWhenEmptied(copy.editingMessage);
+      await expect(async () => {
+        await cancel.tap();
+        await expect(cancel).toBeHidden({ timeout: 200 });
+      }).toPass();
     });
 
     test("stays above the on-screen keyboard and clears the safe area", async ({

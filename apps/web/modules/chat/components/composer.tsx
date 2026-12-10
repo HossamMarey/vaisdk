@@ -91,7 +91,8 @@ export const Composer = ({
   return (
     <form
       data-composer=""
-      data-empty={draft === "" ? "" : undefined}
+      // An edit stays open even when emptied, so its title and Cancel show.
+      data-empty={draft === "" && !edit ? "" : undefined}
       onClick={handleFormClick}
       className="rounded-xl border border-border bg-surface-elevated shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
       onSubmit={(event) => {
