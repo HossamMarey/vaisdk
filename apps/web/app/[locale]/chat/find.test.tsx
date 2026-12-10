@@ -14,7 +14,37 @@ import type { ChatMessage } from "@sahm/shared";
 
 import { ChatScreen } from "@/modules/chat";
 
+import { createChatTestServer } from "../../api/chat/chat-test-server";
 import { saveDemoSettings } from "./saved-settings";
+
+// jsdom can't draw diagrams.
+vi.mock("mermaid", () => ({
+  default: {
+    initialize: vi.fn(),
+    render: async () => ({ svg: "<svg><text>needle</text></svg>" }),
+  },
+}));
+
+/**
+ * Stands in for the CSS Custom Highlight API, which jsdom doesn't have, and
+ * gives the text under each of the two highlights.
+ */
+const stubHighlights = () => {
+  const highlights = new Map<string, Set<Range>>();
+  vi.stubGlobal(
+    "Highlight",
+    class extends Set<Range> {
+      priority = 0;
+    },
+  );
+  vi.stubGlobal("CSS", { highlights, supports: () => false });
+  const read = (name: string) => [...(highlights.get(name) ?? [])].map(String);
+
+  return {
+    getMatches: () => read("find-match"),
+    getCurrent: () => read("find-current"),
+  };
+};
 
 const say = (id: string, role: "user" | "assistant", text: string) =>
   ({ id, role, parts: [{ type: "text", text }] }) satisfies ChatMessage;
@@ -88,6 +118,50 @@ describe("finding in the Conversation", () => {
     const user = openChat();
 
     await find(user, "pigeon", "No matches");
+  });
+});
+
+describe("finding while an Answer streams", () => {
+  const TEXT = [
+    "One needle, two needle.",
+    "Bravo holds here.",
+    "Three needle, four needle.",
+  ].join("\n\n");
+
+  it("updates the count, and keeps the current match", async () => {
+    const server = createChatTestServer({
+      chooseAnswer: () => ({
+        answer: {
+          id: "test-answer",
+          language: "en",
+          prompt: "Go",
+          keywords: ["go"],
+          steps: [{ type: "text", text: TEXT }],
+        },
+        isExactMatch: true,
+      }),
+    });
+    vi.stubGlobal("fetch", server.fetch);
+    const highlights = stubHighlights();
+    const user = openChat([]);
+    server.holdBefore((_, sentText) => sentText.includes("Bravo"));
+    await user.type(
+      screen.getByRole("textbox", { name: "Message" }),
+      "Go{Enter}",
+    );
+    await screen.findByText(/Bravo/);
+
+    await find(user, "needle", "1 of 2");
+    await user.keyboard("{Enter}");
+    expect(getCount()).toBe("2 of 2");
+
+    server.release();
+
+    await waitFor(() => expect(getCount()).toBe("2 of 4"));
+    await waitFor(() => expect(highlights.getMatches()).toHaveLength(4));
+    expect(highlights.getCurrent()).toEqual(["needle"]);
+    await user.keyboard("{Enter}");
+    expect(getCount()).toBe("3 of 4");
   });
 });
 
@@ -190,6 +264,52 @@ describe("what find searches", () => {
     await find(user, "needle", "1 of 3");
     // The Citation's number isn't text either.
     await find(user, "[[1]", "No matches");
+  });
+
+  it("highlights exactly what it counts", async () => {
+    const highlights = stubHighlights();
+    const user = openChat([answer]);
+    // The diagram is drawn a moment later.
+    await screen.findByRole("figure", { name: "Diagram" });
+
+    await find(user, "needle", "1 of 3");
+
+    await waitFor(() =>
+      expect(highlights.getMatches()).toEqual(["needle", "needle", "needle"]),
+    );
+    expect(highlights.getCurrent()).toEqual(["needle"]);
+  });
+
+  it("leaves the page's own words out of the highlights too", async () => {
+    const highlights = stubHighlights();
+    const user = openChat([answer]);
+
+    // A code block's language and buttons.
+    await find(user, "js", "No matches");
+    await find(user, "wrap", "No matches");
+
+    await waitFor(() => expect(highlights.getMatches()).toEqual([]));
+  });
+
+  it("highlights a word across formatting, with its diacritics", async () => {
+    const highlights = stubHighlights();
+    const user = openChat([say("answer", "assistant", "قال **مُحَ**مَّدٌ ثم مضى.")]);
+
+    await find(user, "محمد", "1 of 1");
+
+    await waitFor(() => expect(highlights.getCurrent()).toEqual(["مُحَمَّدٌ"]));
+  });
+
+  it("takes the highlights away when it closes", async () => {
+    const highlights = stubHighlights();
+    const user = openChat();
+    await find(user, "stream", "1 of 3");
+    await waitFor(() => expect(highlights.getMatches()).toHaveLength(3));
+
+    await user.keyboard("{Escape}");
+
+    expect(highlights.getMatches()).toEqual([]);
+    expect(highlights.getCurrent()).toEqual([]);
   });
 });
 

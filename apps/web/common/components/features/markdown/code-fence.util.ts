@@ -42,6 +42,13 @@ export const extractCodeBlock = (
   return { code, language };
 };
 
+/** Whether a `<pre>` holds the TeX of math that couldn't be drawn. */
+export const isMathSource = (node: MarkdownElementProps["node"]): boolean => {
+  const [child] = node?.children ?? [];
+
+  return child?.type === "element" && Boolean(child.properties.dataTex);
+};
+
 /**
  * Whether the code block `node` draws has its whole code: only the fence that
  * the Block's Markdown ends inside is still open. That goes for a fence in a
