@@ -99,3 +99,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the Google Fonts, brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
 - **Why:** this is logic with its own edge cases that neither seam reaches.
 - **Alternatives:** delete them to match the spec; rejected, it loses coverage and gains nothing.
+
+## Tests set the replay's pace through the chat handler
+
+- **Decision:** `route.ts` is `export const POST = createChatHandler()`. Tests build the same handler with their own `pace`, a function called before every chunk, which resolves at once or holds the stream right there. `createChatTestServer` (beside the route) wraps it for both test seams.
+- **Why:** a Next.js route file may export only route things, and a test has to stop a stream at a chosen point without waiting on, or racing, real time.
+- **Alternatives:** fake timers everywhere; rejected, they can say "after 2 seconds" but not "just before the Tool call's result". They are still used to check the real speed and that an abort leaves no timer.
+
+## Scripted answers are checked by a test of their own
+
+- **Decision:** `scripted-answers.test.ts` in `@sahm/shared` parses everything in `SCRIPTED_ANSWERS` with `scriptedAnswerSchema`, outside the spec's two test seams.
+- **Why:** types can't catch blank text, a Source address that isn't a web page, or two answers with one ID.
+- **Alternatives:** parse each answer when the route replays it; rejected, a broken answer would fail for the person instead of in CI.

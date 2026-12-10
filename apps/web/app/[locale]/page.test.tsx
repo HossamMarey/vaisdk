@@ -1,13 +1,18 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import HomePage from "./page";
 
-it.each([
-  ["en", "Sahm"],
-  ["ar", "سهم"],
-])("shows the app name in the %s UI locale", async (locale, name) => {
-  const page = await HomePage({ params: Promise.resolve({ locale }) });
+const visit = (locale: string) =>
+  HomePage({ params: Promise.resolve({ locale }) });
 
-  expect(renderToStaticMarkup(page)).toContain(`<h1>${name}</h1>`);
+describe("home page", () => {
+  it.each(["en", "ar"])("redirects /%s to its chat", async (locale) => {
+    await expect(visit(locale)).rejects.toMatchObject({
+      digest: expect.stringContaining(`NEXT_REDIRECT;replace;/${locale}/chat;`),
+    });
+  });
+
+  it("responds not found for a locale it doesn't have", async () => {
+    await expect(visit("fr")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  });
 });
