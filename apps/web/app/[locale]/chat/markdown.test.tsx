@@ -319,3 +319,138 @@ describe("copying a formatted Answer", () => {
     expect(await navigator.clipboard.readText()).toBe(text);
   });
 });
+
+describe("citations in an Answer", () => {
+  it.each([
+    ["en", "Source"],
+    ["ar", "المصدر"],
+  ] as const)(
+    "shows numbered, isolated chips for the React 19 Scripted answer in %s",
+    async (locale, prefix) => {
+      const { ask, getAnswer, waitForEnd } = await openChat(undefined, locale);
+
+      await ask(STARTER_PROMPTS.react19Features);
+      await waitForEnd();
+      const answer = within(getAnswer());
+
+      const chips1 = answer.getAllByRole("link", {
+        name: `${prefix} 1: React v19 – React`,
+      });
+      const chips2 = answer.getAllByRole("link", {
+        name: `${prefix} 2: useActionState – React`,
+      });
+      const chips3 = answer.getAllByRole("link", {
+        name: `${prefix} 3: use – React`,
+      });
+      const chips4 = answer.getAllByRole("link", {
+        name: `${prefix} 4: useOptimistic – React`,
+      });
+
+      expect(chips1.length).toBeGreaterThanOrEqual(4);
+      expect(chips2.length).toBeGreaterThanOrEqual(2);
+      expect(chips3.length).toBeGreaterThanOrEqual(2);
+      expect(chips4).toHaveLength(1);
+
+      expect(chips1[0]?.textContent).toBe("1");
+      expect(chips2[0]?.textContent).toBe("2");
+      expect(chips3[0]?.textContent).toBe("3");
+      expect(chips4[0]?.textContent).toBe("4");
+
+      expect(chips1[0]?.getAttribute("href")).toBe(
+        "https://react.dev/blog/2024/12/05/react-19",
+      );
+      expect(chips1[0]?.getAttribute("target")).toBe("_blank");
+      expect(chips1[0]?.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(chips1[0]?.closest("bdi")).not.toBeNull();
+      expect(getAnswer().textContent).not.toMatch(/\[[1-4]\]/);
+    },
+  );
+
+  it("shows the Source details on hover and focus, and closes with Escape", async () => {
+    const { user, ask, getAnswer, waitForEnd } = await openChat();
+
+    await ask(STARTER_PROMPTS.react19Features);
+    await waitForEnd();
+
+    const chip2 = within(getAnswer()).getAllByRole("link", {
+      name: "Source 2: useActionState – React",
+    })[0]!;
+
+    await user.hover(chip2);
+    expect(
+      await screen.findByText(/useActionState is a React Hook/),
+    ).toBeDefined();
+    expect(screen.getAllByText("react.dev").length).toBeGreaterThanOrEqual(1);
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByText(/useActionState is a React Hook/)).toBeNull(),
+    );
+
+    chip2.focus();
+    expect(
+      await screen.findByText(/useActionState is a React Hook/),
+    ).toBeDefined();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByText(/useActionState is a React Hook/)).toBeNull(),
+    );
+  });
+
+  it("keeps markers without a matching Source as plain text", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("No sources here [1] or [2]."),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    expect(within(getAnswer()).queryAllByRole("link")).toEqual([]);
+    expect(getAnswer().textContent).toContain("No sources here [1] or [2].");
+  });
+
+  it("keeps markers in code and links as text, and splits adjacent [1][2] into two chips", async () => {
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answering(
+        {
+          type: "tool-call",
+          toolName: "webSearch",
+          input: { query: "test" },
+          result: {
+            sources: [
+              {
+                title: "First Doc",
+                url: "https://first.test/a",
+                snippet: "First snippet",
+              },
+              {
+                title: "Second Doc",
+                url: "https://second.test/b",
+                snippet: "Second snippet",
+              },
+            ],
+          },
+        },
+        {
+          type: "text",
+          text: "Both [1][2], missing [3], code `a[1]` and [link [2]](https://example.com).",
+        },
+      ),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+    const answer = within(getAnswer());
+
+    expect(
+      answer.getByRole("link", { name: "Source 1: First Doc" }).textContent,
+    ).toBe("1");
+    expect(
+      answer.getByRole("link", { name: "Source 2: Second Doc" }).textContent,
+    ).toBe("2");
+    expect(getAnswer().textContent).toContain("missing [3]");
+    expect(getAnswer().querySelector("code")?.textContent).toBe("a[1]");
+    expect(answer.getByRole("link", { name: "link [2]" })).toBeDefined();
+  });
+});
