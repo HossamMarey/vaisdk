@@ -1,8 +1,9 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { type ReactNode, type RefObject, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useState } from "react";
 
+import { usePromptHistory } from "../hooks/use-prompt-history";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import type { ComposerEdit } from "../types/composer-edit.interface";
 import { ComposerButtons } from "./composer-buttons";
@@ -22,6 +23,8 @@ interface ComposerProps {
   edit?: ComposerEdit | undefined;
   /** Optional controls shown on the inline-start side of the composer toolbar. */
   controls?: ReactNode;
+  /** The person's earlier Messages, oldest first, for Up and Down. */
+  getPrompts: () => string[];
   onSend: (text: string) => void;
   onStop: () => void;
 }
@@ -36,11 +39,21 @@ export const Composer = ({
   draftRef,
   edit,
   controls,
+  getPrompts,
   onSend,
   onStop,
 }: ComposerProps) => {
   const [draft, setDraft] = useState("");
   const hasText = draft.trim() !== "";
+  const history = usePromptHistory({ draftRef, getPrompts });
+  const { noteText } = history;
+  const handleTextChange = useCallback(
+    (text: string) => {
+      noteText(text);
+      setDraft(text);
+    },
+    [noteText],
+  );
 
   /** Sends the draft as it is. One that is only spaces stays. */
   const handleSend = () => {
@@ -61,7 +74,8 @@ export const Composer = ({
 
   const handleKeyDown = (event: KeyboardEvent): boolean => {
     if (event.key !== "Enter" || event.shiftKey) {
-      return false;
+      // While editing, the composer holds that Message and no other.
+      return edit ? false : history.handleKeyDown(event);
     }
     event.preventDefault();
     handleSend();
@@ -97,7 +111,7 @@ export const Composer = ({
         label={label}
         placeholder={placeholder}
         text={draft}
-        onTextChange={setDraft}
+        onTextChange={handleTextChange}
         onKeyDown={handleKeyDown}
       />
       <div className="flex items-center justify-between gap-sm">
