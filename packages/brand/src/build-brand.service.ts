@@ -15,6 +15,7 @@ export interface BrandBuildResult {
   files: Record<string, string>;
   findings: Finding[];
   /** False when any finding is an error. */
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- spec #1 names this field, after `Response.ok`.
   ok: boolean;
 }
 
