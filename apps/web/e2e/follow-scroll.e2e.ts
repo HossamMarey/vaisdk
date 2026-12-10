@@ -7,6 +7,9 @@ import type { Page } from "@playwright/test";
 
 /** Its Scripted answer is long, so there is time to act while it streams. */
 const QUESTION = "How do React components work?";
+/** Its Scripted answer ends within seconds. */
+const SHORT_QUESTION =
+  "Explain the quadratic formula and solve 2x² − 4x − 6 = 0 step by step";
 
 const openLongConversation = async (page: Page, locale = "en") => {
   await page.goto(`/${locale}/long-conversation`);
@@ -156,3 +159,57 @@ for (const { locale, plain, withNews } of [
     await expect(button).toBeHidden();
   });
 }
+
+test("resumes when the person scrolls back to the bottom", async ({ page }) => {
+  await openLongConversation(page);
+  await send(page, QUESTION);
+  await waitForGrowth(page);
+  await turnWheel(page, -600);
+  await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(500);
+
+  await turnWheel(page, 100_000);
+
+  await expect(
+    page.getByRole("button", { name: /Scroll to bottom|New content/ }),
+  ).toBeHidden();
+  await waitForGrowth(page);
+  await expectAtBottom(page);
+});
+
+test("takes a person who sends a Message to it", async ({ page }) => {
+  await openLongConversation(page);
+  await expectAtBottom(page);
+  await turnWheel(page, -3000);
+  await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(2000);
+
+  await send(page, QUESTION);
+
+  await expect(
+    page.getByRole("article", { name: "You" }).last(),
+  ).toBeInViewport();
+  await waitForGrowth(page);
+  await expectAtBottom(page);
+});
+
+test("leaves the person in place when a Queued message sends itself", async ({
+  page,
+}) => {
+  await openLongConversation(page);
+  const questions = page.getByRole("article", { name: "You" });
+  await send(page, SHORT_QUESTION);
+  await send(page, QUESTION);
+  const queue = page.getByRole("list", { name: "Queued messages" });
+  await expect(queue).toBeVisible();
+
+  await turnWheel(page, -600);
+  const top = await getRestingScrollTop(page);
+
+  // The first Answer ends, and the Queued message goes.
+  await expect(queue).toBeHidden({ timeout: 40_000 });
+  await expect(questions.last()).toHaveText(QUESTION);
+  await waitForGrowth(page);
+  expect(await getScrollTop(page)).toBe(top);
+  await expect(
+    page.getByRole("button", { name: "New content" }),
+  ).toBeVisible();
+});

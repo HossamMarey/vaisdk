@@ -87,12 +87,27 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
 
   const attach: FollowScroll["attach"] = (area, content) => {
     scrollArea = area;
+    /** Where the view was last, to tell which way a scroll went. */
+    let lastTop = area.scrollTop;
     const listeners = new AbortController();
     const { signal } = listeners;
+    const keepAtBottom = () => {
+      moveToBottom();
+      // So that a scroll up straight after this isn't taken for one down.
+      lastTop = area.scrollTop;
+    };
     /** The person moved up from `target`, if that moves the Conversation. */
     const moveUp = (target: EventTarget | null) => {
       if (area.scrollTop > 0 && !canScrollUpWithin(target, area)) {
         release();
+      }
+    };
+    /** The person moved down, which cuts short a smooth scroll of ours. */
+    const moveDown = () => {
+      returningTo = undefined;
+      // Already at the bottom, so no scroll will follow to say so.
+      if (!isFollowing && getDistanceFromBottom(area) <= AT_BOTTOM_PX) {
+        resume();
       }
     };
 
@@ -105,6 +120,8 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
         }
         if (deltaY < 0) {
           moveUp(target);
+        } else {
+          moveDown();
         }
       },
       { passive: true, signal },
@@ -112,11 +129,22 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     area.addEventListener(
       "scroll",
       () => {
-        if (returningTo === undefined) {
+        const isDown = area.scrollTop > lastTop;
+        lastTop = area.scrollTop;
+
+        if (returningTo !== undefined) {
+          if (area.scrollTop >= returningTo - 1) {
+            // Arrived. The Conversation may have grown on the way.
+            keepAtBottom();
+          }
+        } else if (
+          !isFollowing &&
+          isDown &&
+          getDistanceFromBottom(area) <= AT_BOTTOM_PX
+        ) {
+          resume();
+        } else {
           showWhetherAway();
-        } else if (area.scrollTop >= returningTo - 1) {
-          // Arrived. The Conversation may have grown on the way.
-          moveToBottom();
         }
       },
       { passive: true, signal },
@@ -128,7 +156,7 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
       if (!isFollowing) {
         showWhetherAway();
       } else if (returningTo === undefined && chat.messages.length > 0) {
-        moveToBottom();
+        keepAtBottom();
       }
     });
     observer.observe(area);

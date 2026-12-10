@@ -113,6 +113,9 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       return;
     }
     setHasAutoRetried(false);
+    // The person sent it, so take them to it. A Queued message that sends
+    // itself goes through `onFinish`, and leaves them where they are.
+    followScroll.resume();
     void chat.sendMessage({ text });
   };
   const handleSendQueued = () => {
