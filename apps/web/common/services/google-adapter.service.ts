@@ -1,3 +1,5 @@
+import "server-only";
+
 import { createGoogle } from "@ai-sdk/google";
 import { z } from "zod";
 
