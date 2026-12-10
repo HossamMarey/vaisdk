@@ -261,3 +261,260 @@ describe("while a sent Message is edited, nothing else starts an Answer", () => 
     expect(querySendQueued()).not.toBeNull();
   });
 });
+
+const queryQueue = () =>
+  screen.queryByRole("list", { name: "Queued messages" });
+const getQueued = () =>
+  Array.from(queryQueue()?.querySelectorAll("li") ?? [], (item) =>
+    item.textContent?.trim(),
+  );
+
+/** A button of the Queued message that says this. */
+const getQueuedButton = (text: string, name: "Edit" | "Remove") => {
+  const item = Array.from(queryQueue()?.querySelectorAll("li") ?? []).find(
+    (candidate) => candidate.textContent?.trim() === text,
+  );
+
+  if (!item) {
+    throw new Error(`${text} isn't queued`);
+  }
+  return within(item).getByRole("button", { name });
+};
+const editQueued = ({ user }: Chat, text: string) =>
+  user.click(getQueuedButton(text, "Edit"));
+
+/** An Answer held partway, with two Messages queued behind it. */
+const queueTwo = async (chat: Chat) => {
+  chat.server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+  await chat.user.type(getComposer(), "First quadratic question{Enter}");
+  await waitFor(() => expect(getAnswers().at(-1)).toContain("discriminant"));
+  await chat.user.type(getComposer(), "Second quadratic question{Enter}");
+  await chat.user.type(getComposer(), "Third quadratic question{Enter}");
+};
+
+/** Lets the held Answer end, and waits until it has. */
+const endAnswer = async (chat: Chat) => {
+  chat.server.release();
+  await waitFor(() => {
+    expect(getAnswers().at(-1)).toContain(ANSWER_END);
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+};
+
+/** Waits until this many Messages are sent and the last is answered. */
+const waitForSent = (count: number) =>
+  waitFor(() => {
+    expect(getAnswers()).toHaveLength(count);
+    expect(getAnswers().at(-1)).toContain(ANSWER_END);
+  });
+
+describe("editing a Queued message", () => {
+  it("offers Save and Cancel, with Stop while the Answer streams", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+
+    await editQueued(chat, "Second quadratic question");
+
+    expect(getComposer().value).toBe("Second quadratic question");
+    expect(document.activeElement).toBe(getComposer());
+    expect(screen.getByText("Editing queued message")).toBeDefined();
+    expect(queryButtons()).toEqual(["Save", "Stop", "Cancel"]);
+
+    await chat.user.clear(getComposer());
+
+    // Stop doesn't take Save's place, as it would take Queue's.
+    expect(queryButtons()).toEqual(["Save", "Stop", "Cancel"]);
+    expect(screen.getByRole("button", { name: "Save" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+  });
+
+  it("keeps its place on Save, and gives the draft back", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await chat.user.type(getComposer(), "My draft");
+
+    await editQueued(chat, "Second quadratic question");
+    await retype(chat, "Better quadratic question");
+    await click(chat, "Save");
+
+    expect(getQueued()).toEqual([
+      "Better quadratic question",
+      "Third quadratic question",
+    ]);
+    expect(getComposer().value).toBe("My draft");
+    expect(document.activeElement).toBe(getComposer());
+
+    chat.server.release();
+
+    await waitForSent(3);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Better quadratic question",
+      "Third quadratic question",
+    ]);
+  });
+
+  it("changes nothing on Cancel", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+
+    await editQueued(chat, "Third quadratic question");
+    await retype(chat, "Never saved");
+    await click(chat, "Cancel");
+
+    expect(getQueued()).toEqual([
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+    expect(getComposer().value).toBe("");
+  });
+
+  it("doesn't hold up the ones ahead of it", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await editQueued(chat, "Third quadratic question");
+
+    chat.server.release();
+
+    await waitForSent(2);
+    expect(getQueued()).toEqual(["Third quadratic question"]);
+    expect(getComposer().value).toBe("Third quadratic question");
+  });
+
+  it("makes the queue wait when its turn comes, until Save", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await editQueued(chat, "Second quadratic question");
+
+    await endAnswer(chat);
+
+    expect(chat.fetch).toHaveBeenCalledTimes(1);
+    expect(getQueued()).toEqual([
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+    expect(screen.queryByRole("button", { name: "Send queued" })).toBeNull();
+
+    await retype(chat, "Better quadratic question{Enter}");
+
+    await waitForSent(3);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Better quadratic question",
+      "Third quadratic question",
+    ]);
+  });
+
+  it("makes the queue wait when its turn comes, until Cancel", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await editQueued(chat, "Second quadratic question");
+    await endAnswer(chat);
+
+    await retype(chat, "Never saved");
+    await click(chat, "Cancel");
+
+    await waitForSent(3);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+  });
+
+  it("goes on waiting while a sent Message is edited instead", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await editQueued(chat, "Second quadratic question");
+    await endAnswer(chat);
+
+    await chat.user.click(getEditButton("First quadratic question"));
+
+    expect(chat.fetch).toHaveBeenCalledTimes(1);
+
+    await click(chat, "Cancel");
+
+    await waitForSent(3);
+  });
+
+  it("is over once that one is removed, and the next one goes if it was waiting", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await chat.user.type(getComposer(), "My draft");
+    await editQueued(chat, "Second quadratic question");
+    await endAnswer(chat);
+
+    await chat.user.click(
+      getQueuedButton("Second quadratic question", "Remove"),
+    );
+
+    expect(screen.queryByText("Editing queued message")).toBeNull();
+    expect(getComposer().value).toBe("My draft");
+    await waitForSent(2);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Third quadratic question",
+    ]);
+  });
+
+  it("goes on when another one is removed", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await editQueued(chat, "Third quadratic question");
+
+    await chat.user.click(
+      getQueuedButton("Second quadratic question", "Remove"),
+    );
+
+    expect(screen.getByText("Editing queued message")).toBeDefined();
+    expect(getComposer().value).toBe("Third quadratic question");
+  });
+
+  it("stays paused after Stop, with its Send hidden while the first one is edited", async () => {
+    const chat = await openChat();
+    await queueTwo(chat);
+    await editQueued(chat, "Second quadratic question");
+
+    await stop(chat);
+
+    await waitFor(() => expect(screen.getByText("Queue paused")).toBeDefined());
+    expect(screen.queryByRole("button", { name: "Send queued" })).toBeNull();
+
+    await click(chat, "Save");
+
+    expect(screen.getByRole("button", { name: "Send queued" })).toBeDefined();
+    expect(chat.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("editing in Arabic", () => {
+  it("names its controls in Arabic", async () => {
+    const chat = await openChat("ar");
+    const composer = () => screen.getByRole("textbox", { name: "الرسالة" });
+    chat.server.holdBefore((_, sentText) => sentText.length > 0);
+    await chat.user.type(composer(), "Explain the quadratic formula{Enter}");
+    await waitFor(() =>
+      expect(screen.getByRole("article", { name: "الإجابة" })).toBeDefined(),
+    );
+    await chat.user.type(composer(), "مرحبا{Enter}");
+
+    await click(chat, "تعديل");
+
+    expect(screen.getByText("تعديل رسالة في الانتظار")).toBeDefined();
+    expect(screen.getByRole("button", { name: "حفظ" })).toBeDefined();
+    await click(chat, "إلغاء");
+
+    chat.server.release();
+    await waitFor(() =>
+      expect(screen.getAllByRole("article", { name: "أنت" })).toHaveLength(2),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "إيقاف" })).toBeNull(),
+    );
+    await chat.user.click(screen.getAllByRole("button", { name: "تعديل" })[0]!);
+
+    expect(screen.getByText("تعديل رسالة مُرسَلة")).toBeDefined();
+  });
+});

@@ -6,12 +6,18 @@ import { useStore } from "zustand";
 
 import type { ChatMessage } from "@sahm/shared";
 
-import type { MessageEdit, MessageEditStore } from "../store/message-edit-store";
+import { sendNextQueued } from "../services/send-next-queued.service";
+import type {
+  MessageEdit,
+  MessageEditStore,
+} from "../store/message-edit-store";
+import type { MessageQueueStore } from "../store/message-queue-store";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getAnswerText } from "../utils/get-answer-text.util";
 
 interface UseMessageEditOptions {
   chat: Chat<ChatMessage>;
+  queue: MessageQueueStore;
   store: MessageEditStore;
   draftRef: RefObject<ComposerDraft | null>;
 }
@@ -21,19 +27,34 @@ export interface UseMessageEditResult {
   edit: MessageEdit | undefined;
   /** Puts a sent Message in the composer. The same function every render. */
   editMessage: (id: string) => void;
-  /** Sends `text` in place of what is being edited, and ends the edit. */
+  /** Puts a Queued message in the composer. */
+  editQueued: (id: string) => void;
+  /**
+   * Ends the edit with `text`: a sent Message is sent again in its place, and a
+   * Queued message is saved where it is.
+   */
   submit: (text: string) => void;
   /** Ends the edit and changes nothing. */
   cancel: () => void;
+  /** Removes a Queued message, which ends its edit. */
+  removeQueued: (id: string) => void;
 }
 
 /** Editing in the composer: what goes in it, and what happens to it after. */
 export const useMessageEdit = ({
   chat,
+  queue,
   store,
   draftRef,
 }: UseMessageEditOptions): UseMessageEditResult => {
   const edit = useStore(store, (state) => state.edit);
+
+  /** A Queued message whose turn came during an edit goes once it can. */
+  const sendWaiting = useCallback(() => {
+    if (chat.status !== "submitted" && chat.status !== "streaming") {
+      sendNextQueued(chat, queue, store);
+    }
+  }, [chat, queue, store]);
 
   /** Puts `text` in the composer to be changed, setting the draft aside. */
   const begin = useCallback(
@@ -49,10 +70,12 @@ export const useMessageEdit = ({
       if (current?.target !== target || current.id !== id) {
         store.getState().start(target, id, draft.getText());
         draft.setText(text);
+        // The edit this one replaced may have held the queue back.
+        sendWaiting();
       }
       draft.focus();
     },
-    [store, draftRef],
+    [store, draftRef, sendWaiting],
   );
   const editMessage = useCallback(
     (id: string) => {
@@ -64,6 +87,15 @@ export const useMessageEdit = ({
     },
     [chat, begin],
   );
+  const editQueued = (id: string) => {
+    const queued = queue
+      .getState()
+      .messages.find((candidate) => candidate.id === id);
+
+    if (queued) {
+      begin("queued", id, queued.text);
+    }
+  };
   /** Ends the edit, and gives the person their draft back. */
   const finish = () => {
     const ended = store.getState().end();
@@ -79,10 +111,28 @@ export const useMessageEdit = ({
     if (!current) {
       return;
     }
+    if (current.target === "queued") {
+      queue.getState().update(current.id, text);
+      finish();
+      sendWaiting();
+      return;
+    }
     finish();
     // The Message changes, and everything after it goes.
     void chat.sendMessage({ text, messageId: current.id });
   };
+  const cancel = () => {
+    finish();
+    sendWaiting();
+  };
+  const removeQueued = (id: string) => {
+    queue.getState().remove(id);
+    const current = store.getState().edit;
 
-  return { edit, editMessage, submit, cancel: finish };
+    if (current?.target === "queued" && current.id === id) {
+      cancel();
+    }
+  };
+
+  return { edit, editMessage, editQueued, submit, cancel, removeQueued };
 };
