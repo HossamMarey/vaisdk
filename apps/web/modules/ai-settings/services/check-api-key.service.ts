@@ -1,5 +1,9 @@
 import { API_KEY_HEADER, keyCheckResponseSchema } from "@sahm/shared";
-import type { ErrorCode, KeyCheckRequest, ProviderId } from "@sahm/shared";
+import type {
+  KeyCheckRequest,
+  ProviderErrorCode,
+  ProviderId,
+} from "@sahm/shared";
 
 import { KEY_CHECK_API_PATH } from "../constants/key-check.const";
 
@@ -15,7 +19,7 @@ export const checkApiKey = async ({
   provider: ProviderId;
   apiKey: string;
   signal: AbortSignal;
-}): Promise<ErrorCode | undefined> => {
+}): Promise<ProviderErrorCode | undefined> => {
   if (!HEADER_SAFE.test(apiKey)) {
     return "invalid_key";
   }

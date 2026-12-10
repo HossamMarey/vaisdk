@@ -8,6 +8,7 @@ import {
 } from "ai";
 
 import type {
+  ChatMessageMetadata,
   ChatRequestMessage,
   Effort,
   ErrorCode,
@@ -90,7 +91,10 @@ export const streamLiveAnswer = ({
 
   const stream = toUIMessageStream({
     stream: result.stream,
-    sendReasoning: false,
+    messageMetadata: ({ part }): ChatMessageMetadata | undefined =>
+      part.type === "finish" && part.finishReason === "length"
+        ? { isCutOff: true }
+        : undefined,
     onError: reportError,
   });
 

@@ -22,6 +22,8 @@ const isBadKeyBody = (body: unknown) =>
 export const googleAdapter: ProviderAdapter = {
   createModel: ({ apiKey, modelId, fetch }) =>
     createGoogle({ apiKey, fetch })(modelId),
+  // Google sends summaries of the Reasoning only when asked, to any key.
+  providerOptions: { google: { thinkingConfig: { includeThoughts: true } } },
   // The key goes in a header, never in the URL as many of Google's examples do.
   listModels: ({ apiKey, fetch, signal }) =>
     fetch(MODEL_LIST_URL, { headers: { "x-goog-api-key": apiKey }, signal }),
