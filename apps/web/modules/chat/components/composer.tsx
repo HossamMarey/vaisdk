@@ -1,6 +1,12 @@
 "use client";
 
-import { type KeyboardEvent, type RefObject, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
 
 import { getTextLang } from "../utils/get-text-lang.util";
 import { ComposerButton } from "./composer-button";
@@ -14,6 +20,8 @@ interface ComposerProps {
   isAnswering: boolean;
   /** The text box, so that a control that disappears can hand focus to it. */
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** Optional controls shown on the inline-start side of the composer toolbar. */
+  controls?: ReactNode;
   onSend: (text: string) => void;
   onStop: () => void;
 }
@@ -25,6 +33,7 @@ export const Composer = ({
   stopLabel,
   isAnswering,
   inputRef,
+  controls,
   onSend,
   onStop,
 }: ComposerProps) => {
@@ -59,7 +68,7 @@ export const Composer = ({
 
   return (
     <form
-      className="flex min-h-composer-height items-end gap-md rounded-xl border border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
+      className="flex min-h-composer-height flex-col gap-sm rounded-xl border border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
       onSubmit={(event) => {
         event.preventDefault();
         if (isAnswering) {
@@ -85,14 +94,17 @@ export const Composer = ({
         onCompositionEnd={() => {
           isComposingRef.current = false;
         }}
-        className="min-w-0 flex-1 resize-none bg-transparent text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface placeholder:text-on-surface-muted focus:outline-none rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
+        className="w-full min-w-0 resize-none bg-transparent text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface placeholder:text-on-surface-muted focus:outline-none rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
       />
-      <ComposerButton
-        sendLabel={sendLabel}
-        stopLabel={stopLabel}
-        isAnswering={isAnswering}
-        canSend={canSend}
-      />
+      <div className="flex items-center justify-between gap-sm">
+        <div className="min-w-0 flex-1">{controls}</div>
+        <ComposerButton
+          sendLabel={sendLabel}
+          stopLabel={stopLabel}
+          isAnswering={isAnswering}
+          canSend={canSend}
+        />
+      </div>
     </form>
   );
 };

@@ -11,6 +11,7 @@ import {
   AiSettingsDialog,
   AiSettingsProvider,
   DemoModeBadge,
+  ModelEffortPickers,
   useAiSettings,
 } from "@/modules/ai-settings";
 
@@ -115,6 +116,7 @@ const Chat = ({ locale }: ChatScreenProps) => {
               stopLabel={copy.stopLabel}
               isAnswering={isAnswering}
               inputRef={composerInputRef}
+              controls={<ModelEffortPickers locale={locale} />}
               onSend={(text) => void sendMessage({ text })}
               onStop={() => void stop()}
             />
