@@ -8,8 +8,9 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 
 import type { ChatMessage } from "@sahm/shared";
 
-import { AT_BOTTOM_PX } from "../constants/chat.const";
+import { AT_BOTTOM_PX, SWIPE_MIN_PX } from "../constants/chat.const";
 import { canScrollUpWithin } from "../utils/can-scroll-up-within.util";
+import { getScrollKeyDirection } from "../utils/get-scroll-key-direction.util";
 
 export interface FollowScrollState {
   /** Released, with newer text below the view. */
@@ -89,6 +90,10 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     scrollArea = area;
     /** Where the view was last, to tell which way a scroll went. */
     let lastTop = area.scrollTop;
+    /** While the mouse is down, as it is when dragging the scrollbar. */
+    let isMouseDown = false;
+    /** Where the finger was, while one is on the Conversation. */
+    let finger: { x: number; y: number } | undefined;
     const listeners = new AbortController();
     const { signal } = listeners;
     const keepAtBottom = () => {
@@ -127,9 +132,100 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
       { passive: true, signal },
     );
     area.addEventListener(
+      "touchstart",
+      ({ touches: [touch] }) => {
+        returningTo = undefined;
+        finger = touch && { x: touch.clientX, y: touch.clientY };
+      },
+      { passive: true, signal },
+    );
+    area.addEventListener(
+      "touchmove",
+      ({ touches: [touch], target }) => {
+        if (!touch || !finger) {
+          return;
+        }
+        const x = touch.clientX - finger.x;
+        const y = touch.clientY - finger.y;
+
+        if (Math.max(Math.abs(x), Math.abs(y)) < SWIPE_MIN_PX) {
+          return;
+        }
+        finger = { x: touch.clientX, y: touch.clientY };
+        // Sideways is for a table or a code block.
+        if (Math.abs(y) <= Math.abs(x)) {
+          return;
+        }
+        // A finger moving down pulls earlier text into view.
+        if (y > 0) {
+          moveUp(target);
+        } else {
+          moveDown();
+        }
+      },
+      { passive: true, signal },
+    );
+    // Keys scroll the Conversation from inside it, or when nothing has focus.
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        const { target, defaultPrevented } = event;
+
+        if (event.key === "Tab") {
+          const top = area.scrollTop;
+          // Focus moving back to something earlier scrolls up to show it.
+          requestAnimationFrame(() => {
+            if (
+              area.scrollTop < top &&
+              getDistanceFromBottom(area) > AT_BOTTOM_PX
+            ) {
+              release();
+            }
+          });
+          return;
+        }
+        if (
+          defaultPrevented ||
+          !(target instanceof Element) ||
+          (target !== document.body && !area.contains(target))
+        ) {
+          return;
+        }
+        const direction = getScrollKeyDirection(event, target);
+
+        if (direction === "up") {
+          moveUp(target);
+        } else if (direction === "down") {
+          moveDown();
+        }
+      },
+      { signal },
+    );
+    area.addEventListener(
+      "pointerdown",
+      ({ pointerType }) => {
+        // A finger is handled by the touch events.
+        if (pointerType !== "touch") {
+          isMouseDown = true;
+          returningTo = undefined;
+        }
+      },
+      { signal },
+    );
+    for (const type of ["pointerup", "pointercancel"] as const) {
+      window.addEventListener(
+        type,
+        () => {
+          isMouseDown = false;
+        },
+        { signal },
+      );
+    }
+    area.addEventListener(
       "scroll",
       () => {
         const isDown = area.scrollTop > lastTop;
+        const isUp = area.scrollTop < lastTop;
         lastTop = area.scrollTop;
 
         if (returningTo !== undefined) {
@@ -143,6 +239,9 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
           getDistanceFromBottom(area) <= AT_BOTTOM_PX
         ) {
           resume();
+        } else if (isMouseDown && isUp && getDistanceFromBottom(area) > 1) {
+          // Dragged up. Content that shrank would have left it at the bottom.
+          release();
         } else {
           showWhetherAway();
         }

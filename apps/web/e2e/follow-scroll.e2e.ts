@@ -213,3 +213,68 @@ test("leaves the person in place when a Queued message sends itself", async ({
     page.getByRole("button", { name: "New content" }),
   ).toBeVisible();
 });
+
+for (const key of ["PageUp", "ArrowUp", "Home", "Shift+Space"]) {
+  test(`stops following when the person presses ${key}`, async ({ page }) => {
+    await openLongConversation(page);
+    await send(page, QUESTION);
+    await waitForGrowth(page);
+
+    // Focus in the Conversation, where keys scroll it.
+    await getScrollArea(page).evaluate((area) => {
+      area.tabIndex = -1;
+      area.focus({ preventScroll: true });
+    });
+    await page.keyboard.press(key);
+
+    await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(24);
+    await expectToStayPut(page);
+  });
+}
+
+test("stops following when the person swipes down", async ({ page }) => {
+  await openLongConversation(page);
+  await send(page, QUESTION);
+  await waitForGrowth(page);
+
+  // Playwright can't swipe in both browsers, so this is a swipe's events, and
+  // then the scroll it would have caused.
+  await getScrollArea(page).evaluate((area) => {
+    const touch = (type: string, clientY: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, "touches", {
+        value: [{ clientX: 100, clientY }],
+      });
+      area.querySelector("article:last-of-type")!.dispatchEvent(event);
+    };
+    touch("touchstart", 100);
+    touch("touchmove", 160);
+    area.scrollTop -= 300;
+  });
+
+  await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(200);
+  await expectToStayPut(page);
+});
+
+test("stops following when the person drags the scrollbar up", async ({
+  page,
+}) => {
+  await openLongConversation(page);
+  await send(page, QUESTION);
+  await waitForGrowth(page);
+  const box = (await getScrollArea(page).boundingBox())!;
+
+  // Headless browsers draw no scrollbar to drag, so this holds the mouse down
+  // where it is, and scrolls as the drag would.
+  await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+  await page.mouse.down();
+  await getScrollArea(page).evaluate((area) => {
+    area.scrollTop -= 300;
+  });
+  await expect(
+    page.getByRole("button", { name: "New content" }),
+  ).toBeVisible();
+  await page.mouse.up();
+
+  await expectToStayPut(page);
+});
