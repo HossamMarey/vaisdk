@@ -6,6 +6,7 @@ export {
   chooseScriptedAnswer,
   type ChooseScriptedAnswer,
 } from "./choose-scripted-answer.util";
+export { LONG_ANSWER } from "./long-answer.const";
 export { QUADRATIC_FORMULA_ANSWER } from "./quadratic-formula-answer.const";
 export {
   scriptedAnswerSchema,

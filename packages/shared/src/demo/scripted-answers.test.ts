@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { LONG_ANSWER } from "./long-answer.const";
 import { scriptedAnswerSchema } from "./scripted-answer.schema";
 import { SCRIPTED_ANSWERS } from "./scripted-answers.const";
 
@@ -15,6 +16,22 @@ describe("Scripted answers", () => {
     const values = SCRIPTED_ANSWERS.map((answer) => answer[field]);
 
     expect(new Set(values).size).toBe(values.length);
+  });
+});
+
+describe("the long Scripted answer", () => {
+  it("is well formed", () => {
+    expect(scriptedAnswerSchema.safeParse(LONG_ANSWER).error).toBeUndefined();
+  });
+
+  it("is about 3,000 tokens long, at some 4 characters a token", () => {
+    const length = LONG_ANSWER.steps.reduce(
+      (total, step) => total + step.text.length,
+      0,
+    );
+
+    expect(length / 4).toBeGreaterThan(2700);
+    expect(length / 4).toBeLessThan(3300);
   });
 });
 
