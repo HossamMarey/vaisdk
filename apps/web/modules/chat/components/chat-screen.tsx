@@ -51,11 +51,13 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
           <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
             <MessageList
               messages={messages}
+              locale={locale}
               userMessageLabel={copy.userMessageLabel}
               answerLabel={copy.answerLabel}
               welcomeTitle={copy.welcomeTitle}
               welcomeSubtitle={copy.welcomeSubtitle}
               waitingLabel={copy.waitingLabel}
+              isAnswering={isAnswering}
               isWaiting={isWaiting}
             />
           </div>
