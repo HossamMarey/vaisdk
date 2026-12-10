@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
+import { LocaleProvider } from "@/common/components/providers/locale-provider";
 import type { Locale } from "@/config/locales.const";
 import {
   AiSettingsDialog,
@@ -176,7 +177,9 @@ const Chat = ({ locale }: ChatScreenProps) => {
 };
 
 export const ChatScreen = ({ locale }: ChatScreenProps) => (
-  <AiSettingsProvider>
-    <Chat locale={locale} />
-  </AiSettingsProvider>
+  <LocaleProvider locale={locale}>
+    <AiSettingsProvider>
+      <Chat locale={locale} />
+    </AiSettingsProvider>
+  </LocaleProvider>
 );
