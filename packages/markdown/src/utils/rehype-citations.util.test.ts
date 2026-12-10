@@ -54,7 +54,9 @@ describe("rehypeCitations", () => {
 
   it("handles multi-digit markers and ignores [0] or non-numeric brackets", () => {
     expect(
-      citationNumbers("Item [12], zero [0], leading [01], word [abc], empty []."),
+      citationNumbers(
+        "Item [12], zero [0], leading [01], word [abc], empty [].",
+      ),
     ).toEqual(["12"]);
   });
 
