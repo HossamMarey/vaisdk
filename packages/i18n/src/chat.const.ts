@@ -5,6 +5,10 @@ export const CHAT_COPY = {
     sendLabel: "Send",
     userMessageLabel: "You",
     answerLabel: "Answer",
+    welcomeTitle: "What would you like to know?",
+    welcomeSubtitle:
+      "Ask a question in English or Arabic to start a conversation.",
+    waitingLabel: "Answering…",
   },
   ar: {
     composerLabel: "الرسالة",
@@ -12,5 +16,8 @@ export const CHAT_COPY = {
     sendLabel: "إرسال",
     userMessageLabel: "أنت",
     answerLabel: "الإجابة",
+    welcomeTitle: "ما الذي تود معرفته؟",
+    welcomeSubtitle: "اطرح سؤالاً بالعربية أو الإنجليزية لبدء المحادثة.",
+    waitingLabel: "جارٍ كتابة الإجابة…",
   },
 } as const;
