@@ -159,3 +159,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the chat and key check handlers take a `providerFetch`. Tests pass `createProviderStandIn()` (`app/api/provider-stand-in.ts`), which answers in each **Provider**'s own wire format and refuses any other host.
 - **Why:** what the **Provider** receives, and how its failures are read, are only covered if the AI SDK runs for real.
 - **Alternatives:** the AI SDK's mock models; rejected, they skip the request, the headers and the error parsing.
+
+## OpenAI isn't asked for Reasoning summaries
+
+- **Decision:** OpenAI requests send `reasoningSummary: null`, next to `store: false`, so an OpenAI **Answer** shows no **Reasoning** text.
+- **Why:** the AI SDK asks for a summary whenever **Effort** is set, and OpenAI may give summaries only to verified organizations, so an ordinary **API key** would be refused.
+- **Alternatives:** ask, and retry without when refused; rejected, a second call and a second way to fail.
+
+## One Provider's own stream chunks stay on the server
+
+- **Decision:** the chat route drops `custom` chunks from a **Live mode** stream.
+- **Why:** Anthropic sends one about the call before any text. The chat has no use for it, and would take it for the start of the **Answer**.
+- **Alternatives:** ignore it in the chat; rejected, every client, the mobile app included, would have to.
