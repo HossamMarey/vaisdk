@@ -15,6 +15,9 @@ interface MessageListProps {
   userMessageLabel: string;
   answerLabel: string;
   demoNote: string;
+  connectAiLabel: string;
+  /** Shown on a sample Answer's note in Demo mode only. */
+  onConnectAi?: (() => void) | undefined;
   welcomeTitle: string;
   welcomeSubtitle: string;
   waitingLabel: string;
@@ -36,6 +39,8 @@ export const MessageList = ({
   userMessageLabel,
   answerLabel,
   demoNote,
+  connectAiLabel,
+  onConnectAi,
   welcomeTitle,
   welcomeSubtitle,
   waitingLabel,
@@ -96,6 +101,8 @@ export const MessageList = ({
               locale={locale}
               label={answerLabel}
               demoNote={demoNote}
+              connectAiLabel={connectAiLabel}
+              onConnectAi={onConnectAi}
               isStreaming={isStreaming}
             />
             {isStreaming ? null : (

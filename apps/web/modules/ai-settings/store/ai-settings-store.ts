@@ -35,11 +35,17 @@ export const createAiSettingsStore = () =>
         storage: aiSettingsStorage,
         skipHydration: true,
         partialize: ({ settings }): SavedAiSettings => ({ settings }),
-        merge: (saved, current) => ({
-          ...current,
-          ...(saved as SavedAiSettings | undefined),
-          isLoaded: true,
-        }),
+        merge: (saved, current) => {
+          const nextSettings =
+            (saved as SavedAiSettings | undefined)?.settings ?? null;
+
+          return {
+            ...current,
+            settings: nextSettings,
+            isLoaded: true,
+            isDialogOpen: nextSettings === null,
+          };
+        },
       },
     ),
   );

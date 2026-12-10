@@ -46,6 +46,7 @@ export const useKeyCheck = (): UseKeyCheckResult => {
   const cancel = () => {
     runningRef.current?.abort();
     setIsChecking(false);
+    setErrorCode(undefined);
   };
 
   return { isChecking, errorCode, check, cancel };
