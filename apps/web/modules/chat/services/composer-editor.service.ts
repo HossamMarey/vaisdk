@@ -18,6 +18,8 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getTextLang } from "../utils/get-text-lang.util";
 import { isImeKey } from "../utils/is-ime-key.util";
+import { readEditorText } from "../utils/read-editor-text.util";
+import { LiveMarkdown } from "./composer-markdown.service";
 
 export interface ComposerEditor extends ComposerDraft {
   destroy: () => void;
@@ -121,6 +123,7 @@ export const createComposerEditor = ({
       Text,
       UndoRedo,
       LineDirection,
+      LiveMarkdown,
     ],
     // Its own style sheet turns ligatures off, which breaks Arabic.
     injectCSS: false,
@@ -170,10 +173,7 @@ export const createComposerEditor = ({
     onUpdate: () => onTextChange(getText()),
   });
 
-  const getText = () =>
-    editor.state.doc.content.content
-      .map((paragraph) => paragraph.textContent)
-      .join("\n");
+  const getText = () => readEditorText(editor.state.doc);
 
   editor.view.dispatch(
     editor.state.tr.setSelection(
