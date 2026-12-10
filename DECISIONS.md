@@ -261,3 +261,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `@sahm/markdown/react` also exports `NaiveMarkdown` (nothing memoised, no parse cache), an `onBlockRender` callback on both renderers, and `clearParseCache`. Only the bench page uses them.
 - **Why:** the two measurements are comparable only if both split, repair, parse and draw with the same code, and that code is inside the package. A test holds both to the same HTML.
 - **Alternatives:** a naive renderer in the `bench` Module; rejected, it would need the parser in the Public API, or measure a different one. Count renders with React's Profiler; rejected, it reports nothing in an ordinary production build.
+
+## Browser tests run the built app
+
+- **Decision:** a second test seam beside the chat screen in jsdom: `pnpm test:browser` builds the app, and Playwright tests it in **Demo mode**, in Chromium and WebKit, in both **UI locales**. The tests are `apps/web/e2e/*.e2e.ts`, so `pnpm test` doesn't run them. The server starts on port 0, and Playwright reads the port it got from its output.
+- **Why:** jsdom has no layout, so it can't show whether the chat follows an **Answer**, which **Messages** a long **Conversation** draws, or how the composer behaves in a real browser. With a free port, several worktrees can run the tests at once.
+- **Alternatives:** Vitest's browser mode; rejected, it tests components, not the built app with its routes and Content-Security-Policy. A fixed port; rejected, two worktrees would collide.

@@ -16,6 +16,7 @@ Root scripts, created in Phase 1:
 
 - `pnpm dev`: run the web app
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`: all three pass before every commit
+- `pnpm test:browser`: build the web app and run its Playwright tests (`apps/web/e2e/`) in Chromium and WebKit; once per machine, first `pnpm --filter @sahm/web exec playwright install chromium webkit`
 - `pnpm gen:module <name>`: start every new feature Module
 - `pnpm brand:build`: regenerate brand tokens after editing `DESIGN.md`
 
