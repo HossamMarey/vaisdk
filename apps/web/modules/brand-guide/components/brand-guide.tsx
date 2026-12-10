@@ -1,0 +1,151 @@
+import { Globe } from "lucide-react";
+import Link from "next/link";
+
+import { components } from "@sahm/brand/components";
+import { tokens } from "@sahm/brand/tokens";
+import { APP_NAME, BRAND_GUIDE_COPY } from "@sahm/i18n";
+
+import type { Locale } from "@/config/locales.const";
+
+import {
+  buildColorGroups,
+  buildComponentGroups,
+  buildRadiusEntries,
+  buildSpacingEntries,
+  buildTypographyPairs,
+} from "../utils/brand-tokens.util";
+import { ColorPaletteSection } from "./color-palette-section";
+import { ComponentsShowcaseSection } from "./components-showcase-section";
+import { SpacingRadiusSection } from "./spacing-radius-section";
+import { TypographyScaleSection } from "./typography-scale-section";
+
+interface BrandGuideProps {
+  locale: Locale;
+}
+
+export const BrandGuide = ({ locale }: BrandGuideProps) => {
+  const copy = BRAND_GUIDE_COPY[locale];
+  const alternateLocale: Locale = locale === "en" ? "ar" : "en";
+
+  const colorGroups = buildColorGroups(tokens.colors);
+  const typographyPairs = buildTypographyPairs(tokens.typography);
+  const spacingEntries = buildSpacingEntries(tokens.spacing);
+  const radiusEntries = buildRadiusEntries(tokens.rounded);
+  const componentGroups = buildComponentGroups(components);
+
+  const colorCount = Object.keys(tokens.colors).length;
+  const typographyCount = Object.keys(tokens.typography).length;
+  const spacingCount = Object.keys(tokens.spacing).length;
+  const radiusCount = Object.keys(tokens.rounded).length;
+  const componentCount = Object.keys(components).length;
+
+  return (
+    <div className="min-h-screen bg-surface text-on-surface">
+      <nav className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-lg px-lg py-md sm:px-xl">
+          <Link
+            href={`/${locale}`}
+            className="font-display text-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:tracking-heading-md-ar"
+          >
+            {APP_NAME[locale]}
+          </Link>
+
+          <div className="hidden items-center gap-xl text-body-sm font-medium text-on-surface-muted md:flex rtl:text-body-sm-ar">
+            <a
+              href="#colors"
+              className="transition-colors duration-150 hover:text-on-surface"
+            >
+              {copy.nav.colors}
+            </a>
+            <a
+              href="#typography"
+              className="transition-colors duration-150 hover:text-on-surface"
+            >
+              {copy.nav.typography}
+            </a>
+            <a
+              href="#spacing-radius"
+              className="transition-colors duration-150 hover:text-on-surface"
+            >
+              {copy.nav.spacing}
+            </a>
+            <a
+              href="#radius"
+              className="transition-colors duration-150 hover:text-on-surface"
+            >
+              {copy.nav.radius}
+            </a>
+            <a
+              href="#components"
+              className="transition-colors duration-150 hover:text-on-surface"
+            >
+              {copy.nav.components}
+            </a>
+          </div>
+
+          <Link
+            href={`/${alternateLocale}/brand`}
+            className="inline-flex items-center gap-xs rounded-md border border-border bg-surface-elevated px-md py-xs text-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted rtl:text-label-ar"
+          >
+            <Globe className="size-4 shrink-0 text-on-surface-muted" />
+            <span>{copy.switchLocaleLabel}</span>
+          </Link>
+        </div>
+      </nav>
+
+      <main className="mx-auto max-w-6xl px-lg py-2xl sm:px-xl sm:py-3xl">
+        <header className="space-y-md border-b border-border pb-2xl">
+          <h1 className="font-display text-display leading-display font-semibold tracking-display text-on-surface rtl:font-display-ar rtl:text-display-ar rtl:leading-display-ar rtl:tracking-display-ar">
+            {copy.pageTitle}
+          </h1>
+          <p className="max-w-message-max-width text-body-lg leading-body-lg text-on-surface-muted rtl:text-body-lg-ar rtl:leading-body-lg-ar">
+            {copy.pageSummary}
+          </p>
+          <p className="flex flex-wrap gap-x-xl gap-y-xs pt-xs text-body-sm text-on-surface-muted tabular-nums rtl:text-body-sm-ar">
+            <span>
+              <strong className="font-semibold text-on-surface">
+                {colorCount}
+              </strong>{" "}
+              {copy.counts.colors}
+            </span>
+            <span>
+              <strong className="font-semibold text-on-surface">
+                {typographyCount}
+              </strong>{" "}
+              {copy.counts.typography}
+            </span>
+            <span>
+              <strong className="font-semibold text-on-surface">
+                {spacingCount}
+              </strong>{" "}
+              {copy.counts.spacing}
+            </span>
+            <span>
+              <strong className="font-semibold text-on-surface">
+                {radiusCount}
+              </strong>{" "}
+              {copy.counts.radius}
+            </span>
+            <span>
+              <strong className="font-semibold text-on-surface">
+                {componentCount}
+              </strong>{" "}
+              {copy.counts.components}
+            </span>
+          </p>
+        </header>
+
+        <div className="space-y-3xl pt-2xl">
+          <ColorPaletteSection groups={colorGroups} locale={locale} />
+          <TypographyScaleSection pairs={typographyPairs} locale={locale} />
+          <SpacingRadiusSection
+            spacing={spacingEntries}
+            radii={radiusEntries}
+            locale={locale}
+          />
+          <ComponentsShowcaseSection groups={componentGroups} locale={locale} />
+        </div>
+      </main>
+    </div>
+  );
+};
