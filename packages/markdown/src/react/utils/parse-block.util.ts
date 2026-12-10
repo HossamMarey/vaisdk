@@ -7,12 +7,12 @@ import { unified } from "unified";
 
 import { rehypeCitations } from "../../utils/rehype-citations.util";
 import { lineBreakHandler } from "./line-break-handler.util";
-import { rawHtmlHandler } from "./raw-html-handler.util";
+import { rawHtmlHandler } from "../../utils/raw-html-handler.util";
 import { rehypeMath } from "./rehype-math.util";
-import { rehypeSafeLinks } from "./rehype-safe-links.util";
+import { rehypeSafeLinks } from "../../utils/rehype-safe-links.util";
 import { rehypeShiftHeadings } from "./rehype-shift-headings.util";
-import { remarkKeepPrices } from "./remark-keep-prices.util";
-import { remarkNoReferences } from "./remark-no-references.util";
+import { remarkKeepPrices } from "../../utils/remark-keep-prices.util";
+import { remarkNoReferences } from "../../utils/remark-no-references.util";
 
 /**
  * The pipeline from a Block's Markdown to HTML. A new plugin goes here:
