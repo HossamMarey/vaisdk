@@ -68,6 +68,7 @@ export const DraftField = ({
     textareaRef,
     isComposingRef,
     attributes: {
+      "data-composer-draft": "",
       "aria-label": label,
       "aria-multiline": "true",
       "aria-placeholder": placeholder,
@@ -111,6 +112,7 @@ export const DraftField = ({
       ) : (
         <textarea
           ref={textareaRef}
+          data-composer-draft=""
           aria-label={label}
           placeholder={placeholder}
           dir={text === "" ? undefined : "auto"}

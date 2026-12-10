@@ -102,6 +102,9 @@ const readSentText = async (page: Page, send: () => Promise<unknown>) => {
   return messages.at(-1)?.parts.find(({ type }) => type === "text")?.text;
 };
 
+// A script may still be on its way when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 for (const [locale, copy] of Object.entries(LOCALES)) {
   test.describe(`the composer in /${locale}/chat`, () => {
     test("is a labelled multiline text box that sends exactly what was typed", async ({
@@ -134,9 +137,7 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       );
       const sent = await readSentText(page, () => page.keyboard.press("Enter"));
 
-      // The cursor's place in "[]" depends on the direction the arrow moves in.
-      const [before, after] = locale === "ar" ? ["[]", ""] : ["[", "]"];
-      expect(sent).toBe(`${before}${first}\n\n\tindented\n${last}${after}`);
+      expect(sent).toBe(`[${first}\n\n\tindented\n${last}]`);
     });
 
     test("copies lines out with one line break between them", async ({
@@ -178,6 +179,49 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       await expect(composer).toHaveText("");
       await page.keyboard.press("ControlOrMeta+Shift+z");
       await expect(composer).toHaveText(copy.early);
+    });
+
+    test("gives each paragraph its own direction and a matching lang", async ({
+      page,
+    }) => {
+      const composer = await openEditor(page, locale, copy);
+      await composer.click();
+      await typeLines(page, ["English first", "ثم العربية", "", "عربي"]);
+      const paragraph = (index: number) => composer.locator("p").nth(index);
+
+      await expect(paragraph(0)).toHaveCSS("direction", "ltr");
+      await expect(paragraph(0)).toHaveAttribute("lang", "en");
+      await expect(paragraph(1)).toHaveCSS("direction", "rtl");
+      await expect(paragraph(1)).toHaveAttribute("lang", "ar");
+      // With nothing in it to go by, a line runs the way the page does.
+      await expect(paragraph(2)).toHaveCSS(
+        "direction",
+        locale === "ar" ? "rtl" : "ltr",
+      );
+      await expect(paragraph(3)).toHaveAttribute("lang", "ar");
+    });
+
+    test("grows with its text to 40% of the screen's height, then scrolls", async ({
+      page,
+    }) => {
+      const composer = await openEditor(page, locale, copy);
+      const screenHeight = page.viewportSize()?.height ?? 0;
+      const getHeight = async () => (await composer.boundingBox())?.height ?? 0;
+      const emptyHeight = await getHeight();
+
+      await composer.click();
+      await typeLines(page, ["1", "2", "3", "4"]);
+      expect(await getHeight()).toBeGreaterThan(emptyHeight);
+      await pasteFromElsewhere(composer, "\nmore".repeat(40), "");
+
+      expect(await getHeight()).toBeCloseTo(screenHeight * 0.4, -1);
+      // Scrolled to the cursor, at the end.
+      await expect(composer.locator("p").last()).toBeInViewport();
+      expect(
+        await composer.evaluate(
+          (box) => box.scrollHeight - box.scrollTop - box.clientHeight,
+        ),
+      ).toBeLessThan(5);
     });
 
     test("leaves alone an Enter that belongs to an input method", async ({

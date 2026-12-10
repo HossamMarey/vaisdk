@@ -5,16 +5,18 @@
  *
  * Tiptap is large, so only `loadComposerEditor` imports this.
  */
-import { Editor } from "@tiptap/core";
+import { Editor, Extension } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import { UndoRedo } from "@tiptap/extensions";
 import { splitBlock } from "@tiptap/pm/commands";
 import { Fragment, type Schema, Slice } from "@tiptap/pm/model";
-import { EditorState, TextSelection } from "@tiptap/pm/state";
+import { EditorState, Plugin, TextSelection } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import { getTextLang } from "../utils/get-text-lang.util";
 import { isImeKey } from "../utils/is-ime-key.util";
 
 export interface ComposerEditor extends ComposerDraft {
@@ -64,6 +66,38 @@ const toSlice = (schema: Schema, text: string) =>
     1,
   );
 
+/**
+ * Gives each line its own direction, from its first strong letter, and a `lang`
+ * to match. An empty line has neither, so it runs the way the page does.
+ */
+const LineDirection = Extension.create({
+  name: "lineDirection",
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: {
+        decorations: ({ doc }) => {
+          const decorations: Decoration[] = [];
+
+          doc.forEach((line, offset) => {
+            if (line.content.size === 0) {
+              return;
+            }
+            const lang = getTextLang(line.textContent);
+
+            decorations.push(
+              Decoration.node(offset, offset + line.nodeSize, {
+                dir: "auto",
+                ...(lang ? { lang } : {}),
+              }),
+            );
+          });
+          return DecorationSet.create(doc, decorations);
+        },
+      },
+    }),
+  ],
+});
+
 /** The place in the document of a place in its text. */
 const toPosition = (text: string, offset: number) =>
   // Each paragraph opens and closes, which takes one more than a line break.
@@ -86,6 +120,7 @@ export const createComposerEditor = ({
       Paragraph.configure({ HTMLAttributes: { class: paragraphClass } }),
       Text,
       UndoRedo,
+      LineDirection,
     ],
     // Its own style sheet turns ligatures off, which breaks Arabic.
     injectCSS: false,
