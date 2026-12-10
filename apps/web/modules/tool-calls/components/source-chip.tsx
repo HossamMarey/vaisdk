@@ -76,8 +76,17 @@ export const SourceChip = ({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={label}
-            onFocus={() => setIsOpen(true)}
-            onBlur={() => setIsOpen(false)}
+            // Focus and blur act at once; the delays are for the pointer.
+            // preventDefault stops Radix also starting its timers, whose late
+            // open would bring back a card that Escape had just closed.
+            onFocus={(event) => {
+              event.preventDefault();
+              setIsOpen(true);
+            }}
+            onBlur={(event) => {
+              event.preventDefault();
+              setIsOpen(false);
+            }}
             className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-citation px-xs font-label text-label leading-label font-medium tabular-nums text-on-citation no-underline transition-colors duration-150 hover:bg-accent hover:text-on-accent focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
           >
             {number}
