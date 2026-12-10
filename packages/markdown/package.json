@@ -4,16 +4,33 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./react": "./src/react/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p src/react"
+  },
+  "dependencies": {
+    "@types/hast": "^3.0.5",
+    "hast-util-to-jsx-runtime": "^2.3.7",
+    "marked": "^18.4.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
   },
   "devDependencies": {
     "@sahm/config": "workspace:*",
-    "@sahm/shared": "workspace:*"
-  },
-  "dependencies": {
-    "marked": "^18.4.1"
+    "@sahm/shared": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

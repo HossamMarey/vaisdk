@@ -1,4 +1,7 @@
 {
+  // The core: no JSX and no DOM, so it stays usable outside the browser. The
+  // React renderer has its own settings in `src/react`.
   "extends": "@sahm/config/tsconfig/base.json",
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/react"]
 }
