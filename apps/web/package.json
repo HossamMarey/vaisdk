@@ -9,6 +9,7 @@
     "prebuild": "pnpm --workspace-root run brand:build",
     "build": "next build",
     "start": "next start",
+    "test:browser": "pnpm run build && playwright test",
     "typecheck": "next typegen && tsc"
   },
   "dependencies": {
@@ -37,6 +38,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@sahm/config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
