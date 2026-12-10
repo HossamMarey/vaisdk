@@ -182,7 +182,11 @@ const Chat = ({ locale }: ChatScreenProps) => {
 
         <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">
           <div className="mx-auto w-full max-w-message-max-width">
-            <QueuedMessages queue={queue} locale={locale} />
+            <QueuedMessages
+              queue={queue}
+              locale={locale}
+              onFocusLost={focusComposer}
+            />
             <Composer
               ref={composerRef}
               label={copy.composerLabel}

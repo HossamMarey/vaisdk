@@ -10,6 +10,7 @@ export interface MessageQueueState {
   /** The Queued messages, next one first. */
   messages: QueuedMessage[];
   add: (text: string) => void;
+  remove: (id: string) => void;
   /** Takes the next one out of the queue, to be sent. */
   takeNext: () => QueuedMessage | undefined;
 }
@@ -21,6 +22,10 @@ export const createMessageQueueStore = () =>
     add: (text) =>
       set(({ messages }) => ({
         messages: [...messages, { id: generateId(), text }],
+      })),
+    remove: (id) =>
+      set(({ messages }) => ({
+        messages: messages.filter((message) => message.id !== id),
       })),
     takeNext: () => {
       const [next, ...rest] = get().messages;

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 /** Sending while an Answer streams, with the real routes behind the chat. */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -129,5 +135,57 @@ describe("the composer's buttons", () => {
       expect(screen.queryByRole("button", { name: "Stop" })).toBeNull(),
     );
     expect(document.activeElement).toBe(getComposer());
+  });
+});
+
+describe("the Queued messages", () => {
+  const getRemoveButton = (text: string) => {
+    const item = screen.getByText(text).closest("li");
+
+    if (!item) {
+      throw new Error(`${text} isn't queued`);
+    }
+    return within(item).getByRole("button", { name: "Remove" });
+  };
+
+  it("show in order, and each is sent after the Answer before it", async () => {
+    const chat = await openChat();
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question{Enter}");
+    await chat.user.type(getComposer(), "Third quadratic question{Enter}");
+
+    expect(getQueued()).toEqual([
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+
+    chat.server.release();
+
+    await waitForAnswers(3);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Second quadratic question",
+      "Third quadratic question",
+    ]);
+  });
+
+  it("each have Remove, which keeps that one from being sent", async () => {
+    const chat = await openChat();
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question{Enter}");
+    await chat.user.type(getComposer(), "Third quadratic question{Enter}");
+
+    await chat.user.click(getRemoveButton("Second quadratic question"));
+
+    expect(getQueued()).toEqual(["Third quadratic question"]);
+    expect(document.activeElement).toBe(getComposer());
+
+    chat.server.release();
+
+    await waitForAnswers(2);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Third quadratic question",
+    ]);
   });
 });
