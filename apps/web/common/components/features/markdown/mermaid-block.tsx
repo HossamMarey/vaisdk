@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { MARKDOWN_COPY } from "@sahm/i18n";
+
+import { useLocale } from "@/common/hooks/use-locale";
+import { LOCALE_DIRECTIONS } from "@/config/locales.const";
+import { renderMermaidDiagram } from "@/lib/mermaid.lib";
+
+import type { CodeFenceProps } from "./code-block";
+import { CodeBlockView } from "./code-block-view";
+
+type RenderState =
+  | { status: "idle" }
+  | { status: "ready"; key: string; svg: string }
+  | { status: "error"; key: string };
+
+const readIsDarkScheme = (): boolean =>
+  typeof document !== "undefined" &&
+  document.documentElement.classList.contains("dark");
+
+/**
+ * Renders a `mermaid` fenced block as a diagram in Sahm's Brand colors.
+ * Holds a same-height placeholder until the fence closes and SVG is ready;
+ * falls back to `<CodeBlockView>` on syntax error or when cut off by Stop.
+ */
+export const MermaidBlock = ({
+  code,
+  language,
+  isClosed,
+  isLive,
+}: CodeFenceProps) => {
+  const locale = useLocale();
+  const copy = MARKDOWN_COPY[locale];
+  const [isDark, setIsDark] = useState(readIsDarkScheme);
+  const [renderState, setRenderState] = useState<RenderState>({
+    status: "idle",
+  });
+
+  useEffect(() => {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    const root = document.documentElement;
+    const syncScheme = () => {
+      setIsDark(root.classList.contains("dark"));
+    };
+
+    syncScheme();
+
+    const observer = new MutationObserver(syncScheme);
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  const renderKey = isClosed ? `${isDark ? "dark" : "light"}\0${code}` : null;
+
+  useEffect(() => {
+    if (!renderKey) {
+      return;
+    }
+
+    let isCancelled = false;
+
+    void renderMermaidDiagram(code, isDark).then((svg) => {
+      if (isCancelled) {
+        return;
+      }
+
+      if (svg) {
+        setRenderState({ status: "ready", key: renderKey, svg });
+      } else {
+        setRenderState({ status: "error", key: renderKey });
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [code, isDark, renderKey]);
+
+  // Cut off by Stop before the closing fence arrived.
+  if (!isClosed && !isLive) {
+    return <CodeBlockView code={code} language={language} />;
+  }
+
+  if (
+    renderKey &&
+    renderState.status === "error" &&
+    renderState.key === renderKey
+  ) {
+    return <CodeBlockView code={code} language={language} />;
+  }
+
+  if (
+    renderKey &&
+    renderState.status === "ready" &&
+    renderState.key === renderKey
+  ) {
+    return (
+      <figure
+        dir="ltr"
+        lang="en"
+        tabIndex={0}
+        aria-label={copy.diagramLabel}
+        className="my-sm flex min-h-56 w-full max-w-full min-w-0 items-center overflow-x-auto rounded-md border border-border bg-surface-elevated p-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <div
+          className="w-full [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto"
+          dangerouslySetInnerHTML={{ __html: renderState.svg }}
+        />
+      </figure>
+    );
+  }
+
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={copy.diagramLoadingLabel}
+      dir={LOCALE_DIRECTIONS[locale]}
+      lang={locale}
+      className="my-sm flex min-h-56 w-full max-w-full min-w-0 flex-col items-center justify-center gap-md rounded-md border border-border bg-surface-elevated p-lg"
+    >
+      <div
+        aria-hidden="true"
+        className="flex items-center gap-md motion-safe:animate-pulse"
+      >
+        <span className="h-8 w-20 rounded-sm border border-border bg-surface-muted" />
+        <span className="h-px w-8 bg-border" />
+        <span className="h-8 w-24 rounded-sm border border-border bg-surface-muted" />
+        <span className="h-px w-8 bg-border" />
+        <span className="h-8 w-20 rounded-sm border border-border bg-surface-muted" />
+      </div>
+      <span className="font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+        {copy.diagramLoadingLabel}
+      </span>
+    </div>
+  );
+};

@@ -11,6 +11,7 @@ import { type HighlightedLine, highlightCode } from "@/lib/shiki.lib";
 
 import { CodeBlockView } from "./code-block-view";
 import { extractCodeBlock, isFenceClosed } from "./code-fence.util";
+import { MermaidBlock } from "./mermaid-block";
 
 export interface CodeFenceProps {
   code: string;
@@ -25,7 +26,9 @@ export interface CodeFenceProps {
  */
 const CUSTOM_CODE_BLOCKS: Partial<
   Record<string, ComponentType<CodeFenceProps>>
-> = {};
+> = {
+  mermaid: MermaidBlock,
+};
 
 type HighlightResult = {
   key: string;
