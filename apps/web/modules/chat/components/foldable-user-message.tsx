@@ -219,7 +219,7 @@ export const FoldableUserMessage = ({
             aria-expanded={isExpanded}
             aria-controls={contentId}
             onClick={handleToggle}
-            className="inline-flex cursor-pointer items-center gap-xs rounded-md px-sm py-xs font-label text-label leading-label font-medium text-on-surface-muted transition-colors duration-150 hover:bg-accent/50 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            className="-ms-sm inline-flex cursor-pointer items-center gap-xs rounded-md px-sm py-xs font-label text-label leading-label font-medium text-on-surface-muted transition-colors duration-150 hover:bg-accent/50 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <span>
               {isExpanded ? copy.showLessLabel : copy.showFullMessageLabel}
