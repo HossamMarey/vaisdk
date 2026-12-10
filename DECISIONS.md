@@ -70,14 +70,32 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** the React Native tokens hold pixel numbers only.
 - **Alternatives:** leave the token out of `tokens.ts`; rejected, mobile would silently lack a Brand token the web has.
 
+## Spacing tokens take over Tailwind's named widths
+
+- **Decision:** keep the design.md export's `--spacing-xs` … `--spacing-3xl`, although they replace Tailwind's named widths of the same names. In the compiled CSS, `max-w-sm` is `8px`, not `24rem`; `w-*`, `min-w-*`, `basis-*`, `inline-*` and `max-inline-*` behave the same. For a width, add a named token to `DESIGN.md` (like `message-max-width`), and replace such classes in a copied shadcn component. `columns-*`, `@sm:`, `sm:` and `max-w-4xl` and up are unaffected.
+- **Why:** those variables are what make `p-md` work, and Tailwind looks for a width in `--spacing-*` before `--container-*`.
+- **Alternatives:** also emit `--max-width-sm: var(--container-sm)` and so on; rejected, seven names for each of several Tailwind namespaces, all to bring back widths that aren't Brand tokens. Renaming the spacing tokens; rejected, it loses `p-md`.
+
 ## What lint counts as a raw design value
 
-- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and utilities with a bracketed value such as `p-[13px]`. Brackets in a variant, such as `data-[state=open]:`, pass.
-- **Why:** Tailwind builds CSS for a class found anywhere in the source, so a class kept in a constant counts too. A variant selects when a style applies and sets no value.
+- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and anything Tailwind takes in brackets as a value: utilities (`p-[13px]`), properties (`[padding:13px]`), modifiers (`bg-primary/[0.15]`) and breakpoints (`max-[600px]:`). Brackets in other variants, such as `data-[state=open]:`, pass, and so does an anchor such as `#add` in an `href`.
+- **Why:** Tailwind builds CSS for a class found anywhere in the source, so a class kept in a constant counts too. A variant such as `data-[state=open]:` selects when a style applies and sets no value.
 - **Alternatives:** check only `className`, `cn()` and `cva()`; rejected, moving a class into a variable would get around the rule.
+
+## What the raw design value check misses
+
+- **Decision:** accept two known limits. CSS files are not checked, so a raw value in a `.css` file in `apps/*` passes. Named colors pass too, whether written as CSS (`color: "red"`) or as Tailwind's own palette (`text-white`, `bg-red-500`).
+- **Why:** the check is an ESLint rule over JavaScript and TypeScript. Color names are ordinary words, so matching them in every string would flag plain text.
+- **Alternatives:** Stylelint for CSS, and removing Tailwind's default palette from the theme; both can be added if raw values slip through review.
 
 ## Our own rules for Module boundaries
 
 - **Decision:** two small rules in the shared config, `modules/public-api` and `modules/dependency-direction`, read where an import points from its text (`@/`, relative paths, `@sahm/web`). An app's `config/`, `services/`, `lib/` and `i18n/` sit in the same layer as `common/`.
 - **Why:** the lint-gate tests lint files that don't exist, and the rules must catch `../../other-module/hooks/…` as well as `@/modules/…`.
 - **Alternatives:** `eslint-plugin-boundaries`; rejected, it resolves each import to a file on disk and needs a resolver plugin for `@/`. `no-restricted-imports`; rejected, a pattern can't tell a relative path into another Module from one inside the same Module.
+
+## Tests beyond the spec's two seams
+
+- **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the Google Fonts, brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
+- **Why:** this is logic with its own edge cases that neither seam reaches.
+- **Alternatives:** delete them to match the spec; rejected, it loses coverage and gains nothing.

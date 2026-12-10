@@ -337,6 +337,49 @@ describe("the shadcn variables", () => {
   });
 });
 
+describe("the Tailwind colors in dark mode", () => {
+  const designMd = withColor(
+    withColor(DESIGN_MD, "success", "#112233"),
+    "success-dark",
+    "#445566",
+  );
+  const theme = buildBrand(designMd).files["theme.css"] ?? "";
+
+  it("give a color its -dark value under .dark", () => {
+    expect(blockOf(theme, ".dark")).toContain("--color-success: #445566;");
+    expect(blockOf(theme, "@theme")).toContain("--color-success: #112233;");
+  });
+
+  it("switch every color that has a -dark Brand token, and no other", () => {
+    const switched = [
+      ...blockOf(theme, ".dark").matchAll(/--color-([\w-]+):/g),
+    ].map(([, name]) => name);
+
+    // `disabled-bg` and `on-disabled` have no -dark token in DESIGN.md.
+    expect(switched.sort()).toEqual([
+      "accent",
+      "border",
+      "citation",
+      "code-bg",
+      "danger",
+      "on-accent",
+      "on-citation",
+      "on-code",
+      "on-primary",
+      "on-surface",
+      "on-surface-muted",
+      "primary",
+      "primary-hover",
+      "primary-pressed",
+      "success",
+      "surface",
+      "surface-elevated",
+      "surface-muted",
+      "warning",
+    ]);
+  });
+});
+
 describe("a DESIGN.md with a broken reference", () => {
   const result = buildBrand(
     DESIGN_MD.replace('"{colors.primary}"', '"{colors.x}"'),

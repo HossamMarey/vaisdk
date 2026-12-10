@@ -50,6 +50,27 @@ describe("raw design values in apps", () => {
   });
 
   it.each([
+    ["a JSX href", 'export const Jump = () => <a href="#add">Add</a>;'],
+    ["a braced href", 'export const Jump = () => <a href={"#add"}>Add</a>;'],
+    ["a template href", "export const Jump = () => <a href={`#add`}>Add</a>;"],
+    ["an href property", 'export const link = { href: "#add" };'],
+  ])("accepts a link anchor in %s", async (_, source) => {
+    expect(await findings(`${source}\n`)).toEqual([]);
+  });
+
+  it.each([
+    ["a constant", 'export const value = "#add";'],
+    ["another attribute", 'export const Dot = () => <circle fill="#add" />;'],
+    ["a color property", 'export const style = { color: "#add" };'],
+    [
+      "an href that holds more than the anchor",
+      "export const Icon = () => <a href=\"data:image/svg+xml,<svg fill='#add'/>\" />;",
+    ],
+  ])("still rejects #add in %s", async (_, source) => {
+    expect(await findings(`${source}\n`)).toEqual([RULE]);
+  });
+
+  it.each([
     "/docs#add",
     "/#faq",
     "#dead-end",
@@ -78,6 +99,48 @@ describe("arbitrary Tailwind values in apps", () => {
     "data-[state=open]:p-[13px]",
     "flex p-[13px] gap-sm",
   ])("rejects %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
+  it.each([
+    "[padding:13px]",
+    "[mask-type:luminance]",
+    "[--gutter:13px]",
+    "[-webkit-line-clamp:3]",
+    "hover:[padding:13px]",
+    "![padding:13px]",
+    "[padding:13px]!",
+  ])("rejects the arbitrary property %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
+  it.each([
+    "bg-primary/[0.15]",
+    "bg-primary/[.15]",
+    "bg-primary/[15%]",
+    "bg-primary/[var(--alpha)]",
+    "bg-(--brand)/[0.15]",
+    "text-body-md/[1.7]",
+    "hover:bg-primary/[0.15]",
+    "!bg-primary/[0.15]",
+    "bg-primary/[0.15]!",
+  ])("rejects the bracketed modifier in %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
+  it.each([
+    "max-[600px]:hidden",
+    "min-[600px]:flex",
+    "md:max-[600px]:hidden",
+    "not-max-[600px]:flex",
+    "@max-[600px]:flex",
+    "@min-[600px]:flex",
+    "@[600px]:flex",
+    "@max-[600px]/sidebar:flex",
+    "[@media(min-width:900px)]:flex",
+    "[@container(width>=30rem)]:flex",
+    "max-[600px]:",
+  ])("rejects the bracketed breakpoint in %s", async (classes) => {
     expect(await findings(string(classes))).toEqual([RULE]);
   });
 
@@ -111,10 +174,19 @@ describe("arbitrary Tailwind values in apps", () => {
     "data-[state=open]:bg-muted",
     "has-[>svg]:px-sm",
     "[&_svg]:size-4",
+    "[&:hover]:p-md",
+    "supports-[display:grid]:flex",
+    "[@media(prefers-reduced-motion:reduce)]:hidden",
+    "max-md:hidden @max-md:flex",
     // Not class names.
     "/blog/post-[slug]",
     "[a-z]+-[0-9]",
     "items[0]",
+    "[a-z:]",
+    "[::1]",
+    "api-keys/[id]",
+    "blog-posts/[...slug]",
+    "blog-posts/[[...slug]]",
   ])("accepts %s", async (classes) => {
     expect(await findings(string(classes))).toEqual([]);
   });
@@ -140,6 +212,14 @@ describe("the raw design value message", () => {
     ["rounded-t-[7px]", "radius"],
     ["text-[13px]", "typography"],
     ["leading-[1.7]", "typography"],
+    ["[padding:13px]", "spacing"],
+    ["[margin-inline-start:3px]", "spacing"],
+    ["[max-width:700px]", "spacing"],
+    ["[border-radius:7px]", "radius"],
+    ["[font-size:13px]", "typography"],
+    ["[line-height:1.7]", "typography"],
+    ["[color:red]", "color"],
+    ["[background-color:red]", "color"],
   ])("for %s points to a %s Brand token", async (value, kind) => {
     const messages = await lintMessages(APP_FILE, string(value));
     const ours = messages.filter(({ ruleId }) => ruleId === RULE);
@@ -148,6 +228,23 @@ describe("the raw design value message", () => {
     for (const { message } of ours) {
       expect(message).toContain(`Use a ${kind} Brand token`);
     }
+  });
+
+  it("points a bracketed modifier to the scale", async () => {
+    const [message] = await lintMessages(APP_FILE, string("bg-primary/[0.15]"));
+
+    expect(message?.message).toContain("`bg-primary/[0.15]`");
+    expect(message?.message).toContain("such as `bg-primary/15`");
+  });
+
+  it("points a bracketed breakpoint to the named ones", async () => {
+    const [message] = await lintMessages(
+      APP_FILE,
+      string("max-[600px]:hidden"),
+    );
+
+    expect(message?.message).toContain("`max-[600px]:hidden`");
+    expect(message?.message).toContain("such as `max-md:`");
   });
 
   it("points to DESIGN.md when no kind of token matches", async () => {
