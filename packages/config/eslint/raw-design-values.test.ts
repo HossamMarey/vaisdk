@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+
+import { lintMessages, lintSource } from "./lint-source";
+
+const RULE = "sahm/no-raw-design-values";
+
+const APP_FILE = "apps/web/modules/chat/components/message-card.tsx";
+
+const string = (value: string) => `export const value = "${value}";\n`;
+
+/** Only this rule's findings. */
+const findings = async (source: string, filePath = APP_FILE) => {
+  const ruleIds = await lintSource(filePath, source);
+  return ruleIds.filter((ruleId) => ruleId === RULE);
+};
+
+describe("raw design values in apps", () => {
+  it.each(["#fff", "#ffff", "#1a2B3c", "#1a2b3c80", "1px solid #000"])(
+    "rejects the hex color in %s",
+    async (value) => {
+      expect(await findings(string(value))).toEqual([RULE]);
+    },
+  );
+
+  it.each([
+    "rgb(255 255 255)",
+    "rgba(0, 0, 0, 0.5)",
+    "hsl(210 40% 98%)",
+    "hsla(210, 40%, 98%, 0.5)",
+    "oklch(0.5 0.17 252)",
+    "0 1px 2px OKLCH(0 0 0 / 10%)",
+  ])("rejects the color function in %s", async (value) => {
+    expect(await findings(string(value))).toEqual([RULE]);
+  });
+
+  it.each([
+    ["a hex color", "`1px solid #fff`"],
+    ["a color function with interpolated channels", "`rgb(${r} 0 0)`"],
+    ["a hex color after an interpolation", "`${width} solid #000`"],
+  ])("rejects %s in a template literal", async (_, template) => {
+    const source = `export const border = (r: number, width: string) => ${template};\n`;
+
+    expect(await findings(source)).toEqual([RULE]);
+  });
+
+  it("rejects a color in a JSX attribute", async () => {
+    const source = 'export const Dot = () => <circle fill="#fff" />;\n';
+
+    expect(await findings(source)).toEqual([RULE]);
+  });
+
+  it.each([
+    "/docs#add",
+    "/#faq",
+    "#dead-end",
+    "#section",
+    "&#8226;",
+    "toRgb(value)",
+    "color-mix(in oklch, var(--primary), transparent)",
+  ])("accepts %s, which is not a color", async (value) => {
+    expect(await findings(string(value))).toEqual([]);
+  });
+});
+
+describe("arbitrary Tailwind values in apps", () => {
+  it.each([
+    "p-[13px]",
+    "-mt-[3px]",
+    "rounded-[7px]",
+    "text-[13px]",
+    "grid-cols-[1fr_auto]",
+    "w-[calc(100%-1rem)]",
+    "bg-[url(https://example.com/a.png)]",
+    "!p-[13px]",
+    "p-[13px]!",
+    "w-[13px]/50",
+    "md:hover:p-[13px]",
+    "data-[state=open]:p-[13px]",
+    "flex p-[13px] gap-sm",
+  ])("rejects %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
+  it("reports every arbitrary value in a class string", async () => {
+    expect(await findings(string("p-[13px] m-[7px]"))).toEqual([RULE, RULE]);
+  });
+
+  it.each([
+    ["a className", 'export const Card = () => <div className="p-[13px]" />;'],
+    [
+      "a cn() call",
+      'declare const cn: (...classes: string[]) => string;\nexport const classes = cn("p-[13px]");',
+    ],
+    [
+      "an object key",
+      'export const classes = (isOpen: boolean) => ({ "p-[13px]": isOpen });',
+    ],
+    [
+      "a template literal",
+      "export const classes = (width: number) => `flex w-[${width}px]`;",
+    ],
+  ])("rejects one in %s", async (_, source) => {
+    expect(await findings(`${source}\n`)).toEqual([RULE]);
+  });
+
+  it.each([
+    "bg-primary p-md",
+    "rounded-lg text-sm focus-visible:ring-ring/50",
+    "w-(--sidebar-width)",
+    // Brackets in a variant select an element; they set no design value.
+    "data-[state=open]:bg-muted",
+    "has-[>svg]:px-sm",
+    "[&_svg]:size-4",
+    // Not class names.
+    "/blog/post-[slug]",
+    "[a-z]+-[0-9]",
+    "items[0]",
+  ])("accepts %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([]);
+  });
+
+  it("accepts them in a package", async () => {
+    const filePath = "packages/shared/src/utils/theme.util.ts";
+
+    expect(await findings(string("p-[13px]"), filePath)).toEqual([]);
+  });
+});
+
+describe("the raw design value message", () => {
+  it.each([
+    ["#fff", "color"],
+    ["oklch(0 0 0)", "color"],
+    ["bg-[#fff]", "color"],
+    ["text-[#fff]", "color"],
+    ["bg-[var(--brand)]", "color"],
+    ["p-[13px]", "spacing"],
+    ["-mt-[3px]", "spacing"],
+    ["gap-x-[3px]", "spacing"],
+    ["max-w-[700px]", "spacing"],
+    ["rounded-t-[7px]", "radius"],
+    ["text-[13px]", "typography"],
+    ["leading-[1.7]", "typography"],
+  ])("for %s points to a %s Brand token", async (value, kind) => {
+    const messages = await lintMessages(APP_FILE, string(value));
+    const ours = messages.filter(({ ruleId }) => ruleId === RULE);
+
+    expect(ours).not.toHaveLength(0);
+    for (const { message } of ours) {
+      expect(message).toContain(`Use a ${kind} Brand token`);
+    }
+  });
+
+  it("points to DESIGN.md when no kind of token matches", async () => {
+    const [message] = await lintMessages(APP_FILE, string("z-[100]"));
+
+    expect(message?.message).toContain("Use a Brand token");
+    expect(message?.message).toContain("DESIGN.md");
+  });
+});
+
+describe("raw design values outside apps", () => {
+  it.each(["#fff", "rgb(0 0 0)", "hsl(0 0% 0%)", "oklch(0 0 0)"])(
+    "accepts %s in a package",
+    async (value) => {
+      const filePath = "packages/shared/src/utils/theme.util.ts";
+
+      expect(await findings(string(value), filePath)).toEqual([]);
+    },
+  );
+
+  it("leaves the generated brand output alone", async () => {
+    const filePath = "packages/brand/dist/react-native-tokens.ts";
+
+    expect(await findings(string("#fff"), filePath)).toEqual([]);
+  });
+});

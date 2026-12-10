@@ -6,6 +6,7 @@ import tseslint from "typescript-eslint";
 import fileNaming from "./file-naming.js";
 import identifierNaming from "./identifier-naming.js";
 import importOrder from "./import-order.js";
+import rawDesignValues from "./raw-design-values.js";
 
 /** The shared flat config every workspace is linted with. */
 export default defineConfig(
@@ -24,5 +25,6 @@ export default defineConfig(
   fileNaming,
   identifierNaming,
   importOrder,
+  rawDesignValues,
   prettier,
 );
