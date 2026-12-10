@@ -57,7 +57,7 @@ export const ScrollToBottomButton = ({
         title={copy.scrollToBottomLabel}
         onClick={handleClick}
         className={cn(
-          "pointer-events-auto min-w-9 rounded-full bg-surface-elevated text-on-surface shadow-md hover:bg-surface-muted motion-reduce:transition-none pointer-coarse:h-11 pointer-coarse:min-w-11",
+          "pointer-events-auto min-w-9 rounded-full bg-surface-elevated text-on-surface shadow-md hover:bg-surface-muted dark:bg-surface-elevated dark:hover:bg-surface-muted motion-reduce:transition-none pointer-coarse:h-11 pointer-coarse:min-w-11",
           hasNewContent &&
             "px-md font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar",
         )}
