@@ -15,8 +15,11 @@ import { getTextLang } from "../utils/get-text-lang.util";
 interface QueuedMessagesProps {
   queue: MessageQueueStore;
   locale: Locale;
-  /** While true, the queue waits for the Answer, so it can't be sent. */
-  isAnswering: boolean;
+  /**
+   * False while the queue has something to wait for, such as a streaming
+   * Answer, so its Send button is hidden.
+   */
+  canSend: boolean;
   /** Sends the next Queued message, ending a pause. */
   onSend: () => void;
   /** Called when the control with focus goes away. */
@@ -27,7 +30,7 @@ interface QueuedMessagesProps {
 export const QueuedMessages = ({
   queue,
   locale,
-  isAnswering,
+  canSend,
   onSend,
   onFocusLost,
 }: QueuedMessagesProps) => {
@@ -57,7 +60,7 @@ export const QueuedMessages = ({
         >
           {isPaused ? copy.queuePausedLabel : copy.queueWaitingLabel}
         </p>
-        {isAnswering ? null : (
+        {canSend ? (
           <Button
             variant="outline"
             size="lg"
@@ -71,7 +74,7 @@ export const QueuedMessages = ({
             />
             {copy.sendQueuedLabel}
           </Button>
-        )}
+        ) : null}
       </div>
       <ol
         aria-label={copy.queuedMessagesLabel}

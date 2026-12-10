@@ -16,7 +16,8 @@ interface RateLimitErrorProps {
   locale: Locale;
   /** Seconds the Provider says to wait. */
   retryAfter: number;
-  onRetry: () => void;
+  /** Left out while asking again isn't allowed, which also ends the wait. */
+  onRetry?: (() => void) | undefined;
   /**
    * Left out once the one automatic retry is used up. `hasFocus` says the person
    * was on this card, which the retry takes away.
@@ -42,6 +43,10 @@ export const RateLimitError = ({
     () => onAutoRetry !== undefined && retryAfter <= MAX_AUTO_RETRY_SECONDS,
   );
   const cardRef = useRef<HTMLDivElement>(null);
+  // Cancelled for good, so it doesn't come back when asking is allowed again.
+  if (isRetryingByItself && !onRetry) {
+    setIsRetryingByItself(false);
+  }
   const isDue = isRetryingByItself && secondsLeft === 0;
   const handleDue = useEffectEvent(() =>
     onAutoRetry?.(cardRef.current?.contains(document.activeElement) ?? false),
@@ -81,7 +86,9 @@ export const RateLimitError = ({
         ) : null
       }
       actions={[
-        { label: copy.retryNowLabel, icon: RotateCw, onClick: onRetry },
+        ...(onRetry
+          ? [{ label: copy.retryNowLabel, icon: RotateCw, onClick: onRetry }]
+          : []),
         ...(isRetryingByItself
           ? [{ label: copy.stopLabel, icon: Square, onClick: handleStop }]
           : []),
