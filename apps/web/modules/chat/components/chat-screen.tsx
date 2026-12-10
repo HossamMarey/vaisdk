@@ -10,6 +10,7 @@ import type { ChatMessage } from "@sahm/shared";
 import type { Locale } from "@/config/locales.const";
 
 import { CHAT_API_PATH } from "../constants/chat.const";
+import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 
@@ -59,6 +60,7 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
               messages={messages}
               userMessageLabel={copy.userMessageLabel}
               answerLabel={copy.answerLabel}
+              demoNote={copy.demoNote}
               welcomeTitle={copy.welcomeTitle}
               welcomeSubtitle={copy.welcomeSubtitle}
               waitingLabel={copy.waitingLabel}
@@ -68,7 +70,16 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
               isWaiting={isWaiting}
               isAnswering={isAnswering}
               onRegenerate={status === "ready" ? handleRegenerate : undefined}
-            />
+            >
+              {status === "error" ? (
+                <AnswerError
+                  message={copy.errorMessage}
+                  retryLabel={copy.retryLabel}
+                  // Drops what arrived of the failed Answer and asks again.
+                  onRetry={() => void regenerate()}
+                />
+              ) : null}
+            </MessageList>
           </div>
         </div>
 

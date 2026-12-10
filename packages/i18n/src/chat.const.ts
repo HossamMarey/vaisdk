@@ -13,6 +13,10 @@ export const CHAT_COPY = {
     welcomeSubtitle:
       "Ask a question in English or Arabic to start a conversation.",
     waitingLabel: "Answering…",
+    demoNote:
+      "Demo mode: showing a sample answer. Connect a real AI to ask anything.",
+    errorMessage: "Something went wrong, and the answer didn't finish.",
+    retryLabel: "Retry",
   },
   ar: {
     composerLabel: "الرسالة",
@@ -27,5 +31,9 @@ export const CHAT_COPY = {
     welcomeTitle: "ما الذي تود معرفته؟",
     welcomeSubtitle: "اطرح سؤالاً بالعربية أو الإنجليزية لبدء المحادثة.",
     waitingLabel: "جارٍ كتابة الإجابة…",
+    demoNote:
+      "الوضع التجريبي: هذه إجابة مُعدّة مسبقًا كمثال. اربط ذكاءً اصطناعيًا حقيقيًا لتسأل عن أي شيء.",
+    errorMessage: "حدث خطأ، ولم تكتمل الإجابة.",
+    retryLabel: "إعادة المحاولة",
   },
 } as const;

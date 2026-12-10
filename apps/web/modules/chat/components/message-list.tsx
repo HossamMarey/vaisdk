@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { ChatMessage } from "@sahm/shared";
 
 import { getAnswerText } from "../utils/get-answer-text.util";
@@ -8,6 +10,7 @@ interface MessageListProps {
   messages: ChatMessage[];
   userMessageLabel: string;
   answerLabel: string;
+  demoNote: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
   waitingLabel: string;
@@ -19,6 +22,8 @@ interface MessageListProps {
   isAnswering: boolean;
   /** Left out when there is nothing to regenerate. */
   onRegenerate?: (() => void) | undefined;
+  /** Shown after the last Message, such as an error. */
+  children?: ReactNode;
 }
 
 const hasVisibleParts = (message: ChatMessage): boolean =>
@@ -31,6 +36,7 @@ export const MessageList = ({
   messages,
   userMessageLabel,
   answerLabel,
+  demoNote,
   welcomeTitle,
   welcomeSubtitle,
   waitingLabel,
@@ -40,6 +46,7 @@ export const MessageList = ({
   isWaiting,
   isAnswering,
   onRegenerate,
+  children,
 }: MessageListProps) => {
   const visibleMessages = messages.filter(hasVisibleParts);
   const lastMessage = messages.at(-1);
@@ -72,6 +79,7 @@ export const MessageList = ({
               key={message.id}
               message={message}
               label={userMessageLabel}
+              demoNote={demoNote}
             />
           );
         }
@@ -79,7 +87,11 @@ export const MessageList = ({
 
         return (
           <div key={message.id} className="flex flex-col gap-xs">
-            <MessageItem message={message} label={answerLabel} />
+            <MessageItem
+              message={message}
+              label={answerLabel}
+              demoNote={demoNote}
+            />
             {isLatest && isAnswering ? null : (
               <AnswerActions
                 {...actionLabels}
@@ -107,6 +119,7 @@ export const MessageList = ({
           <span>{waitingLabel}</span>
         </div>
       ) : null}
+      {children}
     </div>
   );
 };
