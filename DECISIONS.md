@@ -279,3 +279,10 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Tiptap editor's document (ADR 0008) is the draft's text, one paragraph for each line, with no marks and no other kinds of node. Direction, and later Markdown styling, are decorations drawn over it. The rest of the chat reads, sets and focuses the draft through `ComposerDraft`, which the editor and the plain box both offer.
 - **Why:** what is sent must be what was typed, character for character. A document of headings, lists and bold marks would have to be written back as Markdown, which picks its own markers, spacing and escapes.
 - **Alternatives:** Tiptap's StarterKit with its Markdown extension; rejected, `__bold__` would come back as `**bold**`. One paragraph with hard breaks; rejected, direction is set for each paragraph.
+
+## The composer's styling is read from the draft by a parser
+
+- **Decision:** after each change, `remark` (with GFM) reads the whole draft, and what it finds is drawn as decorations. A marker is hidden with CSS while the cursor is elsewhere, so the text is all still there. A list's dash is drawn as a bullet, and a list's number always shows. A heading made by underlining a line isn't styled. The drawing holds still while an IME word is being composed, and while the mouse button is down.
+- **Why:** it's the grammar that draws an **Answer**, so what looks bold in the composer is bold there. Hiding a marker while a word is composed beside it can cut the word off, and showing one under a pressed button moves the text under the pointer. A `-` on its own, on the way to a list, would turn the line above into an underlined heading.
+- **Alternatives:** patterns for each kind of Markdown; rejected, they disagree with the parser on nesting, code and half-written text. Tiptap's input rules; rejected, they replace the characters typed with formatting.
+
