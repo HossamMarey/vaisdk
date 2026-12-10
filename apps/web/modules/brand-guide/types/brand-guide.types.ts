@@ -68,7 +68,7 @@ export interface ComponentTokenSpec {
 
 export interface ComponentStateVariant {
   readonly name: string;
-  readonly stateKey: "hover" | "pressed" | "disabled" | "active";
+  readonly stateKey: string;
   readonly token: ComponentTokenSpec;
 }
 

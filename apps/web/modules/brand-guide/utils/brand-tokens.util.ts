@@ -28,13 +28,6 @@ const GROUP_ORDER: readonly ColorGroupId[] = [
   "other",
 ];
 
-const STATE_SUFFIXES: readonly ComponentStateVariant["stateKey"][] = [
-  "hover",
-  "pressed",
-  "disabled",
-  "active",
-];
-
 const COLOR_GROUP_MAP: Readonly<Record<string, ColorGroupId>> = {
   primary: "actions",
   "primary-hover": "actions",
@@ -262,7 +255,24 @@ export const buildRadiusEntries = (
     isPill: value >= PILL_RADIUS_THRESHOLD,
   }));
 
-/** Groups component state variants (`-hover`, `-pressed`, `-disabled`, `-active`) under their base token. */
+const findBaseComponentName = (
+  name: string,
+  nameSet: ReadonlySet<string>,
+): string | null => {
+  let bestBase: string | null = null;
+  for (const candidate of nameSet) {
+    if (
+      candidate !== name &&
+      name.startsWith(`${candidate}-`) &&
+      (bestBase === null || candidate.length > bestBase.length)
+    ) {
+      bestBase = candidate;
+    }
+  }
+  return bestBase;
+};
+
+/** Groups any component state variant (`<base>-<state>`) under its base token. */
 export const buildComponentGroups = (
   components: Readonly<Record<string, ComponentTokenSpec>>,
 ): ComponentGroupEntry[] => {
@@ -275,18 +285,13 @@ export const buildComponentGroups = (
     const token = components[name];
     if (!token) continue;
 
-    const matchedState = STATE_SUFFIXES.find((suffix) => {
-      if (!name.endsWith(`-${suffix}`)) return false;
-      const candidateBase = name.slice(0, -(suffix.length + 1));
-      return nameSet.has(candidateBase);
-    });
-
-    if (matchedState) {
-      const baseName = name.slice(0, -(matchedState.length + 1));
+    const baseName = findBaseComponentName(name, nameSet);
+    if (baseName) {
+      const stateKey = name.slice(baseName.length + 1);
       const list = statesByBase.get(baseName);
       const variant: ComponentStateVariant = {
         name,
-        stateKey: matchedState,
+        stateKey,
         token,
       };
       if (list) {
@@ -310,4 +315,49 @@ export const buildComponentGroups = (
       },
     ];
   });
+};
+
+/**
+ * Resolves a component's typography spec for the active locale.
+ * Under Arabic (`ar`), maps the Latin typography spec to its `-ar` sibling
+ * and forces zero letter-spacing so cursive ligatures stay connected.
+ */
+export const resolveComponentTypography = (
+  spec: TypographyTokenSpec | undefined,
+  locale: "en" | "ar",
+  typography: Readonly<Record<string, TypographyTokenSpec>>,
+  isMonospace = false,
+): TypographyTokenSpec | undefined => {
+  if (!spec || locale !== "ar" || isMonospace) {
+    return spec;
+  }
+
+  const matchedKey = Object.entries(typography).find(
+    ([key, candidate]) =>
+      !key.endsWith(ARABIC_SUFFIX) &&
+      candidate.fontFamily === spec.fontFamily &&
+      candidate.fontSize === spec.fontSize &&
+      candidate.fontWeight === spec.fontWeight &&
+      candidate.lineHeight === spec.lineHeight &&
+      candidate.letterSpacing === spec.letterSpacing,
+  )?.[0];
+
+  if (matchedKey) {
+    const arabicSibling = typography[`${matchedKey}${ARABIC_SUFFIX}`];
+    if (arabicSibling) {
+      return { ...arabicSibling, letterSpacing: 0 };
+    }
+  }
+
+  const fallbackArabic =
+    typography[`body-md${ARABIC_SUFFIX}`] ??
+    Object.entries(typography).find(([key]) =>
+      key.endsWith(ARABIC_SUFFIX),
+    )?.[1];
+
+  return {
+    ...spec,
+    fontFamily: fallbackArabic?.fontFamily ?? spec.fontFamily,
+    letterSpacing: 0,
+  };
 };
