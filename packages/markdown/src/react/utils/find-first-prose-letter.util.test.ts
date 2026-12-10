@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { findFirstProseLetter } from "../index";
+import { parseBlock } from "./parse-block.util";
+import type * as ParseBlockModule from "./parse-block.util";
+
+vi.mock("./parse-block.util", async (importOriginal) => {
+  const original = await importOriginal<typeof ParseBlockModule>();
+
+  return { parseBlock: vi.fn(original.parseBlock) };
+});
 
 describe("findFirstProseLetter", () => {
   it.each([
@@ -34,5 +42,20 @@ describe("findFirstProseLetter", () => {
     "<https://a.test>",
   ])("finds none in %j", (text) => {
     expect(findFirstProseLetter(text)).toBeUndefined();
+  });
+
+  it("parses only the Block still growing as an Answer streams", () => {
+    // No prose until the end, so every Block gets read.
+    const code = "```py\nfirst = 1\n```\n\n```py\nsecond = 2\n```\n\n";
+    findFirstProseLetter(`${code}12`);
+    vi.mocked(parseBlock).mockClear();
+
+    findFirstProseLetter(`${code}123`);
+    findFirstProseLetter(`${code}1234`);
+
+    expect(vi.mocked(parseBlock).mock.calls).toEqual([
+      ["123", false],
+      ["1234", false],
+    ]);
   });
 });
