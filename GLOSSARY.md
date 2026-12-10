@@ -16,6 +16,10 @@ _Avoid_: Bubble (that is only its look)
 An assistant **Message**. It may hold text, **Tool calls** and **Reasoning**, in the order the model produced them.
 _Avoid_: Response, completion, reply
 
+**Queued message**:
+Text the person sends while an **Answer** is still streaming, held until that **Answer** ends and then sent as a **Message**.
+_Avoid_: Pending message, follow-up
+
 **Reasoning**:
 The model's visible thinking that streams before an **Answer**'s text, shown folded under "Thinking…".
 _Avoid_: Chain of thought, thoughts

@@ -37,7 +37,7 @@
 
 ### Non-goals (mention as "next steps" in the README)
 - Full auth (better-auth with Google / passkeys / email codes) — optionally a stub UI only.
-- Database persistence (Drizzle + PostgreSQL) — use in-memory / localStorage history.
+- Database persistence (Drizzle + PostgreSQL) — use history saved in the browser (IndexedDB).
 - Cloudflare Workers deployment — deploy to Vercel.
 - Real billing, guest limits, invitations.
 - Web search in Live mode (tool calls and citations are shown in Demo mode only, see ADR 0003).
@@ -58,6 +58,7 @@
 | Data fetching | TanStack Query (for history/sources lists) |
 | Markdown | unified: `remark-parse`, `remark-gfm`, `remark-math`, `rehype-katex`, Shiki for highlighting, Mermaid (lazy), Recharts for charts |
 | Lists | `@tanstack/react-virtual` (or `virtua`) |
+| Composer | Tiptap 3, styling Markdown as it's typed (ADR 0008) |
 | i18n | `next-intl` (web), `i18next` + `react-i18next` (mobile), shared message JSON |
 | Mobile | Expo SDK 58, React Native 0.88, Expo Router, Reanimated, Gesture Handler, `@gorhom/bottom-sheet`, `expo-haptics` |
 | Tests | Vitest + React Testing Library; Playwright for 1–2 e2e smoke tests |
@@ -126,7 +127,7 @@ apps/web/
    ├─ chat/                          # thread, messages, composer, follow-scroll
    ├─ ai-settings/                   # welcome dialog, provider/key/model/effort store, key validation
    ├─ tool-calls/                    # tool-call cards and sources
-   ├─ history/                       # sidebar, conversations list (localStorage)
+   ├─ history/                       # sidebar, conversations list (IndexedDB)
    ├─ auth/                          # sign-in stub (optional)
    ├─ brand-guide/                   # /brand style guide
    └─ bench/                         # streaming performance bench
@@ -410,7 +411,7 @@ Acceptance
 
 ---
 
-### Phase 3 — Streaming Markdown engine (≈ 6–8 h) ★ the centrepiece
+### Phase 3 — Streaming Markdown engine (≈ 8–10 h) ★ the centrepiece
 
 Lives in `packages/markdown`. This phase carries the most weight in the interview, so write it yourself (don't just drop in a library) and document it.
 
@@ -424,18 +425,24 @@ Lives in `packages/markdown`. This phase carries the most weight in the intervie
    - Half-written link `[text](htt` → render text only.
    - Half-written table row → hide until the row ends.
 4. **Rendering pipeline per block**: `remark-parse` → `remark-gfm` → `remark-math` → `remark-rehype` → `rehype-katex` → React elements (`hast-util-to-jsx-runtime`). Map elements to custom components.
-5. **Code blocks**: Shiki highlighting with a light and a dark theme. While a fence is still streaming, show plain monospaced text; highlight once it closes (or debounce). Header with language label + copy button. **Always `dir="ltr"`**, even inside Arabic messages.
+5. **Code blocks**: Shiki highlighting with a light and a dark theme. While a fence is still streaming, show plain monospaced text; highlight once it closes (or debounce). Header with language label, copy button and a button that wraps long lines. **Always `dir="ltr"`**, even inside Arabic messages.
 6. **Mermaid**: lazy-load (`next/dynamic`, client only). Render only after the fence closes. Show a skeleton with the same height while waiting. Catch syntax errors → fall back to the code view.
 7. **Charts**: ` ```chart ` fence containing JSON validated by a Zod schema (`{ type: "bar" | "line", data, xKey, series }`). Render with Recharts after the fence closes; invalid JSON → code view.
 8. **Citations**: a custom remark plugin turns `[n]` into a small source chip (hover card on web with title, domain, snippet) **only if source n exists**; otherwise it stays plain text. `n` is the 1-based position in the answer's combined, de-duplicated source list, in arrival order. Reference-link definitions (`[1]: url`) are not supported. A sources row appears under the answer. Citations only occur in Demo mode.
 9. **Layout stability**: reserve space (min-heights / skeletons) for Mermaid, charts and KaTeX blocks to avoid layout shift.
 10. **Package boundary** (ADR 0005): `packages/markdown` exports the pure-TS core (`splitBlocks`, `repairIncomplete`, chart schema, citation plugin) and a React DOM renderer that takes a `components` map. Shiki, Mermaid, Recharts and the source chip live in `apps/web` and are passed in; the package never imports Next.js.
+11. **Only the streaming Answer re-renders**: while text arrives, the chat screen, the Conversation list and every other Message stay untouched. Keep the streaming text out of state they read.
+12. **Parse cache**: keep the parsed result of Final blocks in a size-limited cache outside React, keyed by their source text, so an Answer that scrolls out of view and back (Phase 4's virtualised history) isn't parsed again. The Live block is never cached.
+13. **Tables**: a copy button that puts the table on the clipboard as Markdown.
+14. **The person's own Messages** render as Markdown too, through the same engine, because the Phase 4 composer lets them write it. No citations, and raw HTML shows as text.
 
 **Tests (Vitest)**
 - `splitBlocks`: correct splitting for each block type; stable keys as text grows.
 - `repairIncomplete`: table-driven tests for every unclosed case above.
 - Render test: feed a 2,000-token answer one token at a time; assert finished blocks render exactly once (count with a render spy or the React Profiler `onRender`).
 - Chart schema: valid and invalid specs.
+- Isolation: while an Answer streams, the other Messages and the composer render zero times.
+- Parse cache: an Answer removed and shown again isn't parsed again, and the cache stays within its limit.
 
 **Performance proof**
 - Add a `/[locale]/bench` page that streams the long scripted answer at high speed and shows: total renders, renders per block, average commit time (React `<Profiler>`), dropped frames.
@@ -444,13 +451,18 @@ Lives in `packages/markdown`. This phase carries the most weight in the intervie
 Acceptance
 - No flicker, no KaTeX/Mermaid error flashes, no layout jumps while streaming the 5 scripted answers.
 - Only the last block re-renders during streaming (proved by the test and the bench page).
+- An Answer scrolled out of view and back isn't parsed again.
+- A table copies as Markdown, and long code lines can be wrapped.
 
 ---
 
-### Phase 4 — Chat UX: scroll, virtualisation, composer (≈ 4–5 h)
+### Phase 4 — Chat UX: scroll, virtualisation, composer (≈ 12–15 h)
+
+Many of these features come from T3 Code; how it builds them is in `docs/research/t3code-chat.md`.
 
 **Follow-scroll**
-- Auto-scroll while streaming **only if** the user is at the bottom. If the user scrolls up, stop following and show a "↓ New content" button. Resume when they return to the bottom.
+- Auto-scroll while streaming until **the person scrolls away themselves** (wheel, touch, keys or scrollbar). Then stop following and show a "↓ New content" button. Resume when they return to the bottom or press the button.
+- Don't decide by scroll position alone: text that grows can look like the person left the bottom, and following would stop for no reason.
 - Use `ResizeObserver` on the last message (not on every token).
 
 **Virtualised history**
@@ -458,53 +470,88 @@ Acceptance
 - Seed a "long conversation" fixture (≈ 200 messages) to demo smooth scrolling.
 
 **Composer**
-- Auto-growing textarea, `dir="auto"` so it follows the language typed.
-- Enter to send, Shift+Enter for a new line; respect IME composition (`isComposing`) so Arabic/Asian keyboards don't send early.
-- Disabled-while-streaming → becomes Stop button.
-- Mobile web: stays above the on-screen keyboard (`visualViewport` / `interactive-widget=resizes-content`), large touch targets.
+- **Live Markdown**: a Tiptap editor (ADR 0008) that styles Markdown as it's typed: bold, italic, strikethrough, inline code, links, headings, lists, quotes and code blocks. The raw markers show while the cursor is inside them. What's sent is plain Markdown text, character for character what was typed. Pasting keeps only the text. Load the editor without delaying the first paint, and show a plain box until it's ready.
+- Grows with its text, up to a limit, then scrolls. Each paragraph gets its own direction; code is always LTR.
+- Enter to send, Shift+Enter for a new line, also inside lists and code blocks. Respect IME composition: ignore Enter when `isComposing` is true **or `keyCode` is 229**, because Safari can report the Enter that confirms a word with `isComposing` false.
+- While an Answer streams, the button is Stop when the composer is empty and Queue when it holds text, with Stop still in reach.
+- Clicking Stop twice never presses the button that replaces it: ignore clicks there for half a second.
+- **Prompt history**: Up in an empty composer brings back the Conversation's earlier user Messages, newest first; Down goes forward and back to empty. Neither does anything during IME composition.
+- Mobile web: stays above the on-screen keyboard (`visualViewport` / `interactive-widget=resizes-content`), large touch targets. On a small screen an empty composer shrinks to one line until it's tapped.
 - Starter suggestion chips above the textarea and the model/effort pickers (defined in Phase 2.5).
+
+**Queued messages**
+- Sending while an Answer streams adds a **Queued message** instead of being blocked (this replaces the Phase 2 rule that Enter waits). Queued messages show above the composer, in order, each with Edit and Remove.
+- When the Answer finishes, the first one is sent by itself, with the Model and Effort chosen at that moment.
+- Stop, or an Answer that fails, pauses the queue. A Send button resumes it; nothing is lost.
+- The queue lives in memory, so a reload clears it. Starting a new Conversation clears it too.
+
+**Edit and resend**
+- Each of the person's Messages has an Edit button. It puts the text back in the composer, with Cancel. Sending replaces that Message and removes everything after it; cancelling changes nothing and restores what was in the composer.
+- Hidden while an Answer streams.
+
+**Long Messages**
+- A long Message from the person folds to a few lines behind "Show full message", when that hides at least half of it. Answers never fold.
+
+**Find in Conversation**
+- Ctrl/Cmd+F opens a find bar in the chat, because the browser's own find misses Messages the virtualised list hasn't drawn. A button in the header opens it too.
+- Searches every Message's text, shows "3 of 12", highlights matches (CSS Custom Highlight API), and moves with Enter, Shift+Enter or buttons. Opens a folded Message that holds a match. Esc closes it and returns focus.
+- Arabic search ignores diacritics, tatweel and the different forms of alef. Case doesn't matter in English.
 
 **Tool-call card**
 - States: `pending` (shimmer + "Searching for …"), `done` (collapsed "Searched 5 sources", expandable list), `error`.
 - Animate with `motion`; respect `prefers-reduced-motion`.
 
 Acceptance
-- Scrolling up mid-stream doesn't get yanked back. 200-message history scrolls smoothly. Composer works with keyboard, touch and Arabic IME.
+- Scrolling up mid-stream doesn't get yanked back, and following never stops unless the person scrolls. 200-message history scrolls smoothly.
+- The composer works with keyboard, touch and Arabic IME (Safari included), styles Markdown as it's typed in both languages, and sends exactly what was typed.
+- Messages queued mid-stream are sent in order, can be edited and removed, and wait after Stop or an error.
+- Editing an earlier Message continues from there; Up recalls earlier prompts; a double-click on Stop does nothing more.
+- Find reaches a Message that is off screen, and finds Arabic text typed with or without diacritics.
 
 ---
 
-### Phase 5 — Arabic / English & RTL (≈ 3–4 h)
+### Phase 5 — Arabic / English & RTL (≈ 4–6 h)
 
 - `next-intl` with locale-prefixed routes `/ar/...` and `/en/...`; `<html lang dir>` set from the locale in the `[locale]` layout. Language switcher in the header that preserves the current chat.
 - All UI strings in `packages/i18n/{en,ar}.json`, with typed keys. Use ICU plurals (Arabic has 6 plural forms: test with 0, 1, 2, 3, 11, 100).
 - **Use only logical Tailwind utilities**: `ms-/me-`, `ps-/pe-`, `start-/end-`, `text-start`, `border-s`. Add an ESLint rule or grep check in CI that bans `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right` in `apps/web`.
 - Directional icons (arrows, send, back) mirror in RTL (`rtl:-scale-x-100`); non-directional icons don't.
-- **Per-message direction**: each message gets `dir="auto"` (or detect the first strong character with a small `detectDir` util in `packages/shared`). An English answer in the Arabic UI renders LTR and vice versa.
+- **Direction by majority**: text takes the direction most of its words have, so an Arabic Answer that opens with "React" still reads right to left. This replaces the first-strong-character rule (`dir="auto"`). A `detectDir` util in `packages/shared` counts Arabic and Latin words, ignoring code, URLs, math and citations; a tie goes to the first strong character, and text with no letters follows the text before it.
+  - Each Block of an Answer gets its own direction, and so does each paragraph in the composer. `lang` always goes with it (see `DECISIONS.md`).
+  - A Live block must not flip back and forth as words arrive. Settle how in the spec; for example, it starts in the direction of the text before it and changes at most once.
+  - Update **Message direction** in `GLOSSARY.md` and the `dir="auto"` rules in `DESIGN.md` in the same PR.
 - Isolate mixed fragments: inline code, URLs, numbers and citations use `<bdi>` / `unicode-bidi: isolate`.
 - Code blocks, KaTeX, Mermaid and charts are always LTR.
 - Fonts come from `DESIGN.md` typography tokens (Arabic and Latin families) and load via `next/font`. Apply the `-ar` typography tokens when `dir="rtl"`.
 - Numbers: decide Western vs Arabic-Indic digits per locale (`Intl.NumberFormat`) and note it in `DECISIONS.md`.
 
 Tests
-- `detectDir` unit tests (Arabic, English, mixed, starting with a number or punctuation).
+- `detectDir` unit tests (Arabic, English, mixed, Arabic that opens with an English term, starting with a number or punctuation, no letters).
 - Playwright screenshot of the same conversation in `/ar` and `/en`.
 
 Acceptance
 - Switching language flips the layout with no broken spacing; scripted answer #3 (mixed) renders correctly in both UI directions.
+- An Arabic paragraph that opens with an English term reads right to left, in an Answer and in the composer, and no Block flips back and forth while it streams.
 
 ---
 
-### Phase 6 — Polish, a11y, deploy (≈ 3–4 h)
+### Phase 6 — Polish, a11y, deploy (≈ 6–8 h)
 
 - Light/dark theme (shadcn), smooth message enter animation, skeletons.
-- Accessibility: message list as `role="log"` with `aria-live="polite"` (announce once a message completes, not every token), focus management after send, visible focus rings, keyboard shortcuts (`/` focus composer, `Esc` stop). Run axe in a Playwright test.
-- Sidebar with conversation history (localStorage via TanStack Query), new chat, rename, delete. Opens as a Sheet on small screens.
+- Accessibility: message list as `role="log"` with `aria-live="polite"` (announce once a message completes, not every token; read with that Answer's `lang`, so Arabic is spoken as Arabic), focus management after send, visible focus rings, keyboard shortcuts (`/` focus composer, `Esc` stop). Run axe in a Playwright test.
+- Sidebar with conversation history, new chat, rename, pin (pinned ones stay on top) and delete with a five-second Undo. Opens as a Sheet on small screens. A Conversation is called "New conversation" with its date until the person renames it.
+- **Conversations are saved in IndexedDB** through TanStack Query, because localStorage holds only about 5 MB and blocks the page while it writes. AI settings stay in localStorage. If the browser blocks storage, the chat works in memory.
+- **Drafts**: each Conversation keeps its own unsent text, also after a reload.
+- **Reading position**: each Conversation reopens where the person left it. One left at the bottom reopens at the bottom.
+- **Message times**: a time under each Message, with the date when it isn't today, written for the UI locale.
 - Optional auth stub: a "Sign in" dialog showing Google / passkey / email-code buttons with a "demo only" note. No guest message counter (see ADR 0002).
 - Lighthouse pass on `/en/chat` and `/ar/chat`.
 - Deploy to Vercel. No server-side API key is needed: visitors either bring their own key (Phase 2.5) or use demo mode, so the demo costs you nothing.
 
 Acceptance
 - Public URL works on desktop and phone; Lighthouse accessibility ≥ 95.
+- After a reload, every Conversation is there with its unsent text and reading position. A deleted one can be brought back with Undo, and pinned ones stay on top.
+- A screen reader hears each finished Answer once, in the right language.
 
 ---
 
@@ -517,11 +564,12 @@ Only start this after Phases 1–6 are deployed.
 - Markdown on native: render with a native renderer mapped from the same block splitter (`packages/markdown` core is pure TS). Paragraphs, lists, headings, inline code, code blocks (monospace, horizontal scroll) are enough. Math/Mermaid/charts can show a "View on web" fallback. Mention this as a deliberate scope cut.
 - Native touches: Reanimated typing indicator, `expo-haptics` light impact on send and on stream end, `@gorhom/bottom-sheet` for sources, swipe-back navigation, keyboard handling (`react-native-keyboard-controller` or `KeyboardAvoidingView`).
 - RTL: `I18nManager.forceRTL` with a restart prompt when switching to Arabic; use `start/end` style props.
+- Composer: a plain text input, with no live Markdown. The on-screen Return key adds a line, and only the button sends.
 - All styles come from `@sahm/brand` `tokens.ts` / `components.ts`. No raw values in StyleSheets.
 - Record a 20-second screen capture on a real device (or simulator) for the README.
 
 Acceptance
-- The app streams a scripted answer on iOS or Android, flips to Arabic RTL, and haptics/sheet work.
+- The app streams a scripted answer on iOS or Android, flips to Arabic RTL, and haptics/sheet work. Return adds a line instead of sending.
 
 ---
 
@@ -546,9 +594,10 @@ Acceptance
 | 1 | Phase 1 + Phase 1.5 (brand system) |
 | 2 | Phase 2 + Phase 2.5 (real AI with BYOK, model controls, errors) |
 | 3 | Phase 3 (Markdown engine + tests + bench page) |
-| 4 | Phase 4 + Phase 5 |
-| 5 | Phase 6, deploy, README, GIF → **apply** |
-| 6–7 (optional) | Phase 7 Expo app → send a follow-up email with the mobile clip |
+| 4–5 | Phase 4 (scroll, composer, queue, find) |
+| 6 | Phase 5 + start of Phase 6 |
+| 7 | Phase 6, deploy, README, GIF → **apply** |
+| 8–9 (optional) | Phase 7 Expo app → send a follow-up email with the mobile clip |
 
 If time is short, deploy after Day 3 (chat + BYOK + Markdown engine already impress) and apply, then keep pushing improvements to the same link.
 
