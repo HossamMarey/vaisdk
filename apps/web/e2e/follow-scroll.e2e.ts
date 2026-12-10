@@ -345,13 +345,43 @@ test("keeps the newest text in view when the composer grows", async ({
   const area = getScrollArea(page);
   const height = () => area.evaluate((element) => element.clientHeight);
   const before = await height();
+  // The editor, once it has taken the plain box's place.
+  const composer = page.getByRole("textbox");
+  await expect(composer).toHaveAttribute("contenteditable", "true");
 
-  await page.getByRole("textbox").evaluate((box) => {
-    (box as HTMLTextAreaElement).rows = 10;
-  });
+  await composer.focus();
+  for (let line = 0; line < 8; line++) {
+    await page.keyboard.press("Shift+Enter");
+  }
 
-  expect(await height()).toBeLessThan(before - 100);
+  await expect.poll(height).toBeLessThan(before - 80);
   await expectAtBottom(page);
+});
+
+test("keeps the reader's place when they open a folded Message", async ({
+  page,
+}) => {
+  await openTallConversation(page);
+  const lines = Array.from({ length: 24 }, (_, line) => `Line ${line + 1}`);
+  await send(page, lines.join("\n"));
+  const message = page.getByRole("article", { name: "You" }).last();
+  const showFull = message.getByRole("button", { name: "Show full message" });
+  await expect(showFull).toBeVisible();
+  // Nothing else may move the Conversation while its place is measured.
+  await page.getByRole("button", { name: "Stop" }).click();
+  await waitForTheEnd(page);
+  await expectAtBottom(page);
+  const top = (await message.boundingBox())!.y;
+
+  await showFull.click();
+
+  await expect(
+    message.getByRole("button", { name: "Show less" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Scroll to bottom" }),
+  ).toBeVisible();
+  expect(Math.abs((await message.boundingBox())!.y - top)).toBeLessThan(2);
 });
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
