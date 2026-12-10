@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import {
+  type FocusEvent,
   type ReactNode,
   useId,
   useLayoutEffect,
@@ -24,6 +25,28 @@ interface FoldableUserMessageProps {
 
 const DEFAULT_FOLD_HEIGHT_REM = 11;
 const DEFAULT_ROOT_FONT_SIZE_PX = 16;
+
+interface PendingScrollAnchor {
+  scroller: HTMLElement;
+  anchor: HTMLElement;
+  topBefore: number;
+}
+
+/** Nearest vertically scrollable ancestor, if any. */
+const findScrollContainer = (element: HTMLElement): HTMLElement | null => {
+  let current = element.parentElement;
+
+  while (current) {
+    const { overflowY } = getComputedStyle(current);
+
+    if (overflowY === "auto" || overflowY === "scroll") {
+      return current;
+    }
+    current = current.parentElement;
+  }
+
+  return null;
+};
 
 /** Resolves `--spacing-message-fold-height` to pixels in the current document. */
 const readFoldHeightPx = (element: HTMLElement): number => {
@@ -61,9 +84,13 @@ export const FoldableUserMessage = ({
   locale,
   children,
 }: FoldableUserMessageProps) => {
-  const { isExpanded, toggle } = useMessageFold(messageId);
+  const { isExpanded, expand, toggle } = useMessageFold(messageId);
   const [canFold, setCanFold] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const clipRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const pendingAnchorRef = useRef<PendingScrollAnchor | null>(null);
   const contentId = useId();
   const copy = CHAT_COPY[locale];
 
@@ -95,12 +122,80 @@ export const FoldableUserMessage = ({
     return () => observer.disconnect();
   }, []);
 
+  useLayoutEffect(() => {
+    if (isExpanded && clipRef.current) {
+      clipRef.current.scrollTop = 0;
+    }
+
+    const pending = pendingAnchorRef.current;
+
+    if (!pending) {
+      return;
+    }
+    pendingAnchorRef.current = null;
+
+    const delta =
+      pending.anchor.getBoundingClientRect().top - pending.topBefore;
+
+    if (Math.abs(delta) > 0.5) {
+      pending.scroller.scrollTop += delta;
+    }
+  }, [isExpanded]);
+
   const isFolded = canFold && !isExpanded;
 
+  const handleToggle = () => {
+    const root = rootRef.current;
+    const scroller = root ? findScrollContainer(root) : null;
+
+    if (root && scroller) {
+      const isTopAboveViewport =
+        root.getBoundingClientRect().top < scroller.getBoundingClientRect().top;
+      const anchor =
+        isExpanded && isTopAboveViewport && buttonRef.current
+          ? buttonRef.current
+          : root;
+
+      pendingAnchorRef.current = {
+        scroller,
+        anchor,
+        topBefore: anchor.getBoundingClientRect().top,
+      };
+    }
+
+    toggle();
+  };
+
+  const handleContentFocusCapture = (event: FocusEvent<HTMLDivElement>) => {
+    if (!isFolded || !(event.target instanceof HTMLElement)) {
+      return;
+    }
+
+    const clip = clipRef.current;
+
+    if (!clip) {
+      return;
+    }
+
+    const clipRect = clip.getBoundingClientRect();
+    const targetRect = event.target.getBoundingClientRect();
+    const isHiddenPart =
+      clip.scrollTop > 0 ||
+      targetRect.bottom > clipRect.bottom + 1 ||
+      targetRect.top < clipRect.top - 1;
+
+    if (isHiddenPart) {
+      clip.scrollTop = 0;
+      expand();
+    }
+  };
+
   return (
-    <div>
+    <div ref={rootRef}>
       <div
+        ref={clipRef}
         id={contentId}
+        onFocusCapture={handleContentFocusCapture}
         className={cn(
           "relative",
           isFolded && "max-h-message-fold-height overflow-hidden",
@@ -119,10 +214,11 @@ export const FoldableUserMessage = ({
       {canFold ? (
         <div lang={locale} dir={LOCALE_DIRECTIONS[locale]} className="pt-sm">
           <button
+            ref={buttonRef}
             type="button"
             aria-expanded={isExpanded}
             aria-controls={contentId}
-            onClick={toggle}
+            onClick={handleToggle}
             className="inline-flex cursor-pointer items-center gap-xs rounded-md px-sm py-xs font-label text-label leading-label font-medium text-on-surface-muted transition-colors duration-150 hover:bg-accent/50 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <span>

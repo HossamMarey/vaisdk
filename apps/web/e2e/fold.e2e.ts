@@ -106,4 +106,109 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       userMessage.getByRole("button", { name: copy.showFull }),
     ).toHaveCount(0);
   });
+
+  test(`keeps the reader's place when opening and closing a folded Message in /${locale}/long-conversation`, async ({
+    page,
+  }) => {
+    await page.goto(`/${locale}/long-conversation`);
+    await page.getByRole("button", { name: copy.tryDemo }).click();
+
+    const longMessage = page
+      .getByRole("article", { name: copy.user })
+      .filter({ hasText: copy.longMessageStart })
+      .first();
+    const showFullButton = longMessage.getByRole("button", {
+      name: copy.showFull,
+    });
+    const showLessButton = longMessage.getByRole("button", {
+      name: copy.showLess,
+    });
+
+    await expect(showFullButton).toBeVisible();
+
+    // Place the folded Message partway down the scroll container.
+    await longMessage.evaluate((element) => {
+      const scroller = element.closest(".overflow-y-auto");
+
+      if (!scroller) {
+        return;
+      }
+      const scrollerRect = scroller.getBoundingClientRect();
+      const elementRect = element.getBoundingClientRect();
+
+      scroller.scrollTop += elementRect.top - scrollerRect.top - 120;
+    });
+
+    const topBeforeExpand = (await longMessage.boundingBox())!.y;
+
+    await showFullButton.click();
+    await expect(showLessButton).toBeVisible();
+
+    const topAfterExpand = (await longMessage.boundingBox())!.y;
+    expect(Math.abs(topAfterExpand - topBeforeExpand)).toBeLessThanOrEqual(2);
+
+    // Scroll down until the expanded Message's top is well above the viewport
+    // and the "Show less" button sits in view.
+    await showLessButton.evaluate((button) => {
+      const scroller = button.closest(".overflow-y-auto");
+
+      if (!scroller) {
+        return;
+      }
+      const scrollerRect = scroller.getBoundingClientRect();
+      const buttonRect = button.getBoundingClientRect();
+
+      scroller.scrollTop += buttonRect.top - scrollerRect.top - 420;
+    });
+
+    const buttonYBeforeCollapse = (await showLessButton.boundingBox())!.y;
+
+    await showLessButton.click();
+    await expect(showFullButton).toBeVisible();
+
+    const buttonYAfterCollapse = (await showFullButton.boundingBox())!.y;
+    expect(
+      Math.abs(buttonYAfterCollapse - buttonYBeforeCollapse),
+    ).toBeLessThanOrEqual(2);
+  });
 }
+
+test("opens a folded user Message when keyboard focus moves into its hidden part", async ({
+  page,
+}) => {
+  await page.goto("/en/chat");
+  await page.getByRole("button", { name: LOCALES.en.tryDemo }).click();
+
+  const longWithHiddenLink = [
+    ...Array.from(
+      { length: 24 },
+      (_, index) => `Line ${index + 1} of a very long pasted message.`,
+    ),
+    "Read the [hidden reference](https://example.com) at the end.",
+  ].join("\n");
+
+  const composer = page.getByRole("textbox", { name: LOCALES.en.composer });
+  await composer.fill(longWithHiddenLink);
+  await composer.press("Enter");
+
+  const userMessage = page
+    .getByRole("article", { name: LOCALES.en.user })
+    .first();
+  const showFullButton = userMessage.getByRole("button", {
+    name: LOCALES.en.showFull,
+  });
+  const showLessButton = userMessage.getByRole("button", {
+    name: LOCALES.en.showLess,
+  });
+
+  await expect(showFullButton).toBeVisible();
+
+  const hiddenLink = userMessage.getByRole("link", {
+    name: "hidden reference",
+  });
+  await hiddenLink.focus();
+
+  await expect(showLessButton).toBeVisible();
+  await expect(showLessButton).toHaveAttribute("aria-expanded", "true");
+  await expect(hiddenLink).toBeFocused();
+});
