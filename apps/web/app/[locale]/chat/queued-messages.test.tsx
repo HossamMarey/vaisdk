@@ -396,3 +396,40 @@ describe("a paused queue", () => {
     expect(getMessages()).toEqual([]);
   });
 });
+
+describe("just after Stop", () => {
+  /** Stops an Answer with a draft typed, so Send takes the buttons' place. */
+  const stopWithDraft = async (chat: Chat) => {
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await chat.user.click(screen.getByRole("button", { name: "Stop" }));
+
+    return screen.findByRole("button", { name: "Send" });
+  };
+
+  it("ignores clicks on what took its place for half a second", async () => {
+    const chat = await openChat();
+    const send = await stopWithDraft(chat);
+
+    vi.advanceTimersByTime(499);
+    await chat.user.click(send);
+
+    expect(chat.fetch).toHaveBeenCalledTimes(1);
+    expect(getComposer().value).toBe("Second quadratic question");
+
+    vi.advanceTimersByTime(1);
+    await chat.user.click(send);
+
+    await waitFor(() => expect(getMessages()).toHaveLength(2));
+  });
+
+  it("still sends on Enter in the text box", async () => {
+    const chat = await openChat();
+    await stopWithDraft(chat);
+
+    await chat.user.type(getComposer(), "{Enter}");
+
+    await waitFor(() => expect(getMessages()).toHaveLength(2));
+  });
+});

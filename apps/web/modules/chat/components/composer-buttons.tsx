@@ -1,7 +1,9 @@
 import { ListPlus, SendHorizontal, Square } from "lucide-react";
-import { type RefObject, useCallback } from "react";
+import { type MouseEvent, type RefObject, useCallback, useRef } from "react";
 
 import { cn } from "@/common/utils/cn.util";
+
+import { STOP_CLICK_GUARD_MS } from "../constants/chat.const";
 
 interface ComposerButtonsProps {
   sendLabel: string;
@@ -23,6 +25,9 @@ const BUTTON_CLASS =
  * Send, or Stop while an Answer streams. With text typed then, it's Queue, with
  * Stop beside it. The main button stays the same element throughout, so
  * keyboard focus survives each switch.
+ *
+ * Just after Stop they ignore clicks, so that a double-click on it can't land
+ * on what took its place and send.
  */
 export const ComposerButtons = ({
   sendLabel,
@@ -43,9 +48,23 @@ export const ComposerButtons = ({
     },
     [inputRef],
   );
+  const stoppedAtRef = useRef(0);
+  const handleStop = () => {
+    stoppedAtRef.current = Date.now();
+    onStop();
+  };
+  const handleClickCapture = (event: MouseEvent) => {
+    if (Date.now() - stoppedAtRef.current < STOP_CLICK_GUARD_MS) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
 
   return (
-    <div className="flex shrink-0 items-center gap-sm">
+    <div
+      className="flex shrink-0 items-center gap-sm"
+      onClickCapture={handleClickCapture}
+    >
       {isAnswering && hasText ? (
         <button
           key="side-stop"
@@ -53,7 +72,7 @@ export const ComposerButtons = ({
           type="button"
           aria-label={stopLabel}
           title={stopLabel}
-          onClick={onStop}
+          onClick={handleStop}
           className={cn(
             BUTTON_CLASS,
             "border border-border bg-surface-elevated text-on-surface hover:bg-surface-muted",
@@ -68,7 +87,7 @@ export const ComposerButtons = ({
         aria-label={label}
         title={label}
         disabled={!isAnswering && !hasText}
-        onClick={isStop ? onStop : undefined}
+        onClick={isStop ? handleStop : undefined}
         className={cn(
           BUTTON_CLASS,
           "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-on-disabled",
