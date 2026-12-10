@@ -9,6 +9,7 @@ import type {
   ComponentGroupEntry,
   ComponentTokenSpec,
 } from "../types/brand-guide.types";
+import { SectionHeading } from "./section-heading";
 
 const toDimension = (value: number | string | undefined): string | undefined =>
   typeof value === "number" ? `${value}px` : value;
@@ -318,14 +319,7 @@ export const ComponentsShowcaseSection = ({
 
   return (
     <section id="components" className="scroll-mt-20 space-y-xl">
-      <div className="space-y-xs">
-        <h2 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg text-on-surface rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar">
-          {copy.heading}
-        </h2>
-        <p className="max-w-message-max-width text-body-md leading-body-md text-on-surface-muted rtl:text-body-md-ar rtl:leading-body-md-ar">
-          {copy.description}
-        </p>
-      </div>
+      <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="divide-y divide-border border-t border-b border-border">
         {groups.map((group) => (

@@ -7,6 +7,7 @@ import type {
   ColorGroupSection,
   ColorSwatchEntry,
 } from "../types/brand-guide.types";
+import { SectionHeading } from "./section-heading";
 
 interface ColorSwatchTileProps {
   hex: string | null;
@@ -148,14 +149,7 @@ export const ColorPaletteSection = ({
 
   return (
     <section id="colors" className="scroll-mt-20 space-y-xl">
-      <div className="space-y-xs">
-        <h2 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg text-on-surface rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar">
-          {copy.heading}
-        </h2>
-        <p className="max-w-message-max-width text-body-md leading-body-md text-on-surface-muted rtl:text-body-md-ar rtl:leading-body-md-ar">
-          {copy.description}
-        </p>
-      </div>
+      <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="space-y-2xl">
         {groups.map((group) => (

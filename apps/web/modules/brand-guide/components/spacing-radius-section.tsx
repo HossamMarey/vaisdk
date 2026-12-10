@@ -3,6 +3,7 @@ import { BRAND_GUIDE_COPY } from "@sahm/i18n";
 import type { Locale } from "@/config/locales.const";
 
 import type { RadiusEntry, SpacingEntry } from "../types/brand-guide.types";
+import { SectionHeading } from "./section-heading";
 
 interface SpacingRadiusSectionProps {
   spacing: readonly SpacingEntry[];
@@ -21,14 +22,7 @@ export const SpacingRadiusSection = ({
 
   return (
     <section id="spacing-radius" className="scroll-mt-20 space-y-2xl">
-      <div className="space-y-xs">
-        <h2 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg text-on-surface rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar">
-          {copy.heading}
-        </h2>
-        <p className="max-w-message-max-width text-body-md leading-body-md text-on-surface-muted rtl:text-body-md-ar rtl:leading-body-md-ar">
-          {copy.description}
-        </p>
-      </div>
+      <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="grid grid-cols-1 gap-2xl lg:grid-cols-2">
         <div className="space-y-md">
