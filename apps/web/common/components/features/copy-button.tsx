@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/common/components/ui/button";
 
-import { COPIED_NOTICE_MS } from "../constants/chat.const";
+/** How long the Copy button says it worked. */
+const COPIED_NOTICE_MS = 2000;
 
 interface CopyButtonProps {
   /** What goes on the clipboard. */
