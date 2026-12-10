@@ -1,0 +1,101 @@
+Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file logs the small ones.
+
+## TypeScript 6.0, not 7.0
+
+- **Decision:** pin TypeScript to `~6.0.3`.
+- **Why:** TypeScript 7.0 is the latest release, but `typescript-eslint` 8.75 only supports `<6.1.0`, and the lint gate depends on it.
+- **Alternatives:** TypeScript 7 for type checking next to 6 for linting; rejected, two compilers can disagree.
+
+## Next.js agent files turned off
+
+- **Decision:** set `agentRules: false` and `experimental.agentUpgrade: false` in the web app's Next.js config.
+- **Why:** Next.js 16.5 otherwise writes an `AGENTS.md` into the app on every `next dev`, and `CLAUDE.md` is the one source of agent instructions.
+- **Alternatives:** commit the generated file; rejected, a second instruction file that rewrites itself.
+
+## Brand build runs on Node's own TypeScript support
+
+- **Decision:** `pnpm brand:build` is `node packages/brand/scripts/build.ts`, so `@sahm/brand` imports its files with their `.ts` extension.
+- **Why:** Node 24 runs TypeScript without a loader, so the build that `predev` and `prebuild` depend on needs no extra tool.
+- **Alternatives:** `tsx`; rejected, a dependency for something Node already does.
+
+## A missing Brand token fails the brand build
+
+- **Decision:** the brand build adds an error for every Brand token the shadcn variables need and `DESIGN.md` lacks, light or `-dark`.
+- **Why:** the design.md linter accepts such a file (even unparsable front matter is only a warning), and the output would hold `undefined` colors.
+- **Alternatives:** fall back to shadcn's default colors; rejected, the app would silently go off-brand.
+
+## shadcn's Button without its arbitrary values
+
+- **Decision:** the copied Button drops or replaces every bracketed class from shadcn's `radix-nova` version.
+- **Why:** apps may use only Brand tokens, so the lint gate bans arbitrary values in `apps/*`.
+- **Alternatives:** exempt `common/components/ui/` from the rule; rejected, a hole exactly where most styling lives.
+
+## CI fails a `DESIGN.md` with no readable tokens
+
+- **Decision:** the CI lint step fails when design.md reports an error, and also when it reads no tokens at all.
+- **Why:** design.md 0.4.0 reports a YAML syntax error as a warning and exits 0, so a file that lost every **Brand token** would otherwise merge.
+- **Alternatives:** fail on any warning; rejected, today's `DESIGN.md` has 23 expected `orphaned-tokens` warnings.
+
+## `eslint-plugin-import-x` for import order
+
+- **Decision:** use `eslint-plugin-import-x`, registered as `import` so the rule is still `import/order`. Node built-ins get their own group ahead of other external imports.
+- **Why:** the repo is on ESLint 10, which `eslint-plugin-import` doesn't declare support for; `eslint-plugin-import-x` does.
+- **Alternatives:** `eslint-plugin-import` with a peer dependency override; rejected, untested on ESLint 10.
+
+## How the naming table is enforced
+
+- **Decision:** lint tells a file's or identifier's kind from where it is:
+  - A file's suffix is required by its folder (`hooks/` holds `use-*`, `services/` holds `*.service.ts`, `*.interface.ts` or `*.schema.ts`, and so on), and near-miss suffixes such as `*.store.ts` are rejected everywhere. Folders inside `app/` get no suffix rules.
+  - Every interface in a `.tsx` file must end in `Props`, except in `*-provider.tsx`, `*-context.tsx` and tests.
+  - UPPER_SNAKE_CASE is required for top-level values in `*.const.ts` files only.
+  - Booleans a library named are exempt: Next.js's `dynamicParams` and shadcn's `asChild`. `ok` in the brand build's result is disabled where it's declared, because spec #1 names it.
+- **Why:** a lint rule can't tell that a function is a service, an interface is a component's props, or a value is meant as a constant.
+- **Alternatives:** require UPPER_SNAKE_CASE for every top-level string or number; rejected, it also catches computed values and Next.js route options such as `revalidate`.
+
+## TypeScript files are linted with type information
+
+- **Decision:** turn on `projectService` for `apps/` and `packages/`. The lint-gate tests give the parser an in-memory TypeScript program instead, because their file paths don't exist on disk.
+- **Why:** the `is`/`has`/`should`/`can` rule has to know which names are booleans.
+- **Alternatives:** match only `: boolean` annotations and `true`/`false` literals with a syntax rule; rejected, it misses inferred booleans.
+
+## Generated tokens have their own entry points
+
+- **Decision:** apps import `@sahm/brand/tokens`, `@sahm/brand/components` and `@sahm/brand/tokens.json`; the root `@sahm/brand` stays the brand build itself.
+- **Why:** the root export pulls in the design.md linter and imports its files with `.ts` extensions, while the generated files import nothing.
+- **Alternatives:** re-export the tokens from the root, as plan.md sketches; rejected, an app would need `allowImportingTsExtensions` and a built `dist/` would be needed to run the brand build.
+
+## A size without a pixel value fails the brand build
+
+- **Decision:** a spacing, radius or type size that is not `px` or `rem` (or `em` next to a font size) is an error. Component sizes such as `100%` pass through as written.
+- **Why:** the React Native tokens hold pixel numbers only.
+- **Alternatives:** leave the token out of `tokens.ts`; rejected, mobile would silently lack a Brand token the web has.
+
+## Spacing tokens take over Tailwind's named widths
+
+- **Decision:** keep the design.md export's `--spacing-xs` … `--spacing-3xl`, although they replace Tailwind's named widths of the same names. In the compiled CSS, `max-w-sm` is `8px`, not `24rem`; `w-*`, `min-w-*`, `basis-*`, `inline-*` and `max-inline-*` behave the same. For a width, add a named token to `DESIGN.md` (like `message-max-width`), and replace such classes in a copied shadcn component. `columns-*`, `@sm:`, `sm:` and `max-w-4xl` and up are unaffected.
+- **Why:** those variables are what make `p-md` work, and Tailwind looks for a width in `--spacing-*` before `--container-*`.
+- **Alternatives:** also emit `--max-width-sm: var(--container-sm)` and so on; rejected, seven names for each of several Tailwind namespaces, all to bring back widths that aren't Brand tokens. Renaming the spacing tokens; rejected, it loses `p-md`.
+
+## What lint counts as a raw design value
+
+- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and anything Tailwind takes in brackets as a value: utilities (`p-[13px]`), properties (`[padding:13px]`), modifiers (`bg-primary/[0.15]`) and breakpoints (`max-[600px]:`). Brackets in other variants, such as `data-[state=open]:`, pass, and so does an anchor such as `#add` in an `href`.
+- **Why:** Tailwind builds CSS for a class found anywhere in the source, so a class kept in a constant counts too. A variant such as `data-[state=open]:` selects when a style applies and sets no value.
+- **Alternatives:** check only `className`, `cn()` and `cva()`; rejected, moving a class into a variable would get around the rule.
+
+## What the raw design value check misses
+
+- **Decision:** accept two known limits. CSS files are not checked, so a raw value in a `.css` file in `apps/*` passes. Named colors pass too, whether written as CSS (`color: "red"`) or as Tailwind's own palette (`text-white`, `bg-red-500`).
+- **Why:** the check is an ESLint rule over JavaScript and TypeScript. Color names are ordinary words, so matching them in every string would flag plain text.
+- **Alternatives:** Stylelint for CSS, and removing Tailwind's default palette from the theme; both can be added if raw values slip through review.
+
+## Our own rules for Module boundaries
+
+- **Decision:** two small rules in the shared config, `modules/public-api` and `modules/dependency-direction`, read where an import points from its text (`@/`, relative paths, `@sahm/web`). An app's `config/`, `services/`, `lib/` and `i18n/` sit in the same layer as `common/`.
+- **Why:** the lint-gate tests lint files that don't exist, and the rules must catch `../../other-module/hooks/…` as well as `@/modules/…`.
+- **Alternatives:** `eslint-plugin-boundaries`; rejected, it resolves each import to a file on disk and needs a resolver plugin for `@/`. `no-restricted-imports`; rejected, a pattern can't tell a relative path into another Module from one inside the same Module.
+
+## Tests beyond the spec's two seams
+
+- **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the Google Fonts, brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
+- **Why:** this is logic with its own edge cases that neither seam reaches.
+- **Alternatives:** delete them to match the spec; rejected, it loses coverage and gains nothing.

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Brand guardrail: a DESIGN.md with a lint error never merges.
+      - name: Lint DESIGN.md
+        run: node packages/config/design-md/lint-design.js DESIGN.md
+
+      # Brand guardrail: a rebrand can be reviewed from the job summary.
+      - name: Summarize Brand token changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # HEAD is the PR's merge commit, so its first parent is the base branch.
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          git rev-parse --verify HEAD^1
+          # A base without a DESIGN.md compares as empty: every token is new.
+          git show HEAD^1:DESIGN.md > "$RUNNER_TEMP/base-design.md" || true
+          node packages/config/design-md/diff-summary.js "$RUNNER_TEMP/base-design.md" DESIGN.md |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+      - run: pnpm brand:build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test

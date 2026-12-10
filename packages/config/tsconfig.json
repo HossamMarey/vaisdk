@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig/base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node"]
+  },
+  "include": [
+    "design-md",
+    "eslint",
+    "gen-module",
+    "prettier",
+    "vitest.config.ts"
+  ]
+}

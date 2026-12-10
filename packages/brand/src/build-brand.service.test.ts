@@ -1,0 +1,519 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+import { buildBrand } from "./index.ts";
+
+const DESIGN_MD = readFileSync(
+  new URL("../../../DESIGN.md", import.meta.url),
+  "utf8",
+);
+
+const HEADER = "/* GENERATED from DESIGN.md — do not edit */\n";
+
+describe("the real DESIGN.md", () => {
+  const result = buildBrand(DESIGN_MD);
+
+  it("builds", () => {
+    expect(result.ok).toBe(true);
+  });
+
+  it("produces all five generated files", () => {
+    expect(Object.keys(result.files).sort()).toEqual([
+      "components.ts",
+      "shadcn.css",
+      "theme.css",
+      "tokens.json",
+      "tokens.ts",
+    ]);
+  });
+
+  it("produces a Tailwind v4 theme with the generated header", () => {
+    const theme = result.files["theme.css"];
+
+    expect(theme?.startsWith(HEADER)).toBe(true);
+    expect(theme).toContain("@theme {");
+    expect(theme).toContain("--spacing-message-max-width: 720px;");
+    expect(theme).toContain("--leading-display: 1.15;");
+  });
+});
+
+/** The real DESIGN.md with one color token set to a known value. */
+const withColor = (designMd: string, token: string, value: string) =>
+  designMd.replace(
+    new RegExp(`^  ${token}: .*$`, "m"),
+    () => `  ${token}: "${value}"`,
+  );
+
+describe("the DTCG tokens", () => {
+  const json =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files[
+      "tokens.json"
+    ] ?? "";
+
+  it("start with the generated header", () => {
+    expect(
+      json.startsWith(
+        '{\n  "$description": "GENERATED from DESIGN.md — do not edit. Calm, precise,',
+      ),
+    ).toBe(true);
+  });
+
+  it("hold the Brand tokens in the W3C design tokens format", () => {
+    expect(JSON.parse(json)).toMatchObject({
+      $schema: "https://www.designtokens.org/schemas/2025.10/format.json",
+      color: { primary: { $value: { hex: "#112233" } } },
+      spacing: { md: { $value: { value: 12, unit: "px" } } },
+    });
+  });
+});
+
+/** The value a generated TypeScript module exports under `name`. */
+const loadExport = async (source: string, name: string) => {
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext },
+  });
+  const url = `data:text/javascript,${encodeURIComponent(outputText)}`;
+
+  return (await import(/* @vite-ignore */ url))[name];
+};
+
+describe("the React Native tokens", async () => {
+  const source =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files["tokens.ts"] ??
+    "";
+  const tokens = await loadExport(source, "tokens");
+
+  it("start with the generated header", () => {
+    expect(source.startsWith(HEADER)).toBe(true);
+  });
+
+  it("hold colors as hex", () => {
+    expect(tokens.colors.primary).toBe("#112233");
+
+    for (const color of Object.values(tokens.colors)) {
+      expect(color).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it("hold spacing and radii as pixel numbers", () => {
+    expect(tokens.spacing.md).toBe(12);
+    expect(tokens.rounded.full).toBe(9999);
+
+    for (const value of Object.values({
+      ...tokens.spacing,
+      ...tokens.rounded,
+    })) {
+      expect(value).toEqual(expect.any(Number));
+    }
+  });
+
+  it("turn rem and em type values into pixels at a 16px base", () => {
+    // 2.25rem, with a line height of 1.15 and -0.025em of letter spacing.
+    expect(tokens.typography.display).toEqual({
+      fontFamily: "IBM Plex Sans",
+      fontSize: 36,
+      fontWeight: 600,
+      lineHeight: 41.4,
+      letterSpacing: -0.9,
+    });
+  });
+
+  it("have no oklch() or rem left", () => {
+    expect(source).not.toMatch(/oklch|\drem/);
+  });
+
+  it.each([
+    // [lineHeight in DESIGN.md, pixels at the 36px display size]
+    ['"1.5"', 54],
+    ["40px", 40],
+    ["3rem", 48],
+    ["1.25em", 45],
+  ])("turn a line height of %s into pixels", async (lineHeight, pixels) => {
+    const designMd = DESIGN_MD.replace(
+      'lineHeight: "1.15"',
+      `lineHeight: ${lineHeight}`,
+    );
+    const built = buildBrand(designMd).files["tokens.ts"] ?? "";
+
+    expect((await loadExport(built, "tokens")).typography.display).toEqual(
+      expect.objectContaining({ lineHeight: pixels }),
+    );
+  });
+});
+
+describe("a DESIGN.md with a size that has no pixel value", () => {
+  it.each([
+    ["spacing.xs", "  xs: 4px", "  xs: 5%"],
+    ["rounded.sm", "  sm: 6px", "  sm: 2em"],
+  ])("does not build, and names %s", (path, line, replacement) => {
+    const result = buildBrand(DESIGN_MD.replace(line, replacement));
+
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "error", path }),
+    );
+  });
+});
+
+describe("the component tokens", async () => {
+  const source =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files[
+      "components.ts"
+    ] ?? "";
+  const components = await loadExport(source, "components");
+
+  it("start with the generated header", () => {
+    expect(source.startsWith(HEADER)).toBe(true);
+  });
+
+  it("resolve every reference to its value, in pixels", () => {
+    // button-primary points at colors, rounded, spacing and typography tokens.
+    expect(components["button-primary"]).toEqual({
+      backgroundColor: "#112233",
+      textColor: expect.stringMatching(/^#[0-9a-f]{6}$/),
+      typography: {
+        fontFamily: "IBM Plex Sans",
+        fontSize: 13,
+        fontWeight: 500,
+        lineHeight: 17.55,
+        letterSpacing: 0,
+      },
+      rounded: 9999,
+      padding: 12,
+      height: 36,
+    });
+    expect(source).not.toMatch(/\{(colors|typography|rounded|spacing)\./);
+  });
+
+  it("keep each state as its own entry", () => {
+    expect(Object.keys(components)).toEqual(
+      expect.arrayContaining([
+        "button-primary-hover",
+        "button-primary-pressed",
+        "button-primary-disabled",
+      ]),
+    );
+  });
+
+  it("keep a size with no pixel value as written", async () => {
+    const designMd = DESIGN_MD.replace("    height: 36px", "    height: 100%");
+    const built = buildBrand(designMd).files["components.ts"] ?? "";
+
+    expect(
+      (await loadExport(built, "components"))["button-primary"].height,
+    ).toBe("100%");
+  });
+});
+
+describe("the generated TypeScript", () => {
+  it("compiles under the workspace's strict settings", () => {
+    const { files } = buildBrand(DESIGN_MD);
+    const directory = mkdtempSync(join(tmpdir(), "sahm-brand-"));
+
+    try {
+      const paths = ["tokens.ts", "components.ts"].map((name) => {
+        const path = join(directory, name);
+        expect(files[name]).toBeDefined();
+        writeFileSync(path, files[name] ?? "");
+        return path;
+      });
+      const config = ts.getParsedCommandLineOfConfigFile(
+        fileURLToPath(import.meta.resolve("@sahm/config/tsconfig/base.json")),
+        {},
+        { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
+      );
+      expect(config?.options.strict).toBe(true);
+
+      const program = ts.createProgram(paths, config?.options ?? {});
+
+      expect(
+        ts
+          .getPreEmitDiagnostics(program)
+          .map((diagnostic) =>
+            ts.flattenDiagnosticMessageText(diagnostic.messageText, " "),
+          ),
+      ).toEqual([]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
+
+/** The declarations inside the first block that opens with `selector {`. */
+const blockOf = (css: string, selector: string) => {
+  const start = css.indexOf(`\n${selector} {`);
+  expect(start).toBeGreaterThan(-1);
+
+  return css.slice(start, css.indexOf("\n}", start));
+};
+
+describe("the shadcn variables", () => {
+  const designMd = withColor(
+    withColor(DESIGN_MD, "primary", "#112233"),
+    "primary-dark",
+    "#445566",
+  );
+  const shadcn = buildBrand(designMd).files["shadcn.css"] ?? "";
+
+  it("start with the generated header", () => {
+    expect(shadcn.startsWith(HEADER)).toBe(true);
+  });
+
+  it("put the light Brand tokens in the default scope", () => {
+    const light = blockOf(shadcn, ":root");
+
+    expect(light).toContain("--primary: #112233;");
+    expect(light).toContain("--ring: #112233;");
+    expect(light).not.toContain("#445566");
+  });
+
+  it("put the -dark Brand tokens under .dark", () => {
+    const dark = blockOf(shadcn, ".dark");
+
+    expect(dark).toContain("--primary: #445566;");
+    expect(dark).toContain("--ring: #445566;");
+    expect(dark).not.toContain("#112233");
+  });
+
+  it("set every variable shadcn expects, in both scopes", () => {
+    // From https://ui.shadcn.com/r/colors/neutral.json
+    const colorVariables = [
+      "background",
+      "foreground",
+      "card",
+      "card-foreground",
+      "popover",
+      "popover-foreground",
+      "primary",
+      "primary-foreground",
+      "secondary",
+      "secondary-foreground",
+      "muted",
+      "muted-foreground",
+      "accent",
+      "accent-foreground",
+      "destructive",
+      "border",
+      "input",
+      "ring",
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "sidebar",
+      "sidebar-foreground",
+      "sidebar-primary",
+      "sidebar-primary-foreground",
+      "sidebar-accent",
+      "sidebar-accent-foreground",
+      "sidebar-border",
+      "sidebar-ring",
+    ];
+
+    for (const variable of colorVariables) {
+      const declaration = new RegExp(`--${variable}: #[0-9a-f]{6};`);
+
+      expect(blockOf(shadcn, ":root")).toMatch(declaration);
+      expect(blockOf(shadcn, ".dark")).toMatch(declaration);
+    }
+
+    expect(blockOf(shadcn, ":root")).toContain("--radius: 10px;");
+  });
+
+  it("expose the variables as Tailwind colors", () => {
+    const theme = blockOf(shadcn, "@theme inline");
+
+    expect(theme).toContain("--color-primary: var(--primary);");
+    expect(theme).toContain(
+      "--color-primary-foreground: var(--primary-foreground);",
+    );
+  });
+});
+
+describe("the Tailwind colors in dark mode", () => {
+  const designMd = withColor(
+    withColor(DESIGN_MD, "success", "#112233"),
+    "success-dark",
+    "#445566",
+  );
+  const theme = buildBrand(designMd).files["theme.css"] ?? "";
+
+  it("give a color its -dark value under .dark", () => {
+    expect(blockOf(theme, ".dark")).toContain("--color-success: #445566;");
+    expect(blockOf(theme, "@theme")).toContain("--color-success: #112233;");
+  });
+
+  it("switch every color that has a -dark Brand token, and no other", () => {
+    const switched = [
+      ...blockOf(theme, ".dark").matchAll(/--color-([\w-]+):/g),
+    ].map(([, name]) => name);
+
+    // `disabled-bg` and `on-disabled` have no -dark token in DESIGN.md.
+    expect(switched.sort()).toEqual([
+      "accent",
+      "border",
+      "citation",
+      "code-bg",
+      "danger",
+      "on-accent",
+      "on-citation",
+      "on-code",
+      "on-primary",
+      "on-surface",
+      "on-surface-muted",
+      "primary",
+      "primary-hover",
+      "primary-pressed",
+      "success",
+      "surface",
+      "surface-elevated",
+      "surface-muted",
+      "warning",
+    ]);
+  });
+});
+
+describe("a DESIGN.md with a broken reference", () => {
+  const result = buildBrand(
+    DESIGN_MD.replace('"{colors.primary}"', '"{colors.x}"'),
+  );
+
+  it("does not build", () => {
+    expect(result.ok).toBe(false);
+  });
+
+  it("says which reference is broken", () => {
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({
+        severity: "error",
+        message: expect.stringContaining("{colors.x}"),
+      }),
+    );
+  });
+
+  it("produces no files", () => {
+    expect(result.files).toEqual({});
+  });
+});
+
+describe("a DESIGN.md without a Brand token the shadcn variables need", () => {
+  it.each([
+    ["colors.on-surface-dark", /^ {2}on-surface-dark: .*\n/m],
+    ["rounded.md", /^ {2}md: 10px\n/m],
+  ])("does not build without %s, and names it", (path, line) => {
+    const designMd = DESIGN_MD.replace(line, "")
+      // Drop the references to it, so the missing token is the only problem.
+      .replaceAll('"{rounded.md}"', '"{rounded.sm}"');
+
+    const result = buildBrand(designMd);
+
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "error", path }),
+    );
+  });
+});
+
+describe("a DESIGN.md whose front matter cannot be parsed", () => {
+  // One closing quote deleted from the real file.
+  const result = buildBrand(
+    DESIGN_MD.replace('"oklch(0.50 0.17 252)"', '"oklch(0.50 0.17 252)'),
+  );
+
+  it("does not build", () => {
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+  });
+
+  it("reports the YAML problem as the one error", () => {
+    expect(
+      result.findings.filter((finding) => finding.severity === "error"),
+    ).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining('Missing closing "quote'),
+      }),
+    ]);
+  });
+});
+
+describe("a DESIGN.md with low contrast", () => {
+  it("still builds, and reports the contrast warning", () => {
+    const result = buildBrand(withColor(DESIGN_MD, "on-primary", "#0062bf"));
+
+    expect(result.ok).toBe(true);
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "warning", rule: "contrast-ratio" }),
+    );
+  });
+});
+
+describe("DESIGN.alt.md, the alternative brand", () => {
+  const original = buildBrand(DESIGN_MD).files;
+  const readAlt = () =>
+    buildBrand(
+      readFileSync(new URL("../../../DESIGN.alt.md", import.meta.url), "utf8"),
+    );
+
+  it("builds, with no contrast warnings", () => {
+    const { ok, findings } = readAlt();
+
+    expect(ok).toBe(true);
+    expect(
+      findings.filter((finding) => finding.rule === "contrast-ratio"),
+    ).toEqual([]);
+  });
+
+  it.each(["theme.css", "shadcn.css"])("gives a different %s", (name) => {
+    const alternative = readAlt().files[name];
+
+    expect(alternative).toBeDefined();
+    expect(alternative).not.toBe(original[name]);
+  });
+
+  it("changes the primary color, the font and the radius", () => {
+    const { files } = readAlt();
+    const declaration = (css: string | undefined, variable: string) =>
+      css?.match(new RegExp(`${variable}: [^;]+;`))?.[0];
+
+    for (const variable of [
+      "--color-primary",
+      "--font-body-md",
+      "--font-body-md-ar",
+      "--radius-md",
+    ]) {
+      expect(declaration(files["theme.css"], variable)).toBeDefined();
+      expect(declaration(files["theme.css"], variable)).not.toBe(
+        declaration(original["theme.css"], variable),
+      );
+    }
+  });
+
+  it("names the same Brand tokens, so no app code has to change", async () => {
+    const { files } = readAlt();
+    const keysOf = async (source: string | undefined, name: string) => {
+      const group = await loadExport(source ?? "", name);
+
+      return Object.entries(group).map(([key, value]) => [
+        key,
+        Object.keys(value as object),
+      ]);
+    };
+
+    for (const [file, name] of [
+      ["tokens.ts", "tokens"],
+      ["components.ts", "components"],
+    ] as const) {
+      expect(await keysOf(files[file], name)).toEqual(
+        await keysOf(original[file], name),
+      );
+    }
+  });
+});
