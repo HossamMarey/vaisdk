@@ -190,5 +190,83 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       expect(sent).toBe("First line\nSecond line");
       await expect(composer).toHaveText("");
     });
+
+    test("stays above the on-screen keyboard and clears the safe area", async ({
+      page,
+    }) => {
+      await seedSettings(page, { mode: "demo" });
+      await page.addInitScript(() => {
+        const target = new EventTarget();
+        const state = {
+          height: window.innerHeight,
+          offsetTop: 0,
+          scale: 1,
+        };
+        const fakeViewport = Object.defineProperties(target, {
+          height: { get: () => state.height },
+          offsetTop: { get: () => state.offsetTop },
+          scale: { get: () => state.scale },
+          width: { get: () => window.innerWidth },
+          offsetLeft: { get: () => 0 },
+          pageLeft: { get: () => 0 },
+          pageTop: { get: () => 0 },
+        });
+        Object.defineProperty(window, "visualViewport", {
+          configurable: true,
+          get: () => fakeViewport,
+        });
+        (
+          window as unknown as {
+            __setKeyboardHeight: (keyboardHeight: number) => void;
+          }
+        ).__setKeyboardHeight = (keyboardHeight: number) => {
+          state.height = window.innerHeight - keyboardHeight;
+          fakeViewport.dispatchEvent(new Event("resize"));
+        };
+      });
+
+      const composer = await openEditor(page, locale, copy);
+      const viewportContent = await page
+        .locator('meta[name="viewport"]')
+        .getAttribute("content");
+
+      expect(viewportContent).toContain("interactive-widget=resizes-content");
+      expect(viewportContent).toContain("viewport-fit=cover");
+
+      const form = page.locator("form");
+      const before = await form.boundingBox();
+      expect(before).not.toBeNull();
+
+      await composer.tap();
+      await page.evaluate(() =>
+        (
+          window as unknown as {
+            __setKeyboardHeight: (height: number) => void;
+          }
+        ).__setKeyboardHeight(300),
+      );
+
+      await expect
+        .poll(async () => {
+          const box = await form.boundingBox();
+          return box ? box.y + box.height : Infinity;
+        })
+        .toBeLessThanOrEqual(844 - 300);
+
+      await page.evaluate(() =>
+        (
+          window as unknown as {
+            __setKeyboardHeight: (height: number) => void;
+          }
+        ).__setKeyboardHeight(0),
+      );
+
+      await expect
+        .poll(async () => {
+          const box = await form.boundingBox();
+          return box ? box.y + box.height : 0;
+        })
+        .toBeGreaterThan(844 - 60);
+    });
   });
 }

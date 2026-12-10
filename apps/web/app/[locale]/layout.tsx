@@ -1,4 +1,5 @@
 import "katex/dist/katex.min.css";
+import type { Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -19,6 +20,13 @@ interface LocaleLayoutProps {
 // Every page is rendered per request, because each needs the fresh nonce that
 // `proxy.ts` puts in its Content-Security-Policy.
 export const dynamic = "force-dynamic";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 export default async function LocaleLayout({
   children,

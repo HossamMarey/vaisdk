@@ -49,6 +49,17 @@
     max-height: 40dvh;
   }
 
+  [data-chat-header] {
+    padding-top: calc(var(--spacing-md) + env(safe-area-inset-top, 0px));
+  }
+
+  [data-composer-dock] {
+    padding-bottom: calc(
+      var(--spacing-lg) +
+        max(env(safe-area-inset-bottom, 0px), var(--keyboard-inset, 0px))
+    );
+  }
+
   [data-composer] {
     @apply flex min-h-composer-height flex-col gap-sm p-lg;
   }
