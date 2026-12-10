@@ -209,9 +209,7 @@ test("leaves the person in place when a Queued message sends itself", async ({
   await expect(questions.last()).toHaveText(QUESTION);
   await waitForGrowth(page);
   expect(await getScrollTop(page)).toBe(top);
-  await expect(
-    page.getByRole("button", { name: "New content" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "New content" })).toBeVisible();
 });
 
 for (const key of ["PageUp", "ArrowUp", "Home", "Shift+Space"]) {
@@ -271,10 +269,97 @@ test("stops following when the person drags the scrollbar up", async ({
   await getScrollArea(page).evaluate((area) => {
     area.scrollTop -= 300;
   });
-  await expect(
-    page.getByRole("button", { name: "New content" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "New content" })).toBeVisible();
   await page.mouse.up();
 
   await expectToStayPut(page);
+});
+
+test("keeps following while the person scrolls inside a code block, a table or a diagram", async ({
+  page,
+}) => {
+  await openLongConversation(page);
+  await send(page, QUESTION);
+  await waitForGrowth(page);
+
+  // Sideways, as in a wide code block or table. These are off screen, so the
+  // events are sent to them directly.
+  for (const selector of ["pre", "table"]) {
+    const block = page.locator(selector).first();
+
+    await block.dispatchEvent("wheel", { deltaX: -200, deltaY: -20 });
+    await block.dispatchEvent("keydown", { key: "ArrowLeft" });
+  }
+  // Up inside a tall diagram, which scrolls it and not the Conversation.
+  const diagram = page.getByRole("figure", { name: "Diagram" }).first();
+  await diagram.evaluate((figure) => {
+    figure.scrollTop = 100;
+  });
+  expect(await diagram.evaluate((figure) => figure.scrollTop)).toBe(100);
+  await diagram.dispatchEvent("wheel", { deltaY: -50 });
+
+  await waitForGrowth(page);
+  await expectAtBottom(page);
+});
+
+test("keeps the newest text in view when the composer grows", async ({
+  page,
+}) => {
+  await openLongConversation(page);
+  await expectAtBottom(page);
+  const area = getScrollArea(page);
+  const height = () => area.evaluate((element) => element.clientHeight);
+  const before = await height();
+
+  await page.getByRole("textbox").evaluate((box) => {
+    (box as HTMLTextAreaElement).rows = 10;
+  });
+
+  expect(await height()).toBeLessThan(before - 100);
+  await expectAtBottom(page);
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  const how = reducedMotion === "reduce" ? "at once" : "smoothly";
+
+  test(`the button scrolls ${how} when the person's motion setting is ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await openLongConversation(page);
+    await expectAtBottom(page);
+    await turnWheel(page, -3000);
+    await getRestingScrollTop(page);
+
+    // How far there still is to go, the moment it's been pressed.
+    const left = await page
+      .getByRole("button", { name: "Scroll to bottom" })
+      .evaluate((button) => {
+        const area = document.querySelector("[data-scroll-area]")!;
+
+        (button as HTMLButtonElement).click();
+        return area.scrollHeight - area.clientHeight - area.scrollTop;
+      });
+
+    if (reducedMotion === "reduce") {
+      expect(left).toBeLessThan(2);
+    } else {
+      expect(left).toBeGreaterThan(1000);
+    }
+    await expectAtBottom(page);
+  });
+}
+
+test("hands focus to the composer when the keyboard presses the button", async ({
+  page,
+}) => {
+  await openLongConversation(page);
+  await expectAtBottom(page);
+  await turnWheel(page, -600);
+  const button = page.getByRole("button", { name: "Scroll to bottom" });
+
+  await button.press("Enter");
+
+  await expect(page.getByRole("textbox")).toBeFocused();
+  await expectAtBottom(page);
 });
