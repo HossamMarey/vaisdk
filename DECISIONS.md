@@ -29,3 +29,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the copied Button drops or replaces every bracketed class from shadcn's `radix-nova` version.
 - **Why:** apps may use only Brand tokens, so the lint gate bans arbitrary values in `apps/*`.
 - **Alternatives:** exempt `common/components/ui/` from the rule; rejected, a hole exactly where most styling lives.
+
+## Generated tokens have their own entry points
+
+- **Decision:** apps import `@sahm/brand/tokens`, `@sahm/brand/components` and `@sahm/brand/tokens.json`; the root `@sahm/brand` stays the brand build itself.
+- **Why:** the root export pulls in the design.md linter and imports its files with `.ts` extensions, while the generated files import nothing.
+- **Alternatives:** re-export the tokens from the root, as plan.md sketches; rejected, an app would need `allowImportingTsExtensions` and a built `dist/` would be needed to run the brand build.
+
+## A size without a pixel value fails the brand build
+
+- **Decision:** a spacing, radius or type size that is not `px` or `rem` (or `em` next to a font size) is an error. Component sizes such as `100%` pass through as written.
+- **Why:** the React Native tokens hold pixel numbers only.
+- **Alternatives:** leave the token out of `tokens.ts`; rejected, mobile would silently lack a Brand token the web has.

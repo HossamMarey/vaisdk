@@ -6,7 +6,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./theme.css": "./dist/theme.css",
-    "./shadcn.css": "./dist/shadcn.css"
+    "./shadcn.css": "./dist/shadcn.css",
+    "./tokens": "./dist/tokens.ts",
+    "./tokens.json": "./dist/tokens.json",
+    "./components": "./dist/components.ts"
   },
   "scripts": {
     "typecheck": "tsc"
