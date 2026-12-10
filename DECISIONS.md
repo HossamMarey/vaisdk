@@ -111,3 +111,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `scripted-answers.test.ts` in `@sahm/shared` parses everything in `SCRIPTED_ANSWERS` with `scriptedAnswerSchema`, outside the spec's two test seams.
 - **Why:** types can't catch blank text, a Source address that isn't a web page, or two answers with one ID.
 - **Alternatives:** parse each answer when the route replays it; rejected, a broken answer would fail for the person instead of in CI.
+
+## How a Message matches a Scripted answer's keywords
+
+- **Decision:** a keyword matches a whole word, also with a plural "s", and in Arabic also with a joined "و", "ف", "ب", "ك", "ل" or "ال" in front. Each script's keywords are in its own language.
+- **Why:** matching any substring would find "react" in "reactions". An Arabic speaker whose topic no Arabic script covers should get an answer they can read.
+- **Alternatives:** Arabic keywords on the English scripts; rejected, an Arabic question would get an English answer. A stemming library; rejected, too much for a handful of scripts.
+
+## A chart's `series` names a key and a label
+
+- **Decision:** in a ` ```chart ` block, `series` is a list of `{ "key", "label" }`: `key` names the field in each `data` row, and `label` is what the legend shows. `type`, `data` and `xKey` are as in `plan.md` Phase 3.
+- **Why:** `plan.md` doesn't say what a series holds, and the Scripted answers need a shape before Phase 3 writes the schema.
+- **Alternatives:** a list of field names; rejected, the legend would show `population` with no unit.

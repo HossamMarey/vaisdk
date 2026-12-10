@@ -38,8 +38,11 @@ export const createChatHandler =
       return turnDown("live_mode_unavailable", 501);
     }
 
+    const { answer, isExactMatch } = chooseAnswer(messages);
+
     return createUIMessageStreamResponse({
-      stream: replayScriptedAnswer(chooseAnswer(messages), {
+      stream: replayScriptedAnswer(answer, {
+        isSample: !isExactMatch,
         pace,
         signal: request.signal,
       }),

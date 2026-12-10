@@ -1,5 +1,6 @@
 import type { UIMessageChunk } from "ai";
 
+import type { ChatMessageMetadata } from "@sahm/shared";
 import type { ScriptedAnswer, ToolCallStep } from "@sahm/shared/demo";
 
 import type { ReplayPacer } from "./replay-pacer.service";
@@ -37,9 +38,16 @@ function* toToolCallChunks(
   }
 }
 
+const SAMPLE_METADATA: ChatMessageMetadata = { isSampleAnswer: true };
+
 /** The Scripted answer as the UI message stream a real Model would send. */
-function* toChunks(answer: ScriptedAnswer): Generator<UIMessageChunk> {
-  yield { type: "start" };
+function* toChunks(
+  answer: ScriptedAnswer,
+  isSample: boolean,
+): Generator<UIMessageChunk> {
+  yield isSample
+    ? { type: "start", messageMetadata: SAMPLE_METADATA }
+    : { type: "start" };
   for (const [index, step] of answer.steps.entries()) {
     const id = `${answer.id}-${index}`;
 
@@ -53,6 +61,8 @@ function* toChunks(answer: ScriptedAnswer): Generator<UIMessageChunk> {
 }
 
 interface ReplayOptions {
+  /** Says beside the text that this answer is only a sample. */
+  isSample: boolean;
   pace: ReplayPacer;
   /** Ends the replay when it aborts. */
   signal: AbortSignal;
@@ -64,9 +74,9 @@ interface ReplayOptions {
  */
 export const replayScriptedAnswer = (
   answer: ScriptedAnswer,
-  { pace, signal }: ReplayOptions,
+  { isSample, pace, signal }: ReplayOptions,
 ): ReadableStream<UIMessageChunk> => {
-  const chunks = toChunks(answer);
+  const chunks = toChunks(answer, isSample);
   const cancellation = new AbortController();
   const stopSignal = AbortSignal.any([signal, cancellation.signal]);
 

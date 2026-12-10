@@ -6,10 +6,12 @@ interface MessageItemProps {
   message: ChatMessage;
   /** Names the Message for screen readers. */
   label: string;
+  /** Shown on an Answer that is only a sample, in the UI locale. */
+  demoNote: string;
 }
 
 /** One Message, its parts in the order they arrived. */
-export const MessageItem = ({ message, label }: MessageItemProps) => {
+export const MessageItem = ({ message, label, demoNote }: MessageItemProps) => {
   const isUser = message.role === "user";
 
   return (
@@ -23,6 +25,15 @@ export const MessageItem = ({ message, label }: MessageItemProps) => {
           : "w-full bg-surface py-sm",
       )}
     >
+      {message.metadata?.isSampleAnswer && (
+        <p
+          role="note"
+          dir="auto"
+          className="text-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+        >
+          {demoNote}
+        </p>
+      )}
       {message.parts.map((part, index) =>
         part.type === "text" ? <p key={index}>{part.text}</p> : null,
       )}
