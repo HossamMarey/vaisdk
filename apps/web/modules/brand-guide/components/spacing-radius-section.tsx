@@ -116,9 +116,18 @@ export const SpacingRadiusSection = ({
                 >
                   {entry.name}
                 </bdi>
-                <span className="font-code text-on-surface-muted tabular-nums">
-                  {entry.isPill ? copy.pillLabel : `${entry.value}px`}
-                </span>
+                {entry.isPill ? (
+                  <span className="text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar">
+                    {copy.pillLabel}
+                  </span>
+                ) : (
+                  <bdi
+                    dir="ltr"
+                    className="font-code text-on-surface-muted tabular-nums"
+                  >
+                    {entry.value}px
+                  </bdi>
+                )}
               </div>
             </div>
           ))}

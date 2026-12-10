@@ -39,6 +39,14 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
   const radiusCount = Object.keys(tokens.rounded).length;
   const componentCount = Object.keys(components).length;
 
+  const sectionLinks = [
+    { href: "#colors", label: copy.nav.colors },
+    { href: "#typography", label: copy.nav.typography },
+    { href: "#spacing-radius", label: copy.nav.spacing },
+    { href: "#radius", label: copy.nav.radius },
+    { href: "#components", label: copy.nav.components },
+  ];
+
   return (
     <div className="min-h-screen bg-surface text-on-surface">
       <nav className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur-sm">
@@ -51,36 +59,15 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
           </Link>
 
           <div className="hidden items-center gap-xl text-body-sm font-medium text-on-surface-muted md:flex rtl:text-body-sm-ar">
-            <a
-              href="#colors"
-              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
-            >
-              {copy.nav.colors}
-            </a>
-            <a
-              href="#typography"
-              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
-            >
-              {copy.nav.typography}
-            </a>
-            <a
-              href="#spacing-radius"
-              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
-            >
-              {copy.nav.spacing}
-            </a>
-            <a
-              href="#radius"
-              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
-            >
-              {copy.nav.radius}
-            </a>
-            <a
-              href="#components"
-              className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
-            >
-              {copy.nav.components}
-            </a>
+            {sectionLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
 
           <Link
@@ -88,8 +75,30 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
             className="inline-flex items-center gap-xs rounded-md border border-border bg-surface-elevated px-md py-xs text-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted motion-reduce:transition-none rtl:text-label-ar"
           >
             <Globe className="size-lg shrink-0 text-on-surface-muted" />
-            <span>{copy.switchLocaleLabel}</span>
+            <span
+              lang={alternateLocale}
+              dir={alternateLocale === "ar" ? "rtl" : "ltr"}
+              className={
+                alternateLocale === "ar"
+                  ? "font-label-ar text-label-ar leading-label-ar tracking-label-ar"
+                  : "font-label text-label leading-label tracking-label"
+              }
+            >
+              {copy.switchLocaleLabel}
+            </span>
           </Link>
+        </div>
+
+        <div className="flex items-center gap-lg overflow-x-auto border-t border-border px-lg py-sm text-body-sm font-medium text-on-surface-muted md:hidden rtl:text-body-sm-ar">
+          {sectionLinks.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="shrink-0 whitespace-nowrap transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
+            >
+              {item.label}
+            </a>
+          ))}
         </div>
       </nav>
 
