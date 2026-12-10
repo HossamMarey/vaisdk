@@ -19,6 +19,7 @@ import type { ErrorResponse, ProviderErrorCode } from "@sahm/shared";
 import type { Locale } from "@/config/locales.const";
 import { useAiSettings } from "@/modules/ai-settings";
 
+import { useErrorId } from "../hooks/use-error-id";
 import { useIsOnline } from "../hooks/use-is-online";
 import { ErrorCard } from "./error-card";
 import type { ErrorCardAction } from "./error-card";
@@ -50,8 +51,9 @@ export const AnswerError = ({
   const { settings, openDialog, openModelPicker } = useAiSettings();
   const [failedSettings] = useState(settings);
   const isOnline = useIsOnline();
+  const errorId = useErrorId(failure);
   const copy = CHAT_COPY[locale];
-  const { error: code, errorId } = failure;
+  const { error: code } = failure;
 
   if (code === "rate_limited") {
     return (

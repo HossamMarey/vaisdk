@@ -189,6 +189,34 @@ describe("an unknown failure's card", () => {
       expect(card.textContent).toContain(`${label} ${errorId}`);
     },
   );
+
+  it.each([
+    [
+      "a response that isn't Sahm's",
+      () => new Response("<h1>502 Bad Gateway</h1>", { status: 502 }),
+    ],
+    [
+      "a request Sahm's server can't read",
+      () => Response.json({ error: "invalid_request" }, { status: 400 }),
+    ],
+  ])(
+    "has an error ID, logged in the browser, for %s",
+    async (_, respond) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const chat = await openChat();
+      chat.fetch.mockResolvedValueOnce(respond());
+
+      await ask(chat);
+
+      const card = await findCard();
+      const errorId = /Error ID: ([0-9a-f]{8})/.exec(card.textContent)?.[1];
+      expect(errorId).toBeDefined();
+      expect(log.mock.calls.flat()).toContain(errorId);
+      // It's the same one for as long as the card is there to be reported.
+      await chat.user.type(getComposer(), "Not sent yet");
+      expect(card.textContent).toContain(errorId);
+    },
+  );
 });
 
 describe("a key check that fails", () => {
