@@ -21,6 +21,12 @@ describe("[locale] layout", () => {
     expect(markup).toContain(`<html lang="${locale}" dir="${direction}">`);
   });
 
+  it("loads the current brand fonts stylesheet in <head>", async () => {
+    const markup = await renderLayout("en");
+
+    expect(markup).toContain("https://fonts.googleapis.com/css2?family=");
+  });
+
   it.each(["fr", "EN", "toString"])(
     "responds not found for the locale %s",
     async (locale) => {
