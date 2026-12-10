@@ -1,6 +1,7 @@
 /** The app's name in each UI locale. */
 export const APP_NAME = { en: "Sahm", ar: "سهم" } as const;
 
+export { AI_SETTINGS_COPY } from "./ai-settings.const";
 export { BRAND_GUIDE_COPY } from "./brand-guide.const";
 export { CHAT_COPY } from "./chat.const";
 export { TOOL_CALLS_COPY } from "./tool-calls.const";
