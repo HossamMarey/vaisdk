@@ -79,9 +79,9 @@ export const ToolCallCard = ({
         </span>
 
         {query ? (
-          <span className="min-w-0 flex-1 truncate text-on-surface-muted">
-            <bdi>{query}</bdi>
-          </span>
+          // The truncating box takes the query's own direction, so a long one
+          // loses its end, not its start.
+          <bdi className="min-w-0 truncate text-on-surface-muted">{query}</bdi>
         ) : null}
 
         {hasSourceCount ? (
