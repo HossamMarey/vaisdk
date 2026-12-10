@@ -1,3 +1,4 @@
+import { AI_SETTINGS_COPY, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import { Button } from "@/common/components/ui/button";
@@ -18,13 +19,7 @@ import { ReasoningBlock } from "./reasoning-block";
 interface MessageItemProps {
   message: ChatMessage;
   locale: Locale;
-  /** Names the Message for screen readers. */
-  label: string;
-  /** Shown on an Answer that is only a sample, in the UI locale. */
-  demoNote: string;
-  /** Names an Answer's Reasoning, in the UI locale. */
-  reasoningLabel: string;
-  connectAiLabel?: string | undefined;
+  /** Offered on a sample Answer's note, when there's a way to connect one. */
   onConnectAi?: (() => void) | undefined;
   isStreaming?: boolean;
 }
@@ -79,22 +74,19 @@ const collectSources = (message: ChatMessage): SourceLink[] => {
 export const MessageItem = ({
   message,
   locale,
-  label,
-  demoNote,
-  reasoningLabel,
-  connectAiLabel,
   onConnectAi,
   isStreaming = false,
 }: MessageItemProps) => {
   const isUser = message.role === "user";
   const sources = isUser ? [] : collectSources(message);
+  const copy = CHAT_COPY[locale];
 
   return (
     <article
       dir="auto"
       // Picks the typography; `dir="auto"` alone can't be styled in every browser.
       lang={getTextLang(getAnswerText(message))}
-      aria-label={label}
+      aria-label={isUser ? copy.userMessageLabel : copy.answerLabel}
       className={cn(
         "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",
         isUser
@@ -110,9 +102,9 @@ export const MessageItem = ({
           className="flex flex-wrap items-baseline gap-x-sm gap-y-xs"
         >
           <p className="font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar">
-            {demoNote}
+            {copy.demoNote}
           </p>
-          {onConnectAi && connectAiLabel ? (
+          {onConnectAi ? (
             <Button
               type="button"
               variant="link"
@@ -120,7 +112,7 @@ export const MessageItem = ({
               onClick={onConnectAi}
               className="h-auto p-0 font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
             >
-              {connectAiLabel}
+              {AI_SETTINGS_COPY[locale].connectAiLabel}
             </Button>
           ) : null}
         </div>
@@ -144,7 +136,7 @@ export const MessageItem = ({
               key={index}
               text={part.text}
               locale={locale}
-              label={reasoningLabel}
+              label={copy.reasoningLabel}
               isThinking={isThinking}
             />
           );
