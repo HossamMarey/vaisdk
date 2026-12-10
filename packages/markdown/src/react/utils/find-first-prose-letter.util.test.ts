@@ -74,16 +74,19 @@ describe("findFirstProseLetter", () => {
   it.each([
     ["an Answer", false],
     ["a Message with its line breaks kept", true],
-  ])("parses %s of one Block once on first display", (_, keepsBreaks) => {
-    const text = "One line\nand another.";
-    const options = { shouldKeepLineBreaks: keepsBreaks };
+  ])(
+    "parses %s of one Block once on first display",
+    (_, shouldKeepLineBreaks) => {
+      const text = "One line\nand another.";
+      const options = { shouldKeepLineBreaks };
 
-    // As a Message is drawn: its language first, then its Markdown.
-    findFirstProseLetter(text, options);
-    renderToString(createElement(Markdown, { text, ...options }));
+      // As a Message is drawn: its language first, then its Markdown.
+      findFirstProseLetter(text, options);
+      renderToString(createElement(Markdown, { text, ...options }));
 
-    expect(parseBlock).toHaveBeenCalledTimes(1);
-  });
+      expect(parseBlock).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("never keeps the Live block", () => {
     findFirstProseLetter("Still growing", { isStreaming: true });
