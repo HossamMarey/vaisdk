@@ -370,4 +370,48 @@ describe("code blocks", () => {
     expect(getAnswer().querySelector("pre")?.textContent).toBe("hello world");
     expect(getAnswer().querySelector("pre span[style]")).toBeNull();
   });
+
+  it("copies code without its fence", async () => {
+    const { user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText('```ts\nconst greeting = "hi";\n```'),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    await user.click(
+      within(getAnswer()).getByRole("button", { name: "Copy code" }),
+    );
+
+    expect(await navigator.clipboard.readText()).toBe('const greeting = "hi";');
+    expect(
+      within(getAnswer()).getByRole("button", { name: "Code copied" }),
+    ).toBeDefined();
+  });
+
+  it("toggles wrapping long lines on and off", async () => {
+    const { user, ask, getAnswer, waitForEnd } = await openChat(
+      answeringText('```ts\nconst line = "very long line";\n```'),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+
+    const pre = getAnswer().querySelector("pre");
+    const wrapButton = within(getAnswer()).getByRole("button", {
+      name: "Wrap lines",
+    });
+
+    expect(wrapButton.getAttribute("aria-pressed")).toBe("false");
+    expect(pre?.className).toContain("whitespace-pre");
+    expect(pre?.className).not.toContain("whitespace-pre-wrap");
+
+    await user.click(wrapButton);
+    expect(wrapButton.getAttribute("aria-pressed")).toBe("true");
+    expect(pre?.className).toContain("whitespace-pre-wrap");
+
+    await user.click(wrapButton);
+    expect(wrapButton.getAttribute("aria-pressed")).toBe("false");
+    expect(pre?.className).not.toContain("whitespace-pre-wrap");
+  });
 });
