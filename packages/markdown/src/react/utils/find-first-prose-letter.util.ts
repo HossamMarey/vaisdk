@@ -1,4 +1,4 @@
-import type { Root, RootContent } from "hast";
+import type { Element, Root, RootContent } from "hast";
 
 import { splitBlocks } from "../../utils/split-blocks.util";
 import { parseBlock } from "./parse-block.util";
@@ -11,14 +11,15 @@ const LETTER = /\p{L}/u;
  */
 const NOT_PROSE = new Set(["a", "code", "pre"]);
 
+/** It also passes over whatever already sets a direction in the tree. */
+const isProse = ({ tagName, properties }: Element) =>
+  !NOT_PROSE.has(tagName) && properties.dir === undefined;
+
 const findLetter = (node: Root | RootContent): string | undefined => {
   if (node.type === "text") {
     return LETTER.exec(node.value)?.[0];
   }
-  if (node.type === "element" && NOT_PROSE.has(node.tagName)) {
-    return undefined;
-  }
-  if (node.type !== "element" && node.type !== "root") {
+  if (node.type !== "root" && !(node.type === "element" && isProse(node))) {
     return undefined;
   }
 
