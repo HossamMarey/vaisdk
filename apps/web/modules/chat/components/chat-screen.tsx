@@ -29,8 +29,9 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
   const { messages, sendMessage, regenerate, status, stop } =
     useChat<ChatMessage>({ transport: TRANSPORT });
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
+  /** Asks for the latest Answer again, dropping whatever arrived of it. */
   const handleRegenerate = () => {
-    // The button goes away with the old Answer, so focus needs a new home.
+    // Regenerate or Retry goes away with this, so focus needs a new home.
     composerInputRef.current?.focus();
     void regenerate();
   };
@@ -74,8 +75,7 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
                 <AnswerError
                   message={copy.errorMessage}
                   retryLabel={copy.retryLabel}
-                  // Drops what arrived of the failed Answer and asks again.
-                  onRetry={() => void regenerate()}
+                  onRetry={handleRegenerate}
                 />
               ) : null}
             </MessageList>

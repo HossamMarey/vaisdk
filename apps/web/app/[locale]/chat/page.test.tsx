@@ -748,6 +748,19 @@ describe("chat screen when an Answer fails", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("retries by keyboard and returns focus to the composer", async () => {
+    const { fetch, user } = await renderChat();
+    fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await user.type(getComposer(), `${QUESTION}{Enter}`);
+    await findError();
+
+    getRetryButton().focus();
+    await user.keyboard("{Enter}");
+
+    expect(document.activeElement).toBe(getComposer());
+    await waitForAnswers(1);
+  });
+
   it("shows the error and Retry in Arabic", async () => {
     const { fetch, user } = await renderChat("ar");
     fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
