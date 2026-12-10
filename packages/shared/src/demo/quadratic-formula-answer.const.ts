@@ -1,3 +1,4 @@
+import { STARTER_PROMPTS } from "../chat/starter-suggestions.const";
 import type { ScriptedAnswer } from "./scripted-answer.schema";
 
 const TEXT = String.raw`The **quadratic formula** solves any equation of the form $ax^2 + bx + c = 0$, as long as $a \neq 0$:
@@ -47,8 +48,7 @@ So the solutions are $x = 3$ and $x = -1$.`;
 export const QUADRATIC_FORMULA_ANSWER = {
   id: "quadratic-formula",
   language: "en",
-  prompt:
-    "Explain the quadratic formula and solve 2x² − 4x − 6 = 0 step by step",
+  prompt: STARTER_PROMPTS.quadraticFormula,
   keywords: ["quadratic", "formula", "equation", "discriminant", "solve"],
   steps: [{ type: "text", text: TEXT }],
 } satisfies ScriptedAnswer;

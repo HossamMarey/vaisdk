@@ -129,3 +129,81 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the web app redefines the variant as `:where(:lang(ar))`. A **Message** and the composer get a `lang` from their text's first strong letter, the one `dir="auto"` takes the direction from. Anything that sets its own `dir` sets `lang` too.
 - **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Message** included.
 - **Alternatives:** raise the browser targets so `:dir()` survives; rejected, it drops older browsers. A second `ar:` variant for typography; rejected, two variants that always agree.
+
+## A nonce Content-Security-Policy, so pages render per request
+
+- **Decision:** `proxy.ts` gives every page a policy with a fresh nonce, and the `[locale]` layout is `force-dynamic`. Scripts come from Sahm's own address or carry the nonce (no `'strict-dynamic'`), and the browser connects only to Sahm. `instrumentation-client.ts` sets Zod to `jitless`, because Zod otherwise tries `eval`.
+- **Why:** the **API key** is kept in the browser, so an injected script must not run. Next.js writes inline scripts into each page, and only a page rendered for the request can put the nonce on them.
+- **Alternatives:** `'unsafe-inline'` scripts with static pages; rejected, it lets an injected script run. Next.js's hash-based integrity; rejected, experimental.
+
+## What the Content-Security-Policy leaves open
+
+- **Decision:** inline styles are allowed, and styles and fonts may also come from Google Fonts. Next.js's built-in 404 for an unmatched path (such as `/en/nothing`) stays static, so its scripts are blocked and only its HTML shows.
+- **Why:** the brand page uses `style` attributes, and Radix adds `<style>` tags for dialogs and menus. Styles can't read the **API key**. The 404 needs no script.
+- **Alternatives:** a nonce for styles too; rejected, it blocks `style` attributes. A custom `global-not-found`; rejected, experimental, for a page that already reads correctly.
+
+## Effort is the AI SDK's `reasoning` setting
+
+- **Decision:** the chosen **Effort** is passed to `streamText` as `reasoning`, and only for a **Model** that reasons. This replaces the per-Provider mapping table in `plan.md` Phase 2.5.
+- **Why:** AI SDK 7 turns the one setting into what each **Provider** expects (for Google, `thinkingLevel`).
+- **Alternatives:** `providerOptions` per **Provider**; rejected, a table to keep up with every new **Model**.
+
+## Routes pass the Provider adapters in
+
+- **Decision:** each **Provider**'s server code is an adapter in `common/services/`, marked `server-only`. `app/api/key-check/route.ts` passes them to the `ai-settings` Module's handler, which imports only their type.
+- **Why:** the browser imports that Module's **Public API**, so anything the handler imports reaches the bundle; importing the adapters put all of `@ai-sdk/google` in it.
+- **Alternatives:** a second, server-only entry point per Module; rejected, ADR 0007 allows one **Public API**.
+
+## Tests replace a Provider's server, not the AI SDK
+
+- **Decision:** the chat and key check handlers take a `providerFetch`. Tests pass `createProviderStandIn()` (`app/api/provider-stand-in.ts`), which answers in each **Provider**'s own wire format and refuses any other host.
+- **Why:** what the **Provider** receives, and how its failures are read, are only covered if the AI SDK runs for real.
+- **Alternatives:** the AI SDK's mock models; rejected, they skip the request, the headers and the error parsing.
+
+## OpenAI isn't asked for Reasoning summaries
+
+- **Decision:** OpenAI requests send `reasoningSummary: null`, next to `store: false`, so an OpenAI **Answer** shows no **Reasoning** text.
+- **Why:** the AI SDK asks for a summary whenever **Effort** is set, and OpenAI may give summaries only to verified organizations, so an ordinary **API key** would be refused.
+- **Alternatives:** ask, and retry without when refused; rejected, a second call and a second way to fail.
+
+## One Provider's own stream chunks stay on the server
+
+- **Decision:** the chat route drops `custom` chunks from a **Live mode** stream.
+- **Why:** Anthropic sends one about the call before any text. The chat has no use for it, and would take it for the start of the **Answer**.
+- **Alternatives:** ignore it in the chat; rejected, every client, the mobile app included, would have to.
+
+## Reasoning never leaves the browser again
+
+- **Decision:** the chat drops **Reasoning** parts from the **Conversation** before sending it, although the route would leave them out of what the **Model** gets anyway.
+- **Why:** they can be long, they carry each **Provider**'s signatures, and they count against the request size limit for nothing.
+- **Alternatives:** send them and let the route drop them; rejected, a long **Conversation** would hit the limit sooner.
+
+## How the chat knows an Answer ended early
+
+- **Decision:** it's in the **Message**'s metadata. The route sets `isCutOff` when the finish reason is `length`. The chat sets `errorCode: "aborted"` on Stop, adding an empty **Answer** to carry it when nothing had arrived yet.
+- **Why:** a label belongs to one **Answer**: it stays as the **Conversation** goes on, and goes when Regenerate replaces that **Answer**. Only the browser knows about a Stop.
+- **Alternatives:** state beside the **Conversation**; rejected, a second list to keep in step, and to save in Phase 6.
+
+## A failure travels as the same JSON, before or during a stream
+
+- **Decision:** a refused request's body and a failed stream's `errorText` are both `{ error, retryAfter?, errorId? }` (`errorResponseSchema`). A stream that ends because of a safety filter, or closes before the **Answer** is complete, gets an error chunk in place of its finish.
+- **Why:** the AI SDK gives the browser one string for either, and neither of those two endings raises an error of its own, so a cut-off **Answer** would look complete.
+- **Alternatives:** send the wait time and error ID in the **Message**'s metadata; rejected, a refused request has no **Message**.
+
+## `network` is only the browser's own connection
+
+- **Decision:** the card says `network` when the request to Sahm's server fails or its stream breaks. When the server can't reach the **Provider**, or that connection drops, the code is `provider_unavailable`.
+- **Why:** "You're offline" would be wrong, and Retry is held back until the browser is online.
+- **Alternatives:** `network` for both; rejected, the person would check a connection that works.
+
+## Retry appears once the AI settings change
+
+- **Decision:** the cards for `invalid_key`, `insufficient_quota` and `model_not_found` offer only the fix. After the person saves a new key or picks another **Model**, the same card also offers Retry.
+- **Why:** without it the question would have to be typed again, and before it, Retry could only fail the same way.
+- **Alternatives:** retry by itself when the settings change; rejected, it spends the person's credit unasked.
+
+## The browser makes an error ID when none came
+
+- **Decision:** an `unknown` failure with no ID from the server, such as a gateway's error page or a request the route couldn't read, gets one in the browser, which logs it to the console.
+- **Why:** the card promises an ID to report, and the server never saw some of these failures.
+- **Alternatives:** show no ID; rejected, the person would have nothing to quote.

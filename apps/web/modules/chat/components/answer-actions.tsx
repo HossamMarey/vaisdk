@@ -1,38 +1,46 @@
 import { RefreshCw } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { CHAT_COPY } from "@sahm/i18n";
 
 import { Button } from "@/common/components/ui/button";
+import type { Locale } from "@/config/locales.const";
 
 import { CopyButton } from "./copy-button";
 
 interface AnswerActionsProps {
+  locale: Locale;
+  /** Shown first, such as the label of an Answer that ended early. */
+  children?: ReactNode;
   /** The Answer's text. Copy is left out when there is none. */
   text?: string;
-  copyLabel: string;
-  copiedLabel: string;
-  regenerateLabel: string;
   /** Left out when this Answer can't be regenerated. */
   onRegenerate?: (() => void) | undefined;
 }
 
-/** What the person can do with an Answer that isn't streaming. */
+/**
+ * Under an Answer that isn't streaming: how it ended, if early, and what the
+ * person can do with it.
+ */
 export const AnswerActions = ({
+  locale,
+  children,
   text,
-  copyLabel,
-  copiedLabel,
-  regenerateLabel,
   onRegenerate,
 }: AnswerActionsProps) => {
-  if (!text && !onRegenerate) {
+  if (!children && !text && !onRegenerate) {
     return null;
   }
+  const copy = CHAT_COPY[locale];
 
   return (
-    <div className="flex items-center gap-xs">
+    <div className="flex flex-wrap items-center gap-xs">
+      {children}
       {text ? (
         <CopyButton
           text={text}
-          copyLabel={copyLabel}
-          copiedLabel={copiedLabel}
+          copyLabel={copy.copyLabel}
+          copiedLabel={copy.copiedLabel}
         />
       ) : null}
       {onRegenerate ? (
@@ -40,8 +48,8 @@ export const AnswerActions = ({
           variant="ghost"
           size="icon-lg"
           type="button"
-          aria-label={regenerateLabel}
-          title={regenerateLabel}
+          aria-label={copy.regenerateLabel}
+          title={copy.regenerateLabel}
           onClick={onRegenerate}
           className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
         >

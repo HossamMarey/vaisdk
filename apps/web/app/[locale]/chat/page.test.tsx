@@ -26,10 +26,17 @@ const REACT_19_PROMPT = "ابحث عن أحدث مميزات React 19 ولخصه
 /** The last words of the Arabic Scripted answer about reversing text. */
 const ARABIC_ANSWER_END = "[توثيق MDN]";
 
+const STORAGE_KEY = "sahm.ai-settings.v1";
+const DEMO_SETTINGS = JSON.stringify({
+  state: { settings: { mode: "demo" } },
+  version: 0,
+});
+
 const renderChat = async (
   locale = "en",
   options?: Parameters<typeof createChatTestServer>[0],
 ) => {
+  window.localStorage.setItem(STORAGE_KEY, DEMO_SETTINGS);
   const server = createChatTestServer(options);
   const fetch = vi.fn(server.fetch);
   vi.stubGlobal("fetch", fetch);
@@ -69,6 +76,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 describe("chat screen", () => {
@@ -723,7 +731,8 @@ describe("each Message's own language", () => {
 });
 
 const QUESTION = "Explain the quadratic formula";
-const ERROR_MESSAGE = "Something went wrong, and the answer didn't finish.";
+/** What the card says, with its button, when a request or stream breaks off. */
+const OFFLINE_CARD = "You're offline.Retry";
 const getRetryButton = () => screen.getByRole("button", { name: "Retry" });
 /** Waits for the error, and gives back everything it says. */
 const findError = async () => (await screen.findByRole("alert")).textContent;
@@ -736,7 +745,7 @@ describe("chat screen when an Answer fails", () => {
     await user.type(getComposer(), QUESTION);
     await user.click(getSendButton());
 
-    expect(await findError()).toBe(`${ERROR_MESSAGE}Retry`);
+    expect(await findError()).toBe(OFFLINE_CARD);
     expect(document.body.textContent).not.toContain("Failed to fetch");
 
     await user.click(getRetryButton());
@@ -746,36 +755,49 @@ describe("chat screen when an Answer fails", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it.each([
-    [400, "invalid_request", {}],
-    [
-      501,
-      "live_mode_unavailable",
-      { mode: "live", messages: [userMessage(QUESTION)] },
-    ],
-  ])(
-    "shows the error when the route answers %i, and Retry recovers",
-    async (status, error, body) => {
-      const { server, fetch, user } = await renderChat();
-      // The real route turns down this body, sent in place of the screen's own.
-      fetch.mockImplementationOnce((input, init) =>
-        server.fetch(input, { ...init, body: JSON.stringify(body) }),
-      );
+  /** The real route turns down `body`, sent in place of the screen's own. */
+  const askAndBeTurnedDown = async (body: object) => {
+    const chat = await renderChat();
+    chat.fetch.mockImplementationOnce((input, init) =>
+      chat.server.fetch(input, { ...init, body: JSON.stringify(body) }),
+    );
 
-      await user.type(getComposer(), QUESTION);
-      await user.click(getSendButton());
+    await chat.user.type(getComposer(), QUESTION);
+    await chat.user.click(getSendButton());
 
-      expect(await findError()).toBe(`${ERROR_MESSAGE}Retry`);
-      expect((await fetch.mock.results[0]?.value)?.status).toBe(status);
-      expect(document.body.textContent).not.toContain(error);
+    return chat;
+  };
 
-      await user.click(getRetryButton());
+  it("shows the error when the route answers 400, and Retry recovers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { fetch, user } = await askAndBeTurnedDown({});
 
-      await waitForAnswers(1);
-      expect(getMessages()).toEqual([QUESTION]);
-      expect(screen.queryByRole("alert")).toBeNull();
-    },
-  );
+    expect(await findError()).toMatch(
+      /^Something went wrong\.Error ID: [0-9a-f]{8}Retry$/,
+    );
+    expect((await fetch.mock.results[0]?.value)?.status).toBe(400);
+    expect(document.body.textContent).not.toContain("invalid_request");
+
+    await user.click(getRetryButton());
+
+    await waitForAnswers(1);
+    expect(getMessages()).toEqual([QUESTION]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reads the Error code in the body of a refused request", async () => {
+    // Live mode, with no key to send.
+    const { fetch } = await askAndBeTurnedDown({
+      mode: "live",
+      provider: "google",
+      model: "gemini-3.5-flash-lite",
+      effort: "medium",
+      messages: [userMessage(QUESTION)],
+    });
+
+    expect(await findError()).toBe("Your API key was rejected.Change key");
+    expect((await fetch.mock.results[0]?.value)?.status).toBe(401);
+  });
 
   it("keeps the partial text and the unsent text when the stream breaks", async () => {
     const { server, user } = await renderChat();
@@ -788,7 +810,7 @@ describe("chat screen when an Answer fails", () => {
 
     server.fail(new TypeError("socket hang up"));
 
-    expect(await findError()).toBe(`${ERROR_MESSAGE}Retry`);
+    expect(await findError()).toBe(OFFLINE_CARD);
     expect(getAnswers()[0]).toContain(ANSWER_START);
     expect(getAnswers()[0]).toContain("discriminant");
     expect(getAnswers()[0]).not.toContain(ANSWER_END);
@@ -833,7 +855,7 @@ describe("chat screen when an Answer fails", () => {
     );
     await user.click(screen.getByRole("button", { name: "إرسال" }));
 
-    expect(await findError()).toBe("حدث خطأ، ولم تكتمل الإجابة.إعادة المحاولة");
+    expect(await findError()).toBe("أنت غير متصل بالإنترنت.إعادة المحاولة");
 
     await user.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
 
@@ -1011,6 +1033,7 @@ describe("Tool calls and Sources", () => {
         });
       },
     );
+    window.localStorage.setItem(STORAGE_KEY, DEMO_SETTINGS);
     vi.stubGlobal("fetch", truncatedFetch);
     render(await ChatPage({ params: Promise.resolve({ locale: "en" }) }));
     const user = userEvent.setup();
@@ -1037,7 +1060,7 @@ describe("Tool calls and Sources", () => {
 
     server.fail(new TypeError("socket hang up"));
 
-    expect(await findError()).toBe(`${ERROR_MESSAGE}Retry`);
+    expect(await findError()).toBe(OFFLINE_CARD);
     expect(screen.getByText("Search stopped")).toBeDefined();
     expect(screen.queryByText("Searching the web…")).toBeNull();
     expect(document.querySelector("[aria-busy='true']")).toBeNull();

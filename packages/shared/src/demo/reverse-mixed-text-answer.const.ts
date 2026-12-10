@@ -1,3 +1,4 @@
+import { STARTER_PROMPTS } from "../chat/starter-suggestions.const";
 import type { ScriptedAnswer } from "./scripted-answer.schema";
 
 const TEXT = `لعكس نص يخلط العربية بالإنجليزية دون أن يتلف، لا تعكس وحدات التخزين واحدة واحدة، بل اعكس **الحروف كما يراها القارئ**. يسمّي معيار Unicode هذه الوحدة *grapheme cluster*، أي الحرف ومعه كل ما يلتصق به، مثل التشكيل.
@@ -47,7 +48,7 @@ reverseWords("مرحبا React 19"); // "19 React مرحبا"
 export const REVERSE_MIXED_TEXT_ANSWER = {
   id: "reverse-mixed-text",
   language: "ar",
-  prompt: "اكتب دالة TypeScript لعكس نص عربي وإنجليزي مختلط واشرحها",
+  prompt: STARTER_PROMPTS.reverseMixedText,
   keywords: ["عكس", "اعكس", "معكوس", "نص", "دالة", "مختلط", "إنجليزي"],
   steps: [{ type: "text", text: TEXT }],
 } satisfies ScriptedAnswer;

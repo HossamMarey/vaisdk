@@ -1,5 +1,7 @@
+import { AI_SETTINGS_COPY, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
+import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
@@ -11,14 +13,14 @@ import {
 
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { getTextLang } from "../utils/get-text-lang.util";
+import { isVisiblePart } from "../utils/has-visible-part.util";
+import { ReasoningBlock } from "./reasoning-block";
 
 interface MessageItemProps {
   message: ChatMessage;
   locale: Locale;
-  /** Names the Message for screen readers. */
-  label: string;
-  /** Shown on an Answer that is only a sample, in the UI locale. */
-  demoNote: string;
+  /** Offered on a sample Answer's note, when there's a way to connect one. */
+  onConnectAi?: (() => void) | undefined;
   isStreaming?: boolean;
 }
 
@@ -72,19 +74,19 @@ const collectSources = (message: ChatMessage): SourceLink[] => {
 export const MessageItem = ({
   message,
   locale,
-  label,
-  demoNote,
+  onConnectAi,
   isStreaming = false,
 }: MessageItemProps) => {
   const isUser = message.role === "user";
   const sources = isUser ? [] : collectSources(message);
+  const copy = CHAT_COPY[locale];
 
   return (
     <article
       dir="auto"
       // Picks the typography; `dir="auto"` alone can't be styled in every browser.
       lang={getTextLang(getAnswerText(message))}
-      aria-label={label}
+      aria-label={isUser ? copy.userMessageLabel : copy.answerLabel}
       className={cn(
         "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",
         isUser
@@ -93,14 +95,27 @@ export const MessageItem = ({
       )}
     >
       {message.metadata?.isSampleAnswer && (
-        <p
+        <div
           role="note"
           lang={locale}
           dir={LOCALE_DIRECTIONS[locale]}
-          className="font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+          className="flex flex-wrap items-baseline gap-x-sm gap-y-xs"
         >
-          {demoNote}
-        </p>
+          <p className="font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar">
+            {copy.demoNote}
+          </p>
+          {onConnectAi ? (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              onClick={onConnectAi}
+              className="h-auto p-0 font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            >
+              {AI_SETTINGS_COPY[locale].connectAiLabel}
+            </Button>
+          ) : null}
+        </div>
       )}
       {message.parts.map((part, index) => {
         if (part.type === "text") {
@@ -108,6 +123,22 @@ export const MessageItem = ({
             <p key={index} className="whitespace-pre-wrap">
               {part.text}
             </p>
+          );
+        }
+
+        if (part.type === "reasoning" && isVisiblePart(part)) {
+          // Still thinking until something follows the Reasoning.
+          const isThinking =
+            isStreaming && !message.parts.slice(index + 1).some(isVisiblePart);
+
+          return (
+            <ReasoningBlock
+              key={index}
+              text={part.text}
+              locale={locale}
+              label={copy.reasoningLabel}
+              isThinking={isThinking}
+            />
           );
         }
 

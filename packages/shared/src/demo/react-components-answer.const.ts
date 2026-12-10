@@ -1,3 +1,4 @@
+import { STARTER_PROMPTS } from "../chat/starter-suggestions.const";
 import type { ScriptedAnswer } from "./scripted-answer.schema";
 
 const TEXT = `**Server Components** render on the server, and their code never reaches the browser. **Client Components** are the React you already know: their code is sent to the browser, so they can hold state and respond to clicks.
@@ -73,8 +74,7 @@ Read more in the React docs: [Server Components](https://react.dev/reference/rsc
 export const REACT_COMPONENTS_ANSWER = {
   id: "react-components",
   language: "en",
-  prompt:
-    "Compare React Server Components and Client Components in a table, with a code example",
+  prompt: STARTER_PROMPTS.reactComponents,
   keywords: [
     "react",
     "component",
