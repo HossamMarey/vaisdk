@@ -3,13 +3,14 @@
 import { useChat } from "@ai-sdk/react";
 import { useRef, useState } from "react";
 
-import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
+import { AI_SETTINGS_COPY, APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import type { Locale } from "@/config/locales.const";
 import {
   AiSettingsDialog,
   AiSettingsProvider,
+  DemoModeBadge,
   useAiSettings,
 } from "@/modules/ai-settings";
 
@@ -26,7 +27,7 @@ interface ChatScreenProps {
 }
 
 const Chat = ({ locale }: ChatScreenProps) => {
-  const { getSettings } = useAiSettings();
+  const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
   const [transport] = useState(() => createChatTransport(getSettings));
   const { messages, setMessages, sendMessage, regenerate, status, stop } =
     useChat<ChatMessage>({
@@ -50,7 +51,9 @@ const Chat = ({ locale }: ChatScreenProps) => {
     lastMessage?.role === "assistant" && hasVisiblePart(lastMessage);
   const isWaiting = isAnswering && !hasVisibleAnswer;
   const shouldShowSuggestions = messages.length === 0 && !isAnswering;
+  const isDemoMode = isLoaded && settings?.mode === "demo";
   const copy = CHAT_COPY[locale];
+  const aiSettingsCopy = AI_SETTINGS_COPY[locale];
 
   const handleSelectSuggestion = (prompt: string) => {
     // Suggestions unmount once the Conversation starts, so hand focus to the composer.
@@ -61,11 +64,14 @@ const Chat = ({ locale }: ChatScreenProps) => {
   return (
     <div className="flex h-dvh flex-col bg-surface text-on-surface">
       <header className="shrink-0 border-b border-border bg-surface/95 px-lg py-md backdrop-blur-sm sm:px-xl">
-        <div className="mx-auto flex w-full max-w-message-max-width items-center justify-between">
+        <div className="mx-auto flex w-full max-w-message-max-width flex-wrap items-center justify-between gap-sm">
           <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
             {APP_NAME[locale]}
           </h1>
-          <AiSettingsDialog locale={locale} />
+          <div className="flex flex-wrap items-center justify-end gap-sm">
+            <DemoModeBadge locale={locale} />
+            <AiSettingsDialog locale={locale} />
+          </div>
         </div>
       </header>
 
@@ -81,6 +87,8 @@ const Chat = ({ locale }: ChatScreenProps) => {
               reasoningLabel={copy.reasoningLabel}
               stoppedLabel={copy.stoppedLabel}
               cutOffLabel={copy.cutOffLabel}
+              connectAiLabel={aiSettingsCopy.connectAiLabel}
+              onConnectAi={isDemoMode ? openDialog : undefined}
               welcomeTitle={copy.welcomeTitle}
               welcomeSubtitle={copy.welcomeSubtitle}
               waitingLabel={copy.waitingLabel}

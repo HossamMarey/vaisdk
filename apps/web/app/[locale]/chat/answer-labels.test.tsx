@@ -2,11 +2,11 @@
 /** The labels on an Answer that ended early, with the real routes behind it. */
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
-import { saveLiveSettings } from "./saved-settings";
+import { saveDemoSettings, saveLiveSettings } from "./saved-settings";
 
 type User = ReturnType<typeof userEvent.setup>;
 type Chat = Awaited<ReturnType<typeof openChat>>;
@@ -29,6 +29,9 @@ const stop = (user: User) =>
   user.click(screen.getByRole("button", { name: "Stop" }));
 const findRegenerateButton = () =>
   screen.findByRole("button", { name: "Regenerate" });
+
+// Demo mode, unless a test saves a key.
+beforeEach(saveDemoSettings);
 
 afterEach(() => {
   cleanup();

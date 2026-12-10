@@ -39,10 +39,17 @@ const EXPECTED_ANSWERS = [
   [ARABIC_PROMPTS[1], "Intl.Segmenter", "[توثيق MDN]"],
 ] as const;
 
+const STORAGE_KEY = "sahm.ai-settings.v1";
+const DEMO_SETTINGS = JSON.stringify({
+  state: { settings: { mode: "demo" } },
+  version: 0,
+});
+
 const renderChat = async (
   locale: "en" | "ar" = "en",
   options?: Parameters<typeof createChatTestServer>[0],
 ) => {
+  window.localStorage.setItem(STORAGE_KEY, DEMO_SETTINGS);
   const server = createChatTestServer(options);
   vi.stubGlobal("fetch", server.fetch);
   render(await ChatPage({ params: Promise.resolve({ locale }) }));
@@ -53,6 +60,7 @@ const renderChat = async (
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 describe("Starter suggestions", () => {

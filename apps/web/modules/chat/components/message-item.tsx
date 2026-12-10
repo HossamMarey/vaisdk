@@ -1,5 +1,6 @@
 import type { ChatMessage } from "@sahm/shared";
 
+import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
@@ -23,6 +24,8 @@ interface MessageItemProps {
   demoNote: string;
   /** Names an Answer's Reasoning, in the UI locale. */
   reasoningLabel: string;
+  connectAiLabel?: string | undefined;
+  onConnectAi?: (() => void) | undefined;
   isStreaming?: boolean;
 }
 
@@ -79,6 +82,8 @@ export const MessageItem = ({
   label,
   demoNote,
   reasoningLabel,
+  connectAiLabel,
+  onConnectAi,
   isStreaming = false,
 }: MessageItemProps) => {
   const isUser = message.role === "user";
@@ -98,14 +103,27 @@ export const MessageItem = ({
       )}
     >
       {message.metadata?.isSampleAnswer && (
-        <p
+        <div
           role="note"
           lang={locale}
           dir={LOCALE_DIRECTIONS[locale]}
-          className="font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+          className="flex flex-wrap items-baseline gap-x-sm gap-y-xs"
         >
-          {demoNote}
-        </p>
+          <p className="font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar">
+            {demoNote}
+          </p>
+          {onConnectAi && connectAiLabel ? (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              onClick={onConnectAi}
+              className="h-auto p-0 font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            >
+              {connectAiLabel}
+            </Button>
+          ) : null}
+        </div>
       )}
       {message.parts.map((part, index) => {
         if (part.type === "text") {

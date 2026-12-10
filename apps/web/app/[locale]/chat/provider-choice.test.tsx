@@ -21,8 +21,12 @@ const openChat = async (locale = "en") => {
 };
 
 const queryDialog = () => screen.queryByRole("dialog");
-const openDialog = (user: User) =>
-  user.click(screen.getByRole("button", { name: "AI settings" }));
+/** On a first visit the dialog is already open. */
+const openDialog = async (user: User) => {
+  if (!queryDialog()) {
+    await user.click(screen.getByRole("button", { name: "AI settings" }));
+  }
+};
 const getProviderField = () =>
   screen.getByRole<HTMLSelectElement>("combobox", { name: "Provider" });
 const chooseProvider = (user: User, name: string) =>
@@ -34,9 +38,7 @@ const save = (user: User) =>
 
 /** Opens the dialog, chooses a Provider and asks to save a key for it. */
 const submitKey = async (user: User, provider: string, key: string) => {
-  if (!queryDialog()) {
-    await openDialog(user);
-  }
+  await openDialog(user);
   await chooseProvider(user, provider);
   await user.clear(getKeyField(provider));
   await user.type(getKeyField(provider), key);
@@ -176,11 +178,7 @@ describe("changing the Provider in the dialog", () => {
 
 describe("the Provider choice", () => {
   it("is named in Arabic in the Arabic UI", async () => {
-    const { user } = await openChat("ar");
-
-    await user.click(
-      screen.getByRole("button", { name: "إعدادات الذكاء الاصطناعي" }),
-    );
+    await openChat("ar");
 
     expect(screen.getByRole("combobox", { name: "المزوّد" })).toBeDefined();
   });

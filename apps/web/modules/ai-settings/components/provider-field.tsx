@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useId } from "react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
@@ -30,22 +31,28 @@ export const ProviderField = ({
       >
         {AI_SETTINGS_COPY[locale].providerLabel}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => {
-          if (isProviderId(event.target.value)) {
-            onChange(event.target.value);
-          }
-        }}
-        className="h-9 w-full rounded-md border border-border bg-surface px-md text-body-md text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-      >
-        {Object.entries(PROVIDERS).map(([providerId, { name }]) => (
-          <option key={providerId} value={providerId}>
-            {name}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => {
+            if (isProviderId(event.target.value)) {
+              onChange(event.target.value);
+            }
+          }}
+          className="h-9 w-full appearance-none rounded-md border border-border bg-surface ps-md pe-2xl text-body-md text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        >
+          {Object.entries(PROVIDERS).map(([providerId, { name }]) => (
+            <option key={providerId} value={providerId}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute end-md top-1/2 size-lg -translate-y-1/2 text-on-surface-muted"
+        />
+      </div>
     </div>
   );
 };
