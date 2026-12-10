@@ -173,6 +173,7 @@ spacing:
   2xl: 32px
   3xl: 48px
   message-max-width: 720px
+  message-fold-height: 11rem
   composer-height: 56px
   sidebar-width: 280px
   popover-width: 260px
@@ -292,7 +293,7 @@ Corners are **tight and precise**: `sm` (`2px`) for chips, `md` (`4px`) for butt
 ## Components
 
 - **Buttons (`button-primary`, `button-ghost`)**: Squared-off `{rounded.md}` buttons. The primary one has `-hover`, `-pressed` and `-disabled` states.
-- **Messages (`message-user`, `message-assistant`)**: User messages sit in a sand bubble; answers flow directly on the page.
+- **Messages (`message-user`, `message-assistant`)**: User messages sit in a sand bubble; answers flow directly on the page. A long user message folds to `{spacing.message-fold-height}` when that hides at least half of it, fading into `{colors.surface-muted}` over `{spacing.3xl}` above a `{typography.label}` toggle button (`Show full message` / `Show less`) in `{colors.on-surface-muted}` with `{rounded.md}` corners and a `{colors.primary}` focus ring; answers never fold.
 - **Composer, menus and sheets (`composer`, `popover-menu`, `sheet`)**: Elevated surfaces with a hairline outline.
 - **Tool-Call Card, Source Chip, Code Block (`tool-call-card`, `source-chip`, `code-block`)**: Flat, compact, and always `dir="ltr"` for code.
 
