@@ -183,7 +183,7 @@ test("keeps open what the person opened, after they scroll away and back", async
   const copy = LOCALES.en;
 
   // Well away from the end, so that going back there takes it off the page.
-  await scrollUpTo(page, getRow(page, "150"));
+  await scrollUpTo(page, getRow(page, "180"));
 
   for (const { closed, opened } of [
     { closed: copy.toolCall, opened: copy.toolCall },
