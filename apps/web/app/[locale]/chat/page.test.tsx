@@ -16,6 +16,8 @@ import ChatPage from "./page";
 /** The first and last words of the quadratic formula Scripted answer. */
 const ANSWER_START = "The **quadratic formula** solves";
 const ANSWER_END = "So the solutions are $x = 3$ and $x = -1$.";
+/** The last words of the Arabic Scripted answer about reversing text. */
+const ARABIC_ANSWER_END = "[توثيق MDN]";
 
 const renderChat = async (locale = "en") => {
   const server = createChatTestServer();
@@ -113,11 +115,11 @@ describe("chat screen", () => {
 
     await user.type(
       getComposer(),
-      "First line{Shift>}{Enter}{/Shift}Second line",
+      "Quadratic first{Shift>}{Enter}{/Shift}Second line",
     );
     await user.click(getSendButton());
 
-    expect(getMessages()).toEqual(["First line\nSecond line"]);
+    expect(getMessages()).toEqual(["Quadratic first\nSecond line"]);
     await waitForAnswers(1);
     expect(getAnswers()[0]).toContain(
       "$$\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n$$",
@@ -142,30 +144,33 @@ describe("chat screen", () => {
   it("sends several Messages in one Conversation", async () => {
     const { user } = await renderChat();
 
-    await user.type(getComposer(), "First question");
+    await user.type(getComposer(), "First quadratic question");
     await user.click(getSendButton());
     await waitForAnswers(1);
 
-    await user.type(getComposer(), "Second question");
+    await user.type(getComposer(), "Second quadratic question");
     await user.click(getSendButton());
     await waitForAnswers(2);
 
-    expect(getMessages()).toEqual(["First question", "Second question"]);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Second quadratic question",
+    ]);
   });
 
   it("keeps the next message in the composer while an Answer streams", async () => {
     const { server, fetch, user } = await renderChat();
     server.holdBefore((_, sentText) => sentText.length > 0);
 
-    await user.type(getComposer(), "First question");
+    await user.type(getComposer(), "First quadratic question");
     await user.click(getSendButton());
     await waitFor(() => expect(getAnswers()).toHaveLength(1));
 
-    await user.type(getComposer(), "Second question");
+    await user.type(getComposer(), "Second quadratic question");
     await user.click(getSendButton());
 
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(getComposer().value).toBe("Second question");
+    expect(getComposer().value).toBe("Second quadratic question");
 
     server.release();
     await waitForAnswers(1);
@@ -174,13 +179,16 @@ describe("chat screen", () => {
   it("sends on Enter and adds a line on Shift+Enter", async () => {
     const { fetch, user } = await renderChat();
 
-    await user.type(getComposer(), "First line{Shift>}{Enter}{/Shift}Second");
+    await user.type(
+      getComposer(),
+      "Quadratic line{Shift>}{Enter}{/Shift}Second",
+    );
     expect(fetch).not.toHaveBeenCalled();
-    expect(getComposer().value).toBe("First line\nSecond");
+    expect(getComposer().value).toBe("Quadratic line\nSecond");
 
     await user.keyboard("{Enter}");
 
-    expect(getMessages()).toEqual(["First line\nSecond"]);
+    expect(getMessages()).toEqual(["Quadratic line\nSecond"]);
     expect(getComposer().value).toBe("");
     await waitForAnswers(1);
   });
@@ -207,7 +215,7 @@ describe("chat screen", () => {
     await user.keyboard("{Enter}");
 
     expect(getMessages()).toEqual(["مرحبا"]);
-    await waitForAnswers(1);
+    await waitFor(() => expect(getAnswers()[0]).toContain(ARABIC_ANSWER_END));
   });
 });
 
@@ -222,7 +230,7 @@ describe("chat screen in Arabic", () => {
 
     await user.type(
       screen.getByRole("textbox", { name: "الرسالة" }),
-      "اشرح المعادلة التربيعية",
+      "اعكس هذا النص",
     );
     await user.click(screen.getByRole("button", { name: "إرسال" }));
 
@@ -231,7 +239,9 @@ describe("chat screen in Arabic", () => {
     );
 
     server.release();
-    await waitFor(() => expect(getTexts("الإجابة")[0]).toContain(ANSWER_END));
+    await waitFor(() =>
+      expect(getTexts("الإجابة")[0]).toContain(ARABIC_ANSWER_END),
+    );
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -240,12 +250,14 @@ describe("chat screen in Arabic", () => {
 
     await user.type(
       screen.getByRole("textbox", { name: "الرسالة" }),
-      "اشرح المعادلة التربيعية",
+      "اعكس هذا النص",
     );
     await user.click(screen.getByRole("button", { name: "إرسال" }));
 
-    expect(getTexts("أنت")).toEqual(["اشرح المعادلة التربيعية"]);
-    await waitFor(() => expect(getTexts("الإجابة")[0]).toContain(ANSWER_END));
+    expect(getTexts("أنت")).toEqual(["اعكس هذا النص"]);
+    await waitFor(() =>
+      expect(getTexts("الإجابة")[0]).toContain(ARABIC_ANSWER_END),
+    );
   });
 
   it("gives each Message its own direction and mirrors the directional send icon in RTL", async () => {
@@ -258,11 +270,13 @@ describe("chat screen in Arabic", () => {
 
     await user.type(
       screen.getByRole("textbox", { name: "الرسالة" }),
-      "اشرح المعادلة التربيعية",
+      "اعكس هذا النص",
     );
     await user.click(sendButton);
 
-    await waitFor(() => expect(getTexts("الإجابة")[0]).toContain(ANSWER_END));
+    await waitFor(() =>
+      expect(getTexts("الإجابة")[0]).toContain(ARABIC_ANSWER_END),
+    );
 
     const userArticle = screen.getByRole("article", { name: "أنت" });
     const answerArticle = screen.getByRole("article", { name: "الإجابة" });

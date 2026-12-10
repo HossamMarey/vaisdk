@@ -6,6 +6,7 @@ interface MessageListProps {
   messages: ChatMessage[];
   userMessageLabel: string;
   answerLabel: string;
+  demoNote: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
   waitingLabel: string;
@@ -22,6 +23,7 @@ export const MessageList = ({
   messages,
   userMessageLabel,
   answerLabel,
+  demoNote,
   welcomeTitle,
   welcomeSubtitle,
   waitingLabel,
@@ -49,6 +51,7 @@ export const MessageList = ({
           key={message.id}
           message={message}
           label={message.role === "user" ? userMessageLabel : answerLabel}
+          demoNote={demoNote}
         />
       ))}
       {isWaiting ? (
