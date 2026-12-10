@@ -138,8 +138,10 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       handleSend(text);
       return;
     }
+    // Sending an edited Message is sending one. Saving a Queued message isn't.
     if (edit.target === "sent") {
       setHasAutoRetried(false);
+      followScroll.resume();
     }
     editing.submit(text);
   };

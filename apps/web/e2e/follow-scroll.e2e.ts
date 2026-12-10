@@ -224,6 +224,27 @@ test("takes a person who sends a Message to it", async ({ page }) => {
   await expectAtBottom(page);
 });
 
+test("takes a person who sends an edited Message to it", async ({ page }) => {
+  await openTallConversation(page);
+  await turnWheel(page, -100_000);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+
+  await send(page, QUESTION);
+
+  await expect(page.getByRole("article", { name: "You" })).toHaveText(QUESTION);
+  // The new Answer outgrows the screen, and is followed.
+  await expect
+    .poll(
+      () =>
+        getScrollArea(page).evaluate(
+          (area) => area.scrollHeight - area.clientHeight,
+        ),
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(200);
+  await expectAtBottom(page);
+});
+
 test("leaves the person in place when a Queued message sends itself", async ({
   page,
 }) => {
