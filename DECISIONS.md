@@ -207,3 +207,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** an `unknown` failure with no ID from the server, such as a gateway's error page or a request the route couldn't read, gets one in the browser, which logs it to the console.
 - **Why:** the card promises an ID to report, and the server never saw some of these failures.
 - **Alternatives:** show no ID; rejected, the person would have nothing to quote.
+
+## An image in an Answer is only a link
+
+- **Decision:** the Markdown renderer turns an image into a link with its alt text (or its address, when it has none), opening in a new tab. At an address that isn't `http`, `https` or `mailto`, and inside another link, only the words are left.
+- **Why:** an **Answer** is text from a **Model**, and loading an image from it would tell another site that, and when, the person read it. The address itself could carry parts of the **Conversation**.
+- **Alternatives:** load images through a proxy on Sahm's server; rejected, more to build and run for a chat that never needs pictures. Drop them; rejected, the person would lose the link.
