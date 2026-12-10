@@ -408,3 +408,66 @@ describe("a DESIGN.md with low contrast", () => {
     );
   });
 });
+
+describe("DESIGN.alt.md, the alternative brand", () => {
+  const original = buildBrand(DESIGN_MD).files;
+  const readAlt = () =>
+    buildBrand(
+      readFileSync(new URL("../../../DESIGN.alt.md", import.meta.url), "utf8"),
+    );
+
+  it("builds, with no contrast warnings", () => {
+    const { ok, findings } = readAlt();
+
+    expect(ok).toBe(true);
+    expect(
+      findings.filter((finding) => finding.rule === "contrast-ratio"),
+    ).toEqual([]);
+  });
+
+  it.each(["theme.css", "shadcn.css"])("gives a different %s", (name) => {
+    const alternative = readAlt().files[name];
+
+    expect(alternative).toBeDefined();
+    expect(alternative).not.toBe(original[name]);
+  });
+
+  it("changes the primary color, the font and the radius", () => {
+    const { files } = readAlt();
+    const declaration = (css: string | undefined, variable: string) =>
+      css?.match(new RegExp(`${variable}: [^;]+;`))?.[0];
+
+    for (const variable of [
+      "--color-primary",
+      "--font-body-md",
+      "--font-body-md-ar",
+      "--radius-md",
+    ]) {
+      expect(declaration(files["theme.css"], variable)).toBeDefined();
+      expect(declaration(files["theme.css"], variable)).not.toBe(
+        declaration(original["theme.css"], variable),
+      );
+    }
+  });
+
+  it("names the same Brand tokens, so no app code has to change", async () => {
+    const { files } = readAlt();
+    const keysOf = async (source: string | undefined, name: string) => {
+      const group = await loadExport(source ?? "", name);
+
+      return Object.entries(group).map(([key, value]) => [
+        key,
+        Object.keys(value as object),
+      ]);
+    };
+
+    for (const [file, name] of [
+      ["tokens.ts", "tokens"],
+      ["components.ts", "components"],
+    ] as const) {
+      expect(await keysOf(files[file], name)).toEqual(
+        await keysOf(original[file], name),
+      );
+    }
+  });
+});
