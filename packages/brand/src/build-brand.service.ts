@@ -5,6 +5,8 @@ import {
 } from "@google/design.md/linter";
 
 import { generateTokensJson } from "./dtcg-json.util.ts";
+import { generateTokensTs } from "./native-tokens.util.ts";
+import { findUnconvertibleSizes } from "./native-values.util.ts";
 import { findParseError } from "./parse-error.util.ts";
 import {
   findMissingShadcnTokens,
@@ -26,6 +28,7 @@ const GENERATORS: Record<string, (designSystem: DesignSystemState) => string> =
     "theme.css": generateThemeCss,
     "shadcn.css": generateShadcnCss,
     "tokens.json": generateTokensJson,
+    "tokens.ts": generateTokensTs,
   };
 
 /** Turns the text of a DESIGN.md into the generated brand files. */
@@ -35,7 +38,11 @@ export const buildBrand = (designMd: string): BrandBuildResult => {
   // A file that cannot be parsed lacks every token: only say why.
   const findings = parseError
     ? [parseError]
-    : [...report.findings, ...findMissingShadcnTokens(report.designSystem)];
+    : [
+        ...report.findings,
+        ...findMissingShadcnTokens(report.designSystem),
+        ...findUnconvertibleSizes(report.designSystem),
+      ];
 
   if (findings.some((finding) => finding.severity === "error")) {
     return { files: {}, findings, ok: false };

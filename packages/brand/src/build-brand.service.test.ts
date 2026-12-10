@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { buildBrand } from "./index.ts";
@@ -54,6 +55,94 @@ describe("the DTCG tokens", () => {
       color: { primary: { $value: { hex: "#112233" } } },
       spacing: { md: { $value: { value: 12, unit: "px" } } },
     });
+  });
+});
+
+/** The value a generated TypeScript module exports under `name`. */
+const loadExport = async (source: string, name: string) => {
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext },
+  });
+  const url = `data:text/javascript,${encodeURIComponent(outputText)}`;
+
+  return (await import(/* @vite-ignore */ url))[name];
+};
+
+describe("the React Native tokens", async () => {
+  const source =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files["tokens.ts"] ??
+    "";
+  const tokens = await loadExport(source, "tokens");
+
+  it("start with the generated header", () => {
+    expect(source.startsWith(HEADER)).toBe(true);
+  });
+
+  it("hold colors as hex", () => {
+    expect(tokens.colors.primary).toBe("#112233");
+
+    for (const color of Object.values(tokens.colors)) {
+      expect(color).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it("hold spacing and radii as pixel numbers", () => {
+    expect(tokens.spacing.md).toBe(12);
+    expect(tokens.rounded.full).toBe(9999);
+
+    for (const value of Object.values({
+      ...tokens.spacing,
+      ...tokens.rounded,
+    })) {
+      expect(value).toEqual(expect.any(Number));
+    }
+  });
+
+  it("turn rem and em type values into pixels at a 16px base", () => {
+    // 2.25rem, with -0.025em of letter spacing.
+    expect(tokens.typography.display).toEqual({
+      fontFamily: "IBM Plex Sans",
+      fontSize: 36,
+      fontWeight: 600,
+      letterSpacing: -0.9,
+    });
+  });
+
+  it("have no oklch() or rem left", () => {
+    expect(source).not.toMatch(/oklch|\drem/);
+  });
+
+  it.each([
+    // [lineHeight in DESIGN.md, pixels at the 36px display size]
+    ['"1.5"', 54],
+    ["40px", 40],
+    ["3rem", 48],
+    ["1.25em", 45],
+  ])("turn a line height of %s into pixels", async (lineHeight, pixels) => {
+    const designMd = DESIGN_MD.replace(
+      "lineHeight: 1.15",
+      `lineHeight: ${lineHeight}`,
+    );
+    const built = buildBrand(designMd).files["tokens.ts"] ?? "";
+
+    expect((await loadExport(built, "tokens")).typography.display).toEqual(
+      expect.objectContaining({ lineHeight: pixels }),
+    );
+  });
+});
+
+describe("a DESIGN.md with a size that has no pixel value", () => {
+  it.each([
+    ["spacing.xs", "  xs: 4px", "  xs: 5%"],
+    ["rounded.sm", "  sm: 6px", "  sm: 2em"],
+  ])("does not build, and names %s", (path, line, replacement) => {
+    const result = buildBrand(DESIGN_MD.replace(line, replacement));
+
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "error", path }),
+    );
   });
 });
 
