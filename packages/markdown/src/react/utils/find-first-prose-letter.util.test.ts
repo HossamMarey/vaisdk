@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findFirstProseLetter } from "../index";
+import { clearParseCache, findFirstProseLetter, Markdown } from "../index";
 import { parseBlock } from "./parse-block.util";
 import type * as ParseBlockModule from "./parse-block.util";
 
@@ -11,6 +13,11 @@ vi.mock("./parse-block.util", async (importOriginal) => {
 });
 
 describe("findFirstProseLetter", () => {
+  beforeEach(() => {
+    clearParseCache();
+    vi.mocked(parseBlock).mockClear();
+  });
+
   it.each([
     ["plain prose", "مرحبا"],
     ["a heading, after numbers and marks", "## 1. مرحبا"],
@@ -51,15 +58,37 @@ describe("findFirstProseLetter", () => {
   it("parses only the Block still growing as an Answer streams", () => {
     // No prose until the end, so every Block gets read.
     const code = "```py\nfirst = 1\n```\n\n```py\nsecond = 2\n```\n\n";
-    findFirstProseLetter(`${code}12`);
+    const streaming = { isStreaming: true };
+    findFirstProseLetter(`${code}12`, streaming);
     vi.mocked(parseBlock).mockClear();
 
-    findFirstProseLetter(`${code}123`);
-    findFirstProseLetter(`${code}1234`);
+    findFirstProseLetter(`${code}123`, streaming);
+    findFirstProseLetter(`${code}1234`, streaming);
 
     expect(vi.mocked(parseBlock).mock.calls).toEqual([
       ["123", false],
       ["1234", false],
     ]);
+  });
+
+  it.each([
+    ["an Answer", false],
+    ["a Message with its line breaks kept", true],
+  ])("parses %s of one Block once on first display", (_, keepsBreaks) => {
+    const text = "One line\nand another.";
+    const options = { shouldKeepLineBreaks: keepsBreaks };
+
+    // As a Message is drawn: its language first, then its Markdown.
+    findFirstProseLetter(text, options);
+    renderToString(createElement(Markdown, { text, ...options }));
+
+    expect(parseBlock).toHaveBeenCalledTimes(1);
+  });
+
+  it("never keeps the Live block", () => {
+    findFirstProseLetter("Still growing", { isStreaming: true });
+    findFirstProseLetter("Still growing", { isStreaming: true });
+
+    expect(parseBlock).toHaveBeenCalledTimes(2);
   });
 });

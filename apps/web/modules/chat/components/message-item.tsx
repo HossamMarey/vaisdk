@@ -93,7 +93,7 @@ export const MessageItem = ({
     <article
       dir="auto"
       // Picks the typography; `dir="auto"` alone can't be styled in every browser.
-      lang={getMessageLang(message)}
+      lang={getMessageLang(message, isStreaming)}
       aria-label={isUser ? copy.userMessageLabel : copy.answerLabel}
       className={cn(
         "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",
