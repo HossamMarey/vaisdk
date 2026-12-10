@@ -64,8 +64,9 @@ export const ApiKeyForm = ({
       mode: "live",
       provider: selectedProvider,
       apiKey: key,
-      model: provider.defaultModelId,
-      effort: DEFAULT_EFFORT,
+      // A Model belongs to one Provider; Effort carries over to any.
+      model: isSavedProvider ? savedLive.model : provider.defaultModelId,
+      effort: savedLive?.effort ?? DEFAULT_EFFORT,
     });
     onSaved();
   };
