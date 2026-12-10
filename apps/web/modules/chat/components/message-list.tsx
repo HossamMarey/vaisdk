@@ -4,6 +4,8 @@ import type { ChatMessage } from "@sahm/shared";
 
 import type { Locale } from "@/config/locales.const";
 
+import { getAnswerText } from "../utils/get-answer-text.util";
+import { AnswerActions } from "./answer-actions";
 import { MessageItem } from "./message-item";
 
 interface MessageListProps {
@@ -15,8 +17,14 @@ interface MessageListProps {
   welcomeTitle: string;
   welcomeSubtitle: string;
   waitingLabel: string;
-  isAnswering: boolean;
+  copyLabel: string;
+  copiedLabel: string;
+  regenerateLabel: string;
   isWaiting: boolean;
+  /** While true, the last Message, if it's an Answer, is still streaming. */
+  isAnswering: boolean;
+  /** Left out when there is nothing to regenerate. */
+  onRegenerate?: (() => void) | undefined;
   /** Shown after the last Message, such as an error. */
   children?: ReactNode;
 }
@@ -36,11 +44,22 @@ export const MessageList = ({
   welcomeTitle,
   welcomeSubtitle,
   waitingLabel,
-  isAnswering,
+  copyLabel,
+  copiedLabel,
+  regenerateLabel,
   isWaiting,
+  isAnswering,
+  onRegenerate,
   children,
 }: MessageListProps) => {
   const visibleMessages = messages.filter(hasVisibleParts);
+  const lastMessage = messages.at(-1);
+  /** Unset after stopping before any text: there is no Answer to be seen. */
+  const latestAnswerId =
+    lastMessage?.role === "assistant" && hasVisibleParts(lastMessage)
+      ? lastMessage.id
+      : undefined;
+  const actionLabels = { copyLabel, copiedLabel, regenerateLabel };
 
   if (visibleMessages.length === 0 && !isWaiting) {
     return (
@@ -57,16 +76,43 @@ export const MessageList = ({
 
   return (
     <div className="flex flex-1 flex-col gap-xl">
-      {visibleMessages.map((message, index) => (
-        <MessageItem
-          key={message.id}
-          message={message}
-          locale={locale}
-          label={message.role === "user" ? userMessageLabel : answerLabel}
-          demoNote={demoNote}
-          isStreaming={isAnswering && index === visibleMessages.length - 1}
-        />
-      ))}
+      {visibleMessages.map((message) => {
+        if (message.role === "user") {
+          return (
+            <MessageItem
+              key={message.id}
+              message={message}
+              locale={locale}
+              label={userMessageLabel}
+              demoNote={demoNote}
+            />
+          );
+        }
+        const isLatest = message.id === latestAnswerId;
+        const isStreaming = isLatest && isAnswering;
+
+        return (
+          <div key={message.id} className="flex flex-col gap-xs">
+            <MessageItem
+              message={message}
+              locale={locale}
+              label={answerLabel}
+              demoNote={demoNote}
+              isStreaming={isStreaming}
+            />
+            {isStreaming ? null : (
+              <AnswerActions
+                {...actionLabels}
+                text={getAnswerText(message)}
+                onRegenerate={isLatest ? onRegenerate : undefined}
+              />
+            )}
+          </div>
+        );
+      })}
+      {onRegenerate && !latestAnswerId ? (
+        <AnswerActions {...actionLabels} onRegenerate={onRegenerate} />
+      ) : null}
       {isWaiting ? (
         <div
           role="status"

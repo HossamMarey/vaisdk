@@ -1,23 +1,31 @@
 "use client";
 
-import { SendHorizontal } from "lucide-react";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useRef, useState } from "react";
+
+import { ComposerButton } from "./composer-button";
 
 interface ComposerProps {
   label: string;
   placeholder: string;
   sendLabel: string;
+  stopLabel: string;
   /** While true, the person can type but not send. */
   isAnswering: boolean;
+  /** The text box, so that a control that disappears can hand focus to it. */
+  inputRef: RefObject<HTMLTextAreaElement | null>;
   onSend: (text: string) => void;
+  onStop: () => void;
 }
 
 export const Composer = ({
   label,
   placeholder,
   sendLabel,
+  stopLabel,
   isAnswering,
+  inputRef,
   onSend,
+  onStop,
 }: ComposerProps) => {
   const [draft, setDraft] = useState("");
   const isComposingRef = useRef(false);
@@ -30,6 +38,11 @@ export const Composer = ({
     }
     onSend(text);
     setDraft("");
+  };
+
+  const handleStop = () => {
+    onStop();
+    inputRef.current?.focus();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -48,10 +61,15 @@ export const Composer = ({
       className="flex min-h-composer-height items-end gap-md rounded-xl border border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
       onSubmit={(event) => {
         event.preventDefault();
+        if (isAnswering) {
+          handleStop();
+          return;
+        }
         handleSend();
       }}
     >
       <textarea
+        ref={inputRef}
         aria-label={label}
         placeholder={placeholder}
         dir={draft === "" ? undefined : "auto"}
@@ -67,17 +85,12 @@ export const Composer = ({
         }}
         className="min-w-0 flex-1 resize-none bg-transparent text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface placeholder:text-on-surface-muted focus:outline-none rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
       />
-      <button
-        type="submit"
-        aria-label={sendLabel}
-        disabled={!canSend}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-colors duration-150 hover:bg-primary-hover active:bg-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-on-disabled motion-reduce:transition-none"
-      >
-        <SendHorizontal
-          className="size-lg rtl:-scale-x-100"
-          aria-hidden="true"
-        />
-      </button>
+      <ComposerButton
+        sendLabel={sendLabel}
+        stopLabel={stopLabel}
+        isAnswering={isAnswering}
+        canSend={canSend}
+      />
     </form>
   );
 };

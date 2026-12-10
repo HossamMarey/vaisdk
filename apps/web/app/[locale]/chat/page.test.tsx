@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** The chat screen, with its requests answered by the real chat route. */
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -11,8 +12,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ScriptedAnswer } from "@sahm/shared/demo";
-
-import type { ChatHandlerOptions } from "@/modules/chat";
 
 import {
   createChatTestServer,
@@ -29,7 +28,7 @@ const ARABIC_ANSWER_END = "[توثيق MDN]";
 
 const renderChat = async (
   locale = "en",
-  options: Omit<ChatHandlerOptions, "pace"> = {},
+  options?: Parameters<typeof createChatTestServer>[0],
 ) => {
   const server = createChatTestServer(options);
   const fetch = vi.fn(server.fetch);
@@ -50,6 +49,15 @@ const getTexts = (name: string) =>
 const getMessages = () => getTexts("You");
 const getAnswers = () => getTexts("Answer");
 
+const queryRegenerateButtons = () =>
+  screen.queryAllByRole("button", { name: "Regenerate" });
+const getRegenerateButton = () =>
+  screen.getByRole("button", { name: "Regenerate" });
+
+const queryCopyButtons = () =>
+  screen.queryAllByRole("button", { name: "Copy" });
+const getCopyButton = () => screen.getByRole("button", { name: "Copy" });
+
 const waitForAnswers = (count: number) =>
   waitFor(() => {
     expect(getAnswers()).toHaveLength(count);
@@ -59,6 +67,8 @@ const waitForAnswers = (count: number) =>
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("chat screen", () => {
@@ -177,14 +187,22 @@ describe("chat screen", () => {
     await user.click(getSendButton());
     await waitFor(() => expect(getAnswers()).toHaveLength(1));
 
-    await user.type(getComposer(), "Second quadratic question");
-    await user.click(getSendButton());
+    await user.type(getComposer(), "Second quadratic question{Enter}");
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(getComposer().value).toBe("Second quadratic question");
 
     server.release();
     await waitForAnswers(1);
+    expect(getComposer().value).toBe("Second quadratic question");
+
+    await user.type(getComposer(), "{Enter}");
+
+    await waitForAnswers(2);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Second quadratic question",
+    ]);
   });
 
   it("sends on Enter and adds a line on Shift+Enter", async () => {
@@ -230,6 +248,286 @@ describe("chat screen", () => {
   });
 });
 
+describe("stopping an Answer", () => {
+  it("keeps the text that arrived and ends the server's replay", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+
+    await user.type(getComposer(), "Explain the quadratic formula");
+    await user.click(getSendButton());
+    await waitFor(() => expect(getAnswers()[0]).toContain("discriminant"));
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+
+    await waitFor(() => expect(getSendButton()).toBeDefined());
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    expect(getAnswers()[0]).toContain(ANSWER_START);
+    expect(getAnswers()[0]).toContain("discriminant");
+    expect(getAnswers()[0]).not.toContain(ANSWER_END);
+    expect(server.isReplayStopped()).toBe(true);
+  });
+
+  it("works by keyboard, keeps the typed text and returns focus to the composer", async () => {
+    const { server, fetch, user } = await renderChat();
+    server.holdBefore((_, sentText) => sentText.length > 0);
+
+    await user.type(getComposer(), "First quadratic question{Enter}");
+    await waitFor(() => expect(getAnswers()).toHaveLength(1));
+    await user.type(getComposer(), "Second question");
+
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Stop" }),
+    );
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(getSendButton()).toBeDefined());
+    expect(document.activeElement).toBe(getComposer());
+    expect(getComposer().value).toBe("Second question");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("regenerating an Answer", () => {
+  it("replaces a stopped Answer without repeating the Message", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await waitFor(() => expect(getAnswers()[0]).toContain("discriminant"));
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(getRegenerateButton()).toBeDefined());
+
+    await user.click(getRegenerateButton());
+
+    await waitForAnswers(1);
+    expect(getMessages()).toEqual(["Explain the quadratic formula"]);
+  });
+
+  it("takes the old Answer away while the new one is on its way", async () => {
+    const { server, user } = await renderChat();
+
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await waitForAnswers(1);
+    server.holdBefore((next) => next.type === "start");
+
+    await user.click(getRegenerateButton());
+
+    await waitFor(() => expect(getAnswers()).toEqual([]));
+    expect(screen.getByRole("status").textContent).toContain("Answering…");
+    expect(queryRegenerateButtons()).toEqual([]);
+
+    server.release();
+    await waitForAnswers(1);
+    expect(getMessages()).toEqual(["Explain the quadratic formula"]);
+  });
+
+  it.each([
+    ["the stream starts", "start"],
+    ["the first word", "text-delta"],
+  ])(
+    "is offered after stopping before %s, with the Message kept",
+    async (_, chunkType) => {
+      const { server, user } = await renderChat();
+      server.holdBefore((next) => next.type === chunkType);
+
+      await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+      await user.click(screen.getByRole("button", { name: "Stop" }));
+
+      await waitFor(() => expect(getRegenerateButton()).toBeDefined());
+      expect(getMessages()).toEqual(["Explain the quadratic formula"]);
+      expect(getAnswers()).toEqual([]);
+      expect(screen.queryByRole("status")).toBeNull();
+
+      await user.click(getRegenerateButton());
+
+      await waitForAnswers(1);
+      expect(getMessages()).toEqual(["Explain the quadratic formula"]);
+    },
+  );
+
+  it("is offered on the latest Answer only", async () => {
+    const { user } = await renderChat();
+
+    await user.type(getComposer(), "First quadratic question{Enter}");
+    await waitForAnswers(1);
+    await user.type(getComposer(), "Second quadratic question{Enter}");
+    await waitForAnswers(2);
+
+    expect(queryRegenerateButtons()).toHaveLength(1);
+    const latestAnswer = screen.getAllByRole("article", { name: "Answer" })[1];
+    expect(latestAnswer?.compareDocumentPosition(getRegenerateButton())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    await user.click(getRegenerateButton());
+    await waitForAnswers(2);
+    expect(getMessages()).toEqual([
+      "First quadratic question",
+      "Second quadratic question",
+    ]);
+  });
+
+  it("is hidden while the Answer streams", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await waitFor(() => expect(getAnswers()[0]).toContain("discriminant"));
+
+    expect(queryRegenerateButtons()).toEqual([]);
+
+    server.release();
+    await waitForAnswers(1);
+    await waitFor(() => expect(queryRegenerateButtons()).toHaveLength(1));
+  });
+
+  it("works by keyboard and returns focus to the composer", async () => {
+    const { user } = await renderChat();
+
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await waitForAnswers(1);
+    await waitFor(() => expect(getRegenerateButton()).toBeDefined());
+
+    getRegenerateButton().focus();
+    await user.keyboard("{Enter}");
+
+    expect(document.activeElement).toBe(getComposer());
+    await waitForAnswers(1);
+    expect(getMessages()).toEqual(["Explain the quadratic formula"]);
+  });
+});
+
+/** An Answer with text on both sides of a Tool call that found a Source. */
+const SEARCHED_ANSWER: ScriptedAnswer = {
+  id: "searched",
+  language: "en",
+  prompt: "Search the web",
+  keywords: ["search"],
+  steps: [
+    { type: "text", text: "Let me look that up." },
+    {
+      type: "tool-call",
+      toolName: "webSearch",
+      input: { query: "streaming" },
+      result: {
+        sources: [
+          {
+            title: "A page about streaming",
+            url: "https://example.com/streaming",
+            snippet: "How streaming works.",
+          },
+        ],
+      },
+    },
+    { type: "text", text: "It arrives in pieces [1].\nOne at a time." },
+  ],
+};
+
+describe("copying an Answer", () => {
+  it("copies only the Answer's text and shows that it worked", async () => {
+    const { user } = await renderChat("en", {
+      chooseAnswer: () => ({ answer: SEARCHED_ANSWER, isExactMatch: false }),
+    });
+
+    await user.type(getComposer(), "Search the web{Enter}");
+    await waitFor(() => expect(getCopyButton()).toBeDefined());
+    await waitFor(() => expect(getSendButton()).toBeDefined());
+
+    expect(screen.getByRole("note")).toBeDefined();
+
+    await user.click(getCopyButton());
+
+    expect(await navigator.clipboard.readText()).toBe(
+      "Let me look that up.\n\nIt arrives in pieces [1].\nOne at a time.",
+    );
+    expect(screen.getByRole("button", { name: "Copied" }).textContent).toBe(
+      "Copied",
+    );
+  });
+
+  it("goes back to offering Copy after a moment", async () => {
+    const { user } = await renderChat();
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await waitForAnswers(1);
+    await waitFor(() => expect(getCopyButton()).toBeDefined());
+    vi.useFakeTimers();
+
+    await act(async () => {
+      fireEvent.click(getCopyButton());
+    });
+    expect(screen.getByRole("button", { name: "Copied" })).toBeDefined();
+
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+
+    expect(getCopyButton()).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
+
+  it("doesn't claim to have copied when the clipboard refuses", async () => {
+    const { user } = await renderChat();
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await waitForAnswers(1);
+    await waitFor(() => expect(getCopyButton()).toBeDefined());
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValue(new Error("Not allowed"));
+
+    await user.click(getCopyButton());
+
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
+
+  it("is offered on every finished Answer, and hidden on one that streams", async () => {
+    const { server, user } = await renderChat();
+
+    await user.type(getComposer(), "First quadratic question{Enter}");
+    await waitForAnswers(1);
+    server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+    await user.type(getComposer(), "Second quadratic question{Enter}");
+    await waitFor(() => expect(getAnswers()[1]).toContain("discriminant"));
+
+    expect(queryCopyButtons()).toHaveLength(1);
+
+    server.release();
+    await waitFor(() => expect(queryCopyButtons()).toHaveLength(2));
+  });
+
+  it("copies what arrived of a stopped Answer, by keyboard", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await waitFor(() => expect(getAnswers()[0]).toContain("discriminant"));
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(getCopyButton()).toBeDefined());
+
+    getCopyButton().focus();
+    await user.keyboard(" ");
+
+    const note = screen.getByRole("note").textContent;
+    expect(`${note}${await navigator.clipboard.readText()}`).toBe(
+      getAnswers()[0],
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Copied" }),
+    );
+  });
+
+  it("isn't offered when stopping left no text to copy", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((next) => next.type === "text-delta");
+
+    await user.type(getComposer(), "Explain the quadratic formula{Enter}");
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(getRegenerateButton()).toBeDefined());
+
+    expect(queryCopyButtons()).toEqual([]);
+  });
+});
+
 describe("chat screen in Arabic", () => {
   it("shows Arabic welcome and waiting copy before the Answer arrives", async () => {
     const { server, user } = await renderChat("ar");
@@ -269,6 +567,29 @@ describe("chat screen in Arabic", () => {
     await waitFor(() =>
       expect(getTexts("الإجابة")[0]).toContain(ARABIC_ANSWER_END),
     );
+  });
+
+  it("names Stop, Regenerate and Copy in Arabic", async () => {
+    const { server, user } = await renderChat("ar");
+    server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+
+    await user.type(
+      screen.getByRole("textbox", { name: "الرسالة" }),
+      "quadratic{Enter}",
+    );
+    await waitFor(() =>
+      expect(getTexts("الإجابة")[0]).toContain("discriminant"),
+    );
+    await user.click(screen.getByRole("button", { name: "إيقاف" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "إعادة التوليد" }),
+      ).toBeDefined(),
+    );
+    await user.click(screen.getByRole("button", { name: "نسخ" }));
+
+    expect(screen.getByRole("button", { name: "تم النسخ" })).toBeDefined();
   });
 
   it("gives each Message its own direction and mirrors the directional send icon in RTL", async () => {
@@ -374,6 +695,7 @@ describe("chat screen when an Answer fails", () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(getComposer().value).toBe("My next question");
     expect(document.body.textContent).not.toContain("socket hang up");
+    expect(queryRegenerateButtons()).toEqual([]);
 
     await user.click(getRetryButton());
 

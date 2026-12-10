@@ -50,7 +50,8 @@ export const joinText = (chunks: UIMessageChunk[]) =>
  * The real chat route handler with no replay delay.
  *
  * `holdBefore` stops the replay at a chosen point until `release` lets it go on
- * or `fail` breaks the stream there. `fetch` answers the chat screen's requests.
+ * or `fail` breaks the stream there. `isReplayStopped` says whether the latest
+ * replay was told to end early, and `fetch` answers the chat screen's requests.
  */
 export const createChatTestServer = (
   options: Omit<ChatHandlerOptions, "pace"> = {},
@@ -58,10 +59,12 @@ export const createChatTestServer = (
   let shouldHold: HoldCondition | undefined;
   let resume: ((failure?: Error) => void) | undefined;
   let sentText = "";
+  let replaySignal: AbortSignal | undefined;
 
   const pace: ReplayPacer = async (next, signal) => {
     if (next.type === "start") {
       sentText = "";
+      replaySignal = signal;
     }
     if (shouldHold?.(next, sentText)) {
       shouldHold = undefined;
@@ -83,6 +86,7 @@ export const createChatTestServer = (
       shouldHold = condition;
     },
     release: () => resume?.(),
+    isReplayStopped: () => replaySignal?.aborted ?? false,
     /** The response body errors with `failure`, as when a connection drops. */
     fail: (failure: Error) => resume?.(failure),
     fetch: (input: string | URL | Request, init?: RequestInit) =>

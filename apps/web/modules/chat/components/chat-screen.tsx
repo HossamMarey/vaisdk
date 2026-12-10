@@ -2,6 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { useRef } from "react";
 
 import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
@@ -24,9 +25,14 @@ interface ChatScreenProps {
 }
 
 export const ChatScreen = ({ locale }: ChatScreenProps) => {
-  const { messages, sendMessage, regenerate, status } = useChat<ChatMessage>({
-    transport: TRANSPORT,
-  });
+  const { messages, sendMessage, regenerate, status, stop } =
+    useChat<ChatMessage>({ transport: TRANSPORT });
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
+  const handleRegenerate = () => {
+    // The button goes away with the old Answer, so focus needs a new home.
+    composerInputRef.current?.focus();
+    void regenerate();
+  };
   const isAnswering = status === "submitted" || status === "streaming";
   const lastMessage = messages.at(-1);
   const hasVisibleAnswerPart =
@@ -59,8 +65,12 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
               welcomeTitle={copy.welcomeTitle}
               welcomeSubtitle={copy.welcomeSubtitle}
               waitingLabel={copy.waitingLabel}
-              isAnswering={isAnswering}
+              copyLabel={copy.copyLabel}
+              copiedLabel={copy.copiedLabel}
+              regenerateLabel={copy.regenerateLabel}
               isWaiting={isWaiting}
+              isAnswering={isAnswering}
+              onRegenerate={status === "ready" ? handleRegenerate : undefined}
             >
               {status === "error" ? (
                 <AnswerError
@@ -80,8 +90,11 @@ export const ChatScreen = ({ locale }: ChatScreenProps) => {
               label={copy.composerLabel}
               placeholder={copy.composerPlaceholder}
               sendLabel={copy.sendLabel}
+              stopLabel={copy.stopLabel}
               isAnswering={isAnswering}
+              inputRef={composerInputRef}
               onSend={(text) => void sendMessage({ text })}
+              onStop={() => void stop()}
             />
           </div>
         </div>
