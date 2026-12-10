@@ -261,3 +261,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `@sahm/markdown/react` also exports `NaiveMarkdown` (nothing memoised, no parse cache), an `onBlockRender` callback on both renderers, and `clearParseCache`. Only the bench page uses them.
 - **Why:** the two measurements are comparable only if both split, repair, parse and draw with the same code, and that code is inside the package. A test holds both to the same HTML.
 - **Alternatives:** a naive renderer in the `bench` Module; rejected, it would need the parser in the Public API, or measure a different one. Count renders with React's Profiler; rejected, it reports nothing in an ordinary production build.
+
+## The queue stays paused until the person says so
+
+- **Decision:** Stop or a failed **Answer** pauses the queue of **Queued messages**. It stays paused, even after a retry or a newer **Message** gets an **Answer**, until the person presses its Send button or empties it. A **Message** sent from the composer meanwhile goes at once, ahead of the queue.
+- **Why:** after stopping or a failure the person may no longer want what they queued, and sending it unasked spends their credit. The AI SDK's own `experimental_queue` isn't used: it resumes on the next send and drops the queue on Regenerate.
+- **Alternatives:** resume once an **Answer** succeeds; rejected, a retry would set off **Messages** the person thought were on hold.
