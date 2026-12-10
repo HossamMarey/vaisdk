@@ -1,5 +1,9 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { buildBrand } from "./index.ts";
@@ -18,6 +22,16 @@ describe("the real DESIGN.md", () => {
     expect(result.ok).toBe(true);
   });
 
+  it("produces all five generated files", () => {
+    expect(Object.keys(result.files).sort()).toEqual([
+      "components.ts",
+      "shadcn.css",
+      "theme.css",
+      "tokens.json",
+      "tokens.ts",
+    ]);
+  });
+
   it("produces a Tailwind v4 theme with the generated header", () => {
     const theme = result.files["theme.css"];
 
@@ -33,6 +47,200 @@ const withColor = (designMd: string, token: string, value: string) =>
     new RegExp(`^  ${token}: .*$`, "m"),
     () => `  ${token}: "${value}"`,
   );
+
+describe("the DTCG tokens", () => {
+  const json =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files[
+      "tokens.json"
+    ] ?? "";
+
+  it("start with the generated header", () => {
+    expect(
+      json.startsWith(
+        '{\n  "$description": "GENERATED from DESIGN.md — do not edit. Calm, precise,',
+      ),
+    ).toBe(true);
+  });
+
+  it("hold the Brand tokens in the W3C design tokens format", () => {
+    expect(JSON.parse(json)).toMatchObject({
+      $schema: "https://www.designtokens.org/schemas/2025.10/format.json",
+      color: { primary: { $value: { hex: "#112233" } } },
+      spacing: { md: { $value: { value: 12, unit: "px" } } },
+    });
+  });
+});
+
+/** The value a generated TypeScript module exports under `name`. */
+const loadExport = async (source: string, name: string) => {
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext },
+  });
+  const url = `data:text/javascript,${encodeURIComponent(outputText)}`;
+
+  return (await import(/* @vite-ignore */ url))[name];
+};
+
+describe("the React Native tokens", async () => {
+  const source =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files["tokens.ts"] ??
+    "";
+  const tokens = await loadExport(source, "tokens");
+
+  it("start with the generated header", () => {
+    expect(source.startsWith(HEADER)).toBe(true);
+  });
+
+  it("hold colors as hex", () => {
+    expect(tokens.colors.primary).toBe("#112233");
+
+    for (const color of Object.values(tokens.colors)) {
+      expect(color).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it("hold spacing and radii as pixel numbers", () => {
+    expect(tokens.spacing.md).toBe(12);
+    expect(tokens.rounded.full).toBe(9999);
+
+    for (const value of Object.values({
+      ...tokens.spacing,
+      ...tokens.rounded,
+    })) {
+      expect(value).toEqual(expect.any(Number));
+    }
+  });
+
+  it("turn rem and em type values into pixels at a 16px base", () => {
+    // 2.25rem, with -0.025em of letter spacing.
+    expect(tokens.typography.display).toEqual({
+      fontFamily: "IBM Plex Sans",
+      fontSize: 36,
+      fontWeight: 600,
+      letterSpacing: -0.9,
+    });
+  });
+
+  it("have no oklch() or rem left", () => {
+    expect(source).not.toMatch(/oklch|\drem/);
+  });
+
+  it.each([
+    // [lineHeight in DESIGN.md, pixels at the 36px display size]
+    ['"1.5"', 54],
+    ["40px", 40],
+    ["3rem", 48],
+    ["1.25em", 45],
+  ])("turn a line height of %s into pixels", async (lineHeight, pixels) => {
+    const designMd = DESIGN_MD.replace(
+      "lineHeight: 1.15",
+      `lineHeight: ${lineHeight}`,
+    );
+    const built = buildBrand(designMd).files["tokens.ts"] ?? "";
+
+    expect((await loadExport(built, "tokens")).typography.display).toEqual(
+      expect.objectContaining({ lineHeight: pixels }),
+    );
+  });
+});
+
+describe("a DESIGN.md with a size that has no pixel value", () => {
+  it.each([
+    ["spacing.xs", "  xs: 4px", "  xs: 5%"],
+    ["rounded.sm", "  sm: 6px", "  sm: 2em"],
+  ])("does not build, and names %s", (path, line, replacement) => {
+    const result = buildBrand(DESIGN_MD.replace(line, replacement));
+
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "error", path }),
+    );
+  });
+});
+
+describe("the component tokens", async () => {
+  const source =
+    buildBrand(withColor(DESIGN_MD, "primary", "#112233")).files[
+      "components.ts"
+    ] ?? "";
+  const components = await loadExport(source, "components");
+
+  it("start with the generated header", () => {
+    expect(source.startsWith(HEADER)).toBe(true);
+  });
+
+  it("resolve every reference to its value, in pixels", () => {
+    // button-primary points at colors, rounded, spacing and typography tokens.
+    expect(components["button-primary"]).toEqual({
+      backgroundColor: "#112233",
+      textColor: expect.stringMatching(/^#[0-9a-f]{6}$/),
+      typography: {
+        fontFamily: "IBM Plex Sans",
+        fontSize: 13,
+        fontWeight: 500,
+        letterSpacing: 0,
+      },
+      rounded: 9999,
+      padding: 12,
+      height: 36,
+    });
+    expect(source).not.toMatch(/\{(colors|typography|rounded|spacing)\./);
+  });
+
+  it("keep each state as its own entry", () => {
+    expect(Object.keys(components)).toEqual(
+      expect.arrayContaining([
+        "button-primary-hover",
+        "button-primary-pressed",
+        "button-primary-disabled",
+      ]),
+    );
+  });
+
+  it("keep a size with no pixel value as written", async () => {
+    const designMd = DESIGN_MD.replace("    height: 36px", "    height: 100%");
+    const built = buildBrand(designMd).files["components.ts"] ?? "";
+
+    expect(
+      (await loadExport(built, "components"))["button-primary"].height,
+    ).toBe("100%");
+  });
+});
+
+describe("the generated TypeScript", () => {
+  it("compiles under the workspace's strict settings", () => {
+    const { files } = buildBrand(DESIGN_MD);
+    const directory = mkdtempSync(join(tmpdir(), "sahm-brand-"));
+
+    try {
+      const paths = ["tokens.ts", "components.ts"].map((name) => {
+        const path = join(directory, name);
+        expect(files[name]).toBeDefined();
+        writeFileSync(path, files[name] ?? "");
+        return path;
+      });
+      const config = ts.getParsedCommandLineOfConfigFile(
+        fileURLToPath(import.meta.resolve("@sahm/config/tsconfig/base.json")),
+        {},
+        { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
+      );
+      expect(config?.options.strict).toBe(true);
+
+      const program = ts.createProgram(paths, config?.options ?? {});
+
+      expect(
+        ts
+          .getPreEmitDiagnostics(program)
+          .map((diagnostic) =>
+            ts.flattenDiagnosticMessageText(diagnostic.messageText, " "),
+          ),
+      ).toEqual([]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
 
 /** The declarations inside the first block that opens with `selector {`. */
 const blockOf = (css: string, selector: string) => {
@@ -166,12 +374,27 @@ describe("a DESIGN.md without a Brand token the shadcn variables need", () => {
       expect.objectContaining({ severity: "error", path }),
     );
   });
+});
 
-  it("does not build when the front matter cannot be parsed", () => {
-    const result = buildBrand("---\ncolors: [\n---\n");
+describe("a DESIGN.md whose front matter cannot be parsed", () => {
+  // One closing quote deleted from the real file.
+  const result = buildBrand(
+    DESIGN_MD.replace('"oklch(0.50 0.17 252)"', '"oklch(0.50 0.17 252)'),
+  );
 
+  it("does not build", () => {
     expect(result.ok).toBe(false);
     expect(result.files).toEqual({});
+  });
+
+  it("reports the YAML problem as the one error", () => {
+    expect(
+      result.findings.filter((finding) => finding.severity === "error"),
+    ).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining('Missing closing "quote'),
+      }),
+    ]);
   });
 });
 
@@ -183,5 +406,68 @@ describe("a DESIGN.md with low contrast", () => {
     expect(result.findings).toContainEqual(
       expect.objectContaining({ severity: "warning", rule: "contrast-ratio" }),
     );
+  });
+});
+
+describe("DESIGN.alt.md, the alternative brand", () => {
+  const original = buildBrand(DESIGN_MD).files;
+  const readAlt = () =>
+    buildBrand(
+      readFileSync(new URL("../../../DESIGN.alt.md", import.meta.url), "utf8"),
+    );
+
+  it("builds, with no contrast warnings", () => {
+    const { ok, findings } = readAlt();
+
+    expect(ok).toBe(true);
+    expect(
+      findings.filter((finding) => finding.rule === "contrast-ratio"),
+    ).toEqual([]);
+  });
+
+  it.each(["theme.css", "shadcn.css"])("gives a different %s", (name) => {
+    const alternative = readAlt().files[name];
+
+    expect(alternative).toBeDefined();
+    expect(alternative).not.toBe(original[name]);
+  });
+
+  it("changes the primary color, the font and the radius", () => {
+    const { files } = readAlt();
+    const declaration = (css: string | undefined, variable: string) =>
+      css?.match(new RegExp(`${variable}: [^;]+;`))?.[0];
+
+    for (const variable of [
+      "--color-primary",
+      "--font-body-md",
+      "--font-body-md-ar",
+      "--radius-md",
+    ]) {
+      expect(declaration(files["theme.css"], variable)).toBeDefined();
+      expect(declaration(files["theme.css"], variable)).not.toBe(
+        declaration(original["theme.css"], variable),
+      );
+    }
+  });
+
+  it("names the same Brand tokens, so no app code has to change", async () => {
+    const { files } = readAlt();
+    const keysOf = async (source: string | undefined, name: string) => {
+      const group = await loadExport(source ?? "", name);
+
+      return Object.entries(group).map(([key, value]) => [
+        key,
+        Object.keys(value as object),
+      ]);
+    };
+
+    for (const [file, name] of [
+      ["tokens.ts", "tokens"],
+      ["components.ts", "components"],
+    ] as const) {
+      expect(await keysOf(files[file], name)).toEqual(
+        await keysOf(original[file], name),
+      );
+    }
   });
 });
