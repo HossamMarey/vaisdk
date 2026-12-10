@@ -7,12 +7,16 @@ const LOCALES = {
     composer: "Message",
     send: "Send",
     typed: ["  Is **this** `exact`?  ", "- first item", "", "the end  "],
+    early: "typed before the editor",
+    settings: "AI settings",
   },
   ar: {
     tryDemo: "جرّب الوضع التجريبي",
     composer: "الرسالة",
     send: "إرسال",
     typed: ["  هل **هذا** `مطابق` تمامًا؟  ", "- العنصر الأول", "", "النهاية  "],
+    early: "كتبت هذا قبل المحرر",
+    settings: "إعدادات الذكاء الاصطناعي",
   },
 };
 
@@ -31,6 +35,31 @@ const openEditor = async (page: Page, locale: string, copy: Copy) => {
   await expect(composer).toHaveAttribute("contenteditable", "true");
 
   return composer;
+};
+
+/**
+ * Holds back the download of the editor, which is the one script that holds
+ * ProseMirror, until `release` or `fail` is called.
+ */
+const holdEditor = async (page: Page) => {
+  let decide: (isDelivered: boolean) => void = () => {};
+  const decision = new Promise<boolean>((resolve) => {
+    decide = resolve;
+  });
+
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    const response = await route.fetch();
+
+    if (!(await response.text()).includes("ProseMirror")) {
+      await route.fulfill({ response });
+    } else if (await decision) {
+      await route.fulfill({ response });
+    } else {
+      await route.abort();
+    }
+  });
+
+  return { release: () => decide(true), fail: () => decide(false) };
 };
 
 /** Types lines the way a person does: Shift+Enter between them. */
@@ -68,6 +97,122 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
 
       expect(sent).toBe(copy.typed.join("\n"));
       await expect(composer).toHaveText("");
+    });
+
+    test("keeps the text, cursor and focus of what was typed before the editor loaded", async ({
+      page,
+    }) => {
+      const editor = await holdEditor(page);
+      const composer = await openChat(page, locale, copy);
+      await composer.click();
+      await typeLines(page, [copy.early, copy.early]);
+      // The first word of the second line, selected backwards.
+      const start = copy.early.length + 1;
+      const end = start + copy.early.indexOf(" ");
+      await composer.evaluate(
+        (box: HTMLTextAreaElement, range) =>
+          box.setSelectionRange(range.start, range.end, "backward"),
+        { start, end },
+      );
+
+      editor.release();
+
+      await expect(composer).toHaveAttribute("contenteditable", "true");
+      await expect(composer).toBeFocused();
+      await page.keyboard.type("X");
+      const sent = await readSentText(page, () => page.keyboard.press("Enter"));
+      expect(sent).toBe(
+        `${copy.early}\nX${copy.early.slice(copy.early.indexOf(" "))}`,
+      );
+    });
+
+    test("keeps what was typed before any script ran", async ({ page }) => {
+      // A return visit, so no welcome dialog arrives to cover the composer.
+      await page.addInitScript(() =>
+        window.localStorage.setItem(
+          "sahm.ai-settings.v1",
+          JSON.stringify({ state: { settings: { mode: "demo" } }, version: 0 }),
+        ),
+      );
+      let release: () => void = () => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/_next/static/**/*.js", async (route) => {
+        await released;
+        await route.continue();
+      });
+      await page.goto(`/${locale}/chat`, { waitUntil: "commit" });
+      const composer = page.getByRole("textbox", { name: copy.composer });
+      await composer.click();
+      await page.keyboard.type(copy.early);
+
+      release();
+
+      await expect(composer).toHaveAttribute("contenteditable", "true");
+      await expect(composer).toBeFocused();
+      const sent = await readSentText(page, () =>
+        page.getByRole("button", { name: copy.send }).click(),
+      );
+      expect(sent).toBe(copy.early);
+    });
+
+    test("leaves focus where it is when it loads", async ({ page }) => {
+      const editor = await holdEditor(page);
+      const composer = await openChat(page, locale, copy);
+      await composer.fill(copy.early);
+      const settings = page.getByRole("button", { name: copy.settings });
+      await settings.focus();
+
+      editor.release();
+
+      await expect(composer).toHaveAttribute("contenteditable", "true");
+      await expect(composer).toHaveText(copy.early);
+      await expect(settings).toBeFocused();
+    });
+
+    test("waits for an IME word to be finished before it takes over", async ({
+      page,
+    }) => {
+      const editor = await holdEditor(page);
+      const composer = await openChat(page, locale, copy);
+      await composer.fill(copy.early);
+      await composer.dispatchEvent("compositionstart");
+
+      const download = page.waitForResponse(
+        async (response) =>
+          response.url().endsWith(".js") &&
+          (await response.text()).includes("ProseMirror"),
+      );
+      editor.release();
+      await download;
+      // Long enough for the script to run.
+      await page.waitForTimeout(1_000);
+      await expect(composer).not.toHaveAttribute("contenteditable", "true");
+
+      await composer.dispatchEvent("compositionend");
+
+      await expect(composer).toHaveAttribute("contenteditable", "true");
+      await expect(composer).toHaveText(copy.early);
+    });
+
+    test("keeps working as a plain box if the editor can't load", async ({
+      page,
+    }) => {
+      const editor = await holdEditor(page);
+      const composer = await openChat(page, locale, copy);
+      const failure = page.waitForEvent("requestfailed");
+      editor.fail();
+      await failure;
+
+      await composer.click();
+      await typeLines(page, copy.typed);
+      const sent = await readSentText(page, () =>
+        page.getByRole("button", { name: copy.send }).click(),
+      );
+
+      expect(sent).toBe(copy.typed.join("\n"));
+      await expect(composer).not.toHaveAttribute("contenteditable", "true");
     });
   });
 }

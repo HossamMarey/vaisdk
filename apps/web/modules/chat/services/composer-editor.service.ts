@@ -24,6 +24,11 @@ export interface ComposerEditorOptions {
   element: HTMLElement;
   /** What it opens with. */
   text: string;
+  /**
+   * What is selected in it, as places in `text`. The two are the same for a
+   * plain cursor, and `anchor` is the later one for a selection made backwards.
+   */
+  selection: { anchor: number; head: number };
   /** The text box's own attributes, such as its label. */
   attributes: Record<string, string>;
   /** The class of each paragraph. */
@@ -41,9 +46,15 @@ const toDocument = (text: string) => ({
   })),
 });
 
+/** The place in the document of a place in its text. */
+const toPosition = (text: string, offset: number) =>
+  // Each paragraph opens and closes, which takes one more than a line break.
+  offset + text.slice(0, offset).split("\n").length;
+
 export const createComposerEditor = ({
   element,
   text,
+  selection,
   attributes,
   paragraphClass,
   onTextChange,
@@ -85,6 +96,16 @@ export const createComposerEditor = ({
     editor.state.doc.content.content
       .map((paragraph) => paragraph.textContent)
       .join("\n");
+
+  editor.view.dispatch(
+    editor.state.tr.setSelection(
+      TextSelection.create(
+        editor.state.doc,
+        toPosition(text, selection.anchor),
+        toPosition(text, selection.head),
+      ),
+    ),
+  );
 
   return {
     getText,

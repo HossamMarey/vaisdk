@@ -1,6 +1,12 @@
 "use client";
 
-import { type Ref, useImperativeHandle, useRef } from "react";
+import {
+  type Ref,
+  useEffectEvent,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
 import { cn } from "@/common/utils/cn.util";
 
@@ -40,6 +46,16 @@ export const DraftField = ({
   const hostRef = useRef<HTMLDivElement>(null);
   const isComposingRef = useRef(false);
 
+  // What was typed before React started reached the box, but not `onTextChange`.
+  const reportEarlyText = useEffectEvent(() => {
+    const typed = textareaRef.current?.value;
+
+    if (typed) {
+      onTextChange(typed);
+    }
+  });
+  useLayoutEffect(() => reportEarlyText(), []);
+
   const handleKeyDown = (event: KeyboardEvent): boolean => {
     if (event.isComposing || isComposingRef.current) {
       return false;
@@ -49,6 +65,7 @@ export const DraftField = ({
   const { editor } = useComposerEditor({
     hostRef,
     textareaRef,
+    isComposingRef,
     attributes: {
       "aria-label": label,
       "aria-multiline": "true",
