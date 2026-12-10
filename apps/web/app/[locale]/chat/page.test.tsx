@@ -10,6 +10,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { ScriptedAnswer } from "@sahm/shared/demo";
+
+import type { ChatHandlerOptions } from "@/modules/chat";
+
 import {
   createChatTestServer,
   userMessage,
@@ -19,11 +23,15 @@ import ChatPage from "./page";
 /** The first and last words of the quadratic formula Scripted answer. */
 const ANSWER_START = "The **quadratic formula** solves";
 const ANSWER_END = "So the solutions are $x = 3$ and $x = -1$.";
+const REACT_19_PROMPT = "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر";
 /** The last words of the Arabic Scripted answer about reversing text. */
 const ARABIC_ANSWER_END = "[توثيق MDN]";
 
-const renderChat = async (locale = "en") => {
-  const server = createChatTestServer();
+const renderChat = async (
+  locale = "en",
+  options: Omit<ChatHandlerOptions, "pace"> = {},
+) => {
+  const server = createChatTestServer(options);
   const fetch = vi.fn(server.fetch);
   vi.stubGlobal("fetch", fetch);
   render(await ChatPage({ params: Promise.resolve({ locale }) }));
@@ -435,5 +443,212 @@ describe("chat screen when an Answer is stopped", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(getAnswers()[0]).toContain("discriminant");
+  });
+});
+
+describe("Tool calls and Sources", () => {
+  it("shows the React 19 Tool call as pending, then done, before any text, then the Answer and its Sources", async () => {
+    const { server, user } = await renderChat("ar");
+    server.holdBefore((next) => next.type === "tool-output-available");
+
+    await user.type(
+      screen.getByRole("textbox", { name: "الرسالة" }),
+      REACT_19_PROMPT,
+    );
+    await user.click(screen.getByRole("button", { name: "إرسال" }));
+
+    // Pending state is visible before any text arrives.
+    await waitFor(() =>
+      expect(screen.getByText("جارٍ البحث في الويب…")).toBeDefined(),
+    );
+    expect(screen.queryByText(/أبرز المميزات/)).toBeNull();
+
+    // Release tool output, hold before text starts to verify done state appears before text.
+    server.holdBefore((next) => next.type === "text-start");
+    server.release();
+
+    await waitFor(() =>
+      expect(screen.getByText("تم البحث في الويب")).toBeDefined(),
+    );
+    expect(screen.queryByText("جارٍ البحث في الويب…")).toBeNull();
+    expect(screen.queryByText(/أبرز المميزات/)).toBeNull();
+
+    // Release the rest of the Answer.
+    server.release();
+
+    await waitFor(() =>
+      expect(getTexts("الإجابة")[0]).toContain("useActionState"),
+    );
+
+    const sourcesList = screen.getByRole("list", { name: "المصادر" });
+    const links = Array.from(sourcesList.querySelectorAll("a"));
+
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    expect(links[0]?.getAttribute("href")).toBe(
+      "https://react.dev/blog/2024/12/05/react-19",
+    );
+    for (const link of links) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+      expect(link.getAttribute("rel")).toContain("noreferrer");
+    }
+  });
+
+  it("shows a failed Tool call with its error and no Sources", async () => {
+    const failedAnswer: ScriptedAnswer = {
+      id: "failed-search",
+      language: "en",
+      prompt: "Search for React 19",
+      keywords: ["react"],
+      steps: [
+        {
+          type: "tool-call",
+          toolName: "webSearch",
+          input: { query: "React 19" },
+          error: "Search service timed out.",
+        },
+      ],
+    };
+    const { user } = await renderChat("en", {
+      chooseAnswer: () => ({ answer: failedAnswer, isExactMatch: true }),
+    });
+
+    await user.type(getComposer(), "Search for React 19");
+    await user.click(getSendButton());
+
+    await waitFor(() =>
+      expect(screen.getByText("Search failed")).toBeDefined(),
+    );
+    expect(screen.getByText("Search service timed out.")).toBeDefined();
+    expect(screen.queryByRole("list", { name: "Sources" })).toBeNull();
+  });
+
+  it("stops showing a Tool call as running when the stream ends before its result", async () => {
+    const server = createChatTestServer();
+    const truncatedFetch = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const response = await server.fetch(input, init);
+        const reader = response.body?.getReader();
+        const decoder = new TextDecoder();
+
+        const stream = new ReadableStream<Uint8Array>({
+          async pull(controller) {
+            if (!reader) {
+              controller.close();
+              return;
+            }
+            const chunk = await reader.read();
+
+            if (chunk.done) {
+              controller.close();
+              return;
+            }
+            controller.enqueue(chunk.value);
+            if (decoder.decode(chunk.value).includes("tool-input-available")) {
+              await reader.cancel();
+              controller.close();
+            }
+          },
+        });
+
+        return new Response(stream, {
+          status: response.status,
+          headers: response.headers,
+        });
+      },
+    );
+    vi.stubGlobal("fetch", truncatedFetch);
+    render(await ChatPage({ params: Promise.resolve({ locale: "en" }) }));
+    const user = userEvent.setup();
+
+    await user.type(getComposer(), REACT_19_PROMPT);
+    await user.click(getSendButton());
+
+    await waitFor(() =>
+      expect(screen.getByText("Search stopped")).toBeDefined(),
+    );
+    expect(screen.queryByText("Searching the web…")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Sources" })).toBeNull();
+  });
+
+  it("stops showing a Tool call as running when the stream breaks before its result, and Retry recovers", async () => {
+    const { server, user } = await renderChat();
+    server.holdBefore((next) => next.type === "tool-output-available");
+
+    await user.type(getComposer(), REACT_19_PROMPT);
+    await user.click(getSendButton());
+    await waitFor(() =>
+      expect(screen.getByText("Searching the web…")).toBeDefined(),
+    );
+
+    server.fail(new TypeError("socket hang up"));
+
+    expect(await findError()).toBe(`${ERROR_MESSAGE}Retry`);
+    expect(screen.getByText("Search stopped")).toBeDefined();
+    expect(screen.queryByText("Searching the web…")).toBeNull();
+    expect(document.querySelector("[aria-busy='true']")).toBeNull();
+
+    await user.click(getRetryButton());
+
+    await waitFor(() =>
+      expect(screen.getByRole("list", { name: "Sources" })).toBeDefined(),
+    );
+    expect(screen.getByText("Searched the web")).toBeDefined();
+    expect(screen.queryByText("Search stopped")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("renders Message parts in arrival order, with Sources under the Answer", async () => {
+    const interleavedAnswer: ScriptedAnswer = {
+      id: "interleaved",
+      language: "en",
+      prompt: "Check React 19 docs",
+      keywords: ["react"],
+      steps: [
+        { type: "text", text: "First I will check the docs." },
+        {
+          type: "tool-call",
+          toolName: "webSearch",
+          input: { query: "React 19 release" },
+          result: {
+            sources: [
+              {
+                title: "React v19 – React",
+                url: "https://react.dev/blog/2024/12/05/react-19",
+                snippet: "React 19 release notes.",
+              },
+            ],
+          },
+        },
+        { type: "text", text: "Here is what I found [1]." },
+      ],
+    };
+    const { user } = await renderChat("en", {
+      chooseAnswer: () => ({ answer: interleavedAnswer, isExactMatch: true }),
+    });
+
+    await user.type(getComposer(), "Check React 19 docs");
+    await user.click(getSendButton());
+
+    await waitFor(() =>
+      expect(screen.getByText("Here is what I found [1].")).toBeDefined(),
+    );
+
+    const intro = screen.getByText("First I will check the docs.");
+    const toolLabel = screen.getByText("Searched the web");
+    const outro = screen.getByText("Here is what I found [1].");
+    const sources = screen.getByRole("list", { name: "Sources" });
+
+    expect(
+      intro.compareDocumentPosition(toolLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      toolLabel.compareDocumentPosition(outro) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      outro.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

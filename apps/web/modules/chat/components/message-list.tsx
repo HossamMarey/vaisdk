@@ -2,16 +2,20 @@ import type { ReactNode } from "react";
 
 import type { ChatMessage } from "@sahm/shared";
 
+import type { Locale } from "@/config/locales.const";
+
 import { MessageItem } from "./message-item";
 
 interface MessageListProps {
   messages: ChatMessage[];
+  locale: Locale;
   userMessageLabel: string;
   answerLabel: string;
   demoNote: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
   waitingLabel: string;
+  isAnswering: boolean;
   isWaiting: boolean;
   /** Shown after the last Message, such as an error. */
   children?: ReactNode;
@@ -25,12 +29,14 @@ const hasVisibleParts = (message: ChatMessage): boolean =>
 
 export const MessageList = ({
   messages,
+  locale,
   userMessageLabel,
   answerLabel,
   demoNote,
   welcomeTitle,
   welcomeSubtitle,
   waitingLabel,
+  isAnswering,
   isWaiting,
   children,
 }: MessageListProps) => {
@@ -51,12 +57,14 @@ export const MessageList = ({
 
   return (
     <div className="flex flex-1 flex-col gap-xl">
-      {visibleMessages.map((message) => (
+      {visibleMessages.map((message, index) => (
         <MessageItem
           key={message.id}
           message={message}
+          locale={locale}
           label={message.role === "user" ? userMessageLabel : answerLabel}
           demoNote={demoNote}
+          isStreaming={isAnswering && index === visibleMessages.length - 1}
         />
       ))}
       {isWaiting ? (

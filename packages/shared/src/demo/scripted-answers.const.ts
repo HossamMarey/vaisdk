@@ -1,6 +1,7 @@
 import { EGYPT_POPULATION_ANSWER } from "./egypt-population-answer.const";
 import { LLM_STREAMING_ANSWER } from "./llm-streaming-answer.const";
 import { QUADRATIC_FORMULA_ANSWER } from "./quadratic-formula-answer.const";
+import { REACT_19_FEATURES_ANSWER } from "./react-19-features-answer.const";
 import { REACT_COMPONENTS_ANSWER } from "./react-components-answer.const";
 import { REVERSE_MIXED_TEXT_ANSWER } from "./reverse-mixed-text-answer.const";
 import type { ScriptedAnswer } from "./scripted-answer.schema";
@@ -17,4 +18,5 @@ export const SCRIPTED_ANSWERS: readonly [ScriptedAnswer, ...ScriptedAnswer[]] =
     LLM_STREAMING_ANSWER,
     EGYPT_POPULATION_ANSWER,
     REVERSE_MIXED_TEXT_ANSWER,
+    REACT_19_FEATURES_ANSWER,
   ];
