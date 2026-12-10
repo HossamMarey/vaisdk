@@ -28,11 +28,7 @@ const ARABIC_PROMPTS = [
 /** One distinctive phrase from each Scripted answer, in the same order. */
 const EXPECTED_ANSWERS = [
   [ENGLISH_PROMPTS[0], "Server Components", "Read more in the React docs"],
-  [
-    ENGLISH_PROMPTS[1],
-    "quadratic formula",
-    "So the solutions are",
-  ],
+  [ENGLISH_PROMPTS[1], "quadratic formula", "So the solutions are"],
   [ENGLISH_PROMPTS[2], "flowchart TD", "Using server-sent events"],
   [ENGLISH_PROMPTS[3], "38.9 million", "Population, total"],
   [ARABIC_PROMPTS[0], "useActionState", "Suspense"],
