@@ -1,7 +1,12 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { type ReactNode, type RefObject, useState } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useState,
+} from "react";
 
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import type { ComposerEdit } from "../types/composer-edit.interface";
@@ -25,6 +30,11 @@ interface ComposerProps {
   onSend: (text: string) => void;
   onStop: () => void;
 }
+
+const isCoarsePointer = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches;
 
 export const Composer = ({
   label,
@@ -60,7 +70,7 @@ export const Composer = ({
   };
 
   const handleKeyDown = (event: KeyboardEvent): boolean => {
-    if (event.key !== "Enter" || event.shiftKey) {
+    if (event.key !== "Enter" || event.shiftKey || isCoarsePointer()) {
       return false;
     }
     event.preventDefault();
@@ -68,9 +78,22 @@ export const Composer = ({
     return true;
   };
 
+  const handleFormClick = (event: MouseEvent<HTMLFormElement>) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest("button, [data-composer-draft]")
+    ) {
+      return;
+    }
+    draftRef.current?.focus();
+  };
+
   return (
     <form
-      className="flex min-h-composer-height flex-col gap-sm rounded-xl border border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
+      data-composer=""
+      data-empty={draft === "" ? "" : undefined}
+      onClick={handleFormClick}
+      className="rounded-xl border border-border bg-surface-elevated shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
       onSubmit={(event) => {
         event.preventDefault();
         handleSend();
@@ -100,8 +123,13 @@ export const Composer = ({
         onTextChange={setDraft}
         onKeyDown={handleKeyDown}
       />
-      <div className="flex items-center justify-between gap-sm">
-        <div className="min-w-0 flex-1">{controls}</div>
+      <div
+        data-composer-toolbar=""
+        className="flex items-center justify-between gap-sm"
+      >
+        <div data-composer-controls="" className="min-w-0 flex-1">
+          {controls}
+        </div>
         <ComposerButtons
           sendLabel={sendLabel}
           queueLabel={queueLabel}

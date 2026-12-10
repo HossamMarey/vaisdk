@@ -279,3 +279,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Tiptap editor's document (ADR 0008) is the draft's text, one paragraph for each line, with no marks and no other kinds of node. Direction, and later Markdown styling, are decorations drawn over it. The rest of the chat reads, sets and focuses the draft through `ComposerDraft`, which the editor and the plain box both offer.
 - **Why:** what is sent must be what was typed, character for character. A document of headings, lists and bold marks would have to be written back as Markdown, which picks its own markers, spacing and escapes.
 - **Alternatives:** Tiptap's StarterKit with its Markdown extension; rejected, `__bold__` would come back as `**bold**`. One paragraph with hard breaks; rejected, direction is set for each paragraph.
+
+## Enter adds a line on touch screens
+
+- **Decision:** when the device matches `(pointer: coarse)`, pressing Enter in the composer adds a new line instead of sending, and only the Send (or Queue) button sends.
+- **Why:** most phone on-screen keyboards have no Shift+Enter, so Enter-to-send makes it impossible to write multi-line prompts or Markdown blocks on a phone.
+- **Alternatives:** Enter-to-send everywhere as `plan.md` first wrote; rejected, phone users couldn't insert line breaks. Checking viewport width instead of `(pointer: coarse)`; rejected, a narrow desktop window still has a physical keyboard with Shift+Enter.

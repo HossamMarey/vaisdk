@@ -49,6 +49,67 @@
     max-height: 40dvh;
   }
 
+  [data-chat-header] {
+    padding-top: calc(var(--spacing-md) + env(safe-area-inset-top, 0px));
+  }
+
+  [data-composer-dock] {
+    padding-bottom: calc(
+      var(--spacing-lg) +
+        max(env(safe-area-inset-bottom, 0px), var(--keyboard-inset, 0px))
+    );
+  }
+
+  [data-composer] {
+    @apply flex min-h-composer-height flex-col gap-sm p-lg;
+  }
+
+  /*
+   * On a small screen, an empty unfocused composer stays one line with its
+   * pickers hidden until tapped.
+   */
+  @media (width < 40rem) {
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      ) {
+      flex-direction: row;
+      align-items: center;
+      padding-block: var(--spacing-sm);
+      padding-inline-start: var(--spacing-lg);
+      padding-inline-end: var(--spacing-sm);
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-field] {
+      flex: 1 1 0%;
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-draft] {
+      min-height: 1lh;
+      max-height: 1lh;
+      overflow: hidden;
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-toolbar] {
+      flex-shrink: 0;
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-controls] {
+      display: none;
+    }
+  }
+
   /*
    * ProseMirror's own, which it needs to draw a cursor after the last thing on
    * a line. Tailwind would otherwise make the image a block.

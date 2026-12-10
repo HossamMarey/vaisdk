@@ -17,6 +17,7 @@ import {
 } from "@/modules/ai-settings";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
+import { useKeyboardInset } from "../hooks/use-keyboard-inset";
 import { useMessageEdit } from "../hooks/use-message-edit";
 import { createChatTransport } from "../services/chat-transport.service";
 import { sendNextQueued } from "../services/send-next-queued.service";
@@ -90,6 +91,8 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
     return last?.role === "assistant" && hasVisiblePart(last);
   });
   const draftRef = useRef<ComposerDraft>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  useKeyboardInset(dockRef);
   const focusComposer = () => draftRef.current?.focus();
   const editing = useMessageEdit({
     chat,
@@ -174,7 +177,10 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
 
   return (
     <div className="flex h-dvh flex-col bg-surface text-on-surface">
-      <header className="shrink-0 border-b border-border bg-surface/95 px-lg py-md backdrop-blur-sm sm:px-xl">
+      <header
+        data-chat-header=""
+        className="shrink-0 border-b border-border bg-surface/95 px-lg pb-md backdrop-blur-sm sm:px-xl"
+      >
         <div className="mx-auto flex w-full max-w-message-max-width flex-wrap items-center justify-between gap-sm">
           <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
             {APP_NAME[locale]}
@@ -232,7 +238,11 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           </div>
         </div>
 
-        <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">
+        <div
+          ref={dockRef}
+          data-composer-dock=""
+          className="shrink-0 bg-surface px-lg pt-sm sm:px-xl"
+        >
           <div className="mx-auto w-full max-w-message-max-width">
             <QueuedMessages
               queue={queue}
