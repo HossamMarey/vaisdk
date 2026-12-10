@@ -7,6 +7,7 @@ import { GOOD_API_KEY } from "../provider-stand-in";
 import {
   buildLiveRequest,
   createChatTestServer,
+  errorChunk,
   joinText,
   readChunks,
   userMessage,
@@ -235,9 +236,7 @@ describe.each(CASES)("POST /api/chat with $name", (expected) => {
   });
 
   /** A Provider's error message can quote the key back. */
-  const quotesTheKey = {
-    error: { type: "api_error", message: `Wrong with ${FAKE_KEY}` },
-  };
+  const quotesTheKey = { error: { message: `Wrong with ${FAKE_KEY}` } };
 
   it.each([
     ["rejects it", undefined, "invalid_key"],
@@ -257,7 +256,7 @@ describe.each(CASES)("POST /api/chat with $name", (expected) => {
         model,
       });
 
-      expect(chunks).toContainEqual({ type: "error", errorText: code });
+      expect(chunks).toContainEqual(errorChunk(code));
       expect(sent).not.toContain(FAKE_KEY);
       expect(logged).toContain(code);
       expect(logged).not.toContain(FAKE_KEY);
@@ -277,10 +276,7 @@ describe.each(CASES)("POST /api/chat with $name", (expected) => {
       model,
     });
 
-    expect(chunks).toContainEqual({
-      type: "error",
-      errorText: "provider_unavailable",
-    });
+    expect(chunks).toContainEqual(errorChunk("provider_unavailable"));
     expect(sent).not.toContain(FAKE_KEY);
     expect(logged).not.toContain(FAKE_KEY);
   });

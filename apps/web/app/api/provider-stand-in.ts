@@ -40,6 +40,8 @@ interface ProviderDialect {
   endEvents: () => object[];
   /** The events that say the Answer hit the output limit instead. */
   cutOffEvents: () => object[];
+  /** The events that say a safety filter ended the Answer, with no error. */
+  blockedEvents: () => object[];
 }
 
 const googleCandidate = (
@@ -107,6 +109,7 @@ const GOOGLE: ProviderDialect = {
   textEvent: (text) => googleCandidate(text),
   endEvents: () => googleEnd("STOP"),
   cutOffEvents: () => googleEnd("MAX_TOKENS"),
+  blockedEvents: () => googleEnd("SAFETY"),
 };
 
 const openaiMessageDone = {
@@ -114,6 +117,17 @@ const openaiMessageDone = {
   output_index: 1,
   item: { type: "message", id: "msg_1" },
 };
+
+const openaiIncomplete = (reason: string) => [
+  openaiMessageDone,
+  {
+    type: "response.incomplete",
+    response: {
+      incomplete_details: { reason },
+      usage: { input_tokens: 10, output_tokens: 10 },
+    },
+  },
+];
 
 /** The Responses API. */
 const OPENAI: ProviderDialect = {
@@ -189,16 +203,8 @@ const OPENAI: ProviderDialect = {
       response: { usage: { input_tokens: 10, output_tokens: 10 } },
     },
   ],
-  cutOffEvents: () => [
-    openaiMessageDone,
-    {
-      type: "response.incomplete",
-      response: {
-        incomplete_details: { reason: "max_output_tokens" },
-        usage: { input_tokens: 10, output_tokens: 10 },
-      },
-    },
-  ],
+  cutOffEvents: () => openaiIncomplete("max_output_tokens"),
+  blockedEvents: () => openaiIncomplete("content_filter"),
 };
 
 const anthropicEnd = (stopReason: string) => [
@@ -289,6 +295,7 @@ const ANTHROPIC: ProviderDialect = {
   }),
   endEvents: () => anthropicEnd("end_turn"),
   cutOffEvents: () => anthropicEnd("max_tokens"),
+  blockedEvents: () => anthropicEnd("refusal"),
 };
 
 const DIALECTS = [GOOGLE, OPENAI, ANTHROPIC];
@@ -318,7 +325,7 @@ const toSteps = (
   dialect: ProviderDialect,
   thoughts: string[],
   pieces: string[],
-  isCutOff: boolean,
+  endEvents: object[],
 ): Step[] => {
   const { reasoning } = dialect;
   const steps: Step[] = [
@@ -334,7 +341,7 @@ const toSteps = (
       : []),
     { events: dialect.textStartEvents() },
     ...pieces.map((text) => ({ events: [dialect.textEvent(text)], text })),
-    { events: isCutOff ? dialect.cutOffEvents() : dialect.endEvents() },
+    { events: endEvents },
   ];
 
   return steps.filter(({ events }) => events.length > 0);
@@ -344,7 +351,8 @@ export const createProviderStandIn = () => {
   const requests: ProviderRequest[] = [];
   let pieces = ["A real ", "Answer."];
   let thoughts: string[] = [];
-  let isCutOff = false;
+  let getEndEvents = (dialect: ProviderDialect) => dialect.endEvents();
+  let onlyEvents: object[] | undefined;
   let shouldHold: HoldCondition | undefined;
   let resume: ((failure?: Error) => void) | undefined;
   let behaviour: (() => Promise<Response>) | undefined;
@@ -354,7 +362,9 @@ export const createProviderStandIn = () => {
     signal: AbortSignal | undefined,
   ): Response => {
     const encoder = new TextEncoder();
-    const queue = toSteps(dialect, thoughts, pieces, isCutOff);
+    const queue = onlyEvents
+      ? [{ events: onlyEvents } satisfies Step as Step]
+      : toSteps(dialect, thoughts, pieces, getEndEvents(dialect));
     let sentText = "";
     let isEnded = false;
     const send = (
@@ -453,20 +463,42 @@ export const createProviderStandIn = () => {
     },
     /** Whether the next Answers end at the output limit, not complete. */
     cutOff: (shouldCutOff = true) => {
-      isCutOff = shouldCutOff;
+      getEndEvents = (dialect) =>
+        shouldCutOff ? dialect.cutOffEvents() : dialect.endEvents();
+    },
+    /** A safety filter ends the next Answers after their text, with no error. */
+    block: () => {
+      getEndEvents = (dialect) => dialect.blockedEvents();
+    },
+    /**
+     * The next Answers end with these events after their text, such as the
+     * Provider's error event. With none, the stream just closes.
+     */
+    endWith: (...events: object[]) => {
+      getEndEvents = () => events;
+    },
+    /** The next streams are these events and nothing else. */
+    streamOnly: (...events: object[]) => {
+      onlyEvents = events;
     },
     /** Stops the next stream at a chosen point, until `release` or `fail`. */
     holdBefore: (condition: HoldCondition) => {
       shouldHold = condition;
     },
     release: () => resume?.(),
+    /** Whether a stream is stopped at the point `holdBefore` chose. */
+    isHeld: () => resume !== undefined,
     /** The stream breaks where it is held, as when a connection drops. */
     fail: (failure: Error) => resume?.(failure),
     /** Whether the latest call was told to end early. */
     isCallAborted: () => requests.at(-1)?.signal?.aborted ?? false,
     /** Every later request gets this response, whatever its key. */
-    respondWith: (status: number, body: unknown) => {
-      behaviour = async () => Response.json(body, { status });
+    respondWith: (
+      status: number,
+      body: unknown,
+      headers: Record<string, string> = {},
+    ) => {
+      behaviour = async () => Response.json(body, { status, headers });
     },
     /** Later requests get no response until they're aborted. */
     hang: () => {
@@ -485,9 +517,11 @@ export const createProviderStandIn = () => {
           new TypeError("fetch failed", { cause: new Error("ENOTFOUND") }),
         );
     },
-    /** Undoes `respondWith`, `hang` and `goOffline`. */
+    /** Undoes every way of failing set above: later Answers are complete. */
     recover: () => {
       behaviour = undefined;
+      onlyEvents = undefined;
+      getEndEvents = (dialect) => dialect.endEvents();
     },
   };
 };

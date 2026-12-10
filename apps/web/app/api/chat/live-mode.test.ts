@@ -6,6 +6,7 @@ import { GOOD_API_KEY } from "../provider-stand-in";
 import {
   buildLiveRequest,
   createChatTestServer,
+  errorChunk,
   joinText,
   readChunks,
   userMessage,
@@ -260,7 +261,7 @@ describe("the person's API key", () => {
         chunks = await readChunks(response);
       });
 
-      expect(chunks).toContainEqual({ type: "error", errorText: code });
+      expect(chunks).toContainEqual(errorChunk(code));
       expect(JSON.stringify(chunks)).not.toContain(FAKE_KEY);
       expect(headers).not.toContain(FAKE_KEY);
       expect(logs).toContain(code);
@@ -282,10 +283,7 @@ describe("the person's API key", () => {
       );
     });
 
-    expect(chunks).toContainEqual({
-      type: "error",
-      errorText: "provider_unavailable",
-    });
+    expect(chunks).toContainEqual(errorChunk("provider_unavailable"));
     expect(logs).not.toContain(FAKE_KEY);
   });
 });

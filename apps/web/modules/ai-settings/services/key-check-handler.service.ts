@@ -3,9 +3,13 @@ import {
   isProviderId,
   keyCheckRequestSchema,
 } from "@sahm/shared";
-import type { ErrorCode, KeyCheckResponse, ProviderId } from "@sahm/shared";
+import type { ErrorResponse, KeyCheckResponse, ProviderId } from "@sahm/shared";
 
 import type { ProviderAdapter } from "@/common/services/provider-adapter.interface";
+import {
+  reportFailure,
+  reportRefusal,
+} from "@/common/services/provider-failure.service";
 
 import { KEY_CHECK_TIME_LIMIT_MS } from "../constants/key-check.const";
 
@@ -20,12 +24,14 @@ export interface KeyCheckHandlerOptions {
 }
 
 const turnDown = (
-  error: ErrorCode | "invalid_request" | "unknown_provider",
+  error: "invalid_request" | "unknown_provider",
   status: number,
 ) => Response.json({ error }, { status });
 
-const fail = (error: ErrorCode) =>
-  turnDown(error, error === "invalid_key" ? 401 : 502);
+const fail = (failure: ErrorResponse) =>
+  Response.json(failure, {
+    status: failure.error === "invalid_key" ? 401 : 502,
+  });
 
 /**
  * Builds the handler of the key check route: it asks the Provider for its list
@@ -49,7 +55,7 @@ export const createKeyCheckHandler =
     const apiKey = request.headers.get(API_KEY_HEADER)?.trim();
 
     if (!apiKey) {
-      return fail("invalid_key");
+      return fail({ error: "invalid_key" });
     }
 
     const adapter = adapters[provider];
@@ -69,13 +75,14 @@ export const createKeyCheckHandler =
         return Response.json({ isValid: true } satisfies KeyCheckResponse);
       }
       return fail(
-        adapter.getErrorCode(
-          response.status,
-          await response.json().catch(() => undefined),
-        ),
+        reportRefusal(adapter, {
+          status: response.status,
+          body: await response.json().catch(() => undefined),
+          headers: response.headers,
+        }),
       );
     } catch {
-      return fail("provider_unavailable");
+      return fail(reportFailure("provider_unavailable"));
     } finally {
       clearTimeout(timer);
     }

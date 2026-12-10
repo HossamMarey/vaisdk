@@ -4,6 +4,7 @@
  * held before any chunk.
  */
 import type { UIMessageChunk } from "ai";
+import { expect } from "vitest";
 
 import { providerAdapters } from "@/common/services/provider-adapters.service";
 import { createKeyCheckHandler } from "@/modules/ai-settings";
@@ -73,6 +74,12 @@ export const readChunks = async (
     .filter((data) => data !== "" && data !== "[DONE]")
     .map((data) => JSON.parse(data) as UIMessageChunk);
 };
+
+/** Matches the chunk that fails a stream with this Error code. */
+export const errorChunk = (code: string) => ({
+  type: "error",
+  errorText: expect.stringContaining(`"error":"${code}"`) as unknown,
+});
 
 export const joinText = (chunks: UIMessageChunk[]) =>
   chunks
