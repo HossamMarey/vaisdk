@@ -30,6 +30,34 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** apps may use only Brand tokens, so the lint gate bans arbitrary values in `apps/*`.
 - **Alternatives:** exempt `common/components/ui/` from the rule; rejected, a hole exactly where most styling lives.
 
+## CI fails a `DESIGN.md` with no readable tokens
+
+- **Decision:** the CI lint step fails when design.md reports an error, and also when it reads no tokens at all.
+- **Why:** design.md 0.4.0 reports a YAML syntax error as a warning and exits 0, so a file that lost every **Brand token** would otherwise merge.
+- **Alternatives:** fail on any warning; rejected, today's `DESIGN.md` has 23 expected `orphaned-tokens` warnings.
+
+## `eslint-plugin-import-x` for import order
+
+- **Decision:** use `eslint-plugin-import-x`, registered as `import` so the rule is still `import/order`. Node built-ins get their own group ahead of other external imports.
+- **Why:** the repo is on ESLint 10, which `eslint-plugin-import` doesn't declare support for; `eslint-plugin-import-x` does.
+- **Alternatives:** `eslint-plugin-import` with a peer dependency override; rejected, untested on ESLint 10.
+
+## How the naming table is enforced
+
+- **Decision:** lint tells a file's or identifier's kind from where it is:
+  - A file's suffix is required by its folder (`hooks/` holds `use-*`, `services/` holds `*.service.ts`, `*.interface.ts` or `*.schema.ts`, and so on), and near-miss suffixes such as `*.store.ts` are rejected everywhere. Folders inside `app/` get no suffix rules.
+  - Every interface in a `.tsx` file must end in `Props`, except in `*-provider.tsx`, `*-context.tsx` and tests.
+  - UPPER_SNAKE_CASE is required for top-level values in `*.const.ts` files only.
+  - Booleans a library named are exempt: Next.js's `dynamicParams` and shadcn's `asChild`. `ok` in the brand build's result is disabled where it's declared, because spec #1 names it.
+- **Why:** a lint rule can't tell that a function is a service, an interface is a component's props, or a value is meant as a constant.
+- **Alternatives:** require UPPER_SNAKE_CASE for every top-level string or number; rejected, it also catches computed values and Next.js route options such as `revalidate`.
+
+## TypeScript files are linted with type information
+
+- **Decision:** turn on `projectService` for `apps/` and `packages/`. The lint-gate tests give the parser an in-memory TypeScript program instead, because their file paths don't exist on disk.
+- **Why:** the `is`/`has`/`should`/`can` rule has to know which names are booleans.
+- **Alternatives:** match only `: boolean` annotations and `true`/`false` literals with a syntax rule; rejected, it misses inferred booleans.
+
 ## Generated tokens have their own entry points
 
 - **Decision:** apps import `@sahm/brand/tokens`, `@sahm/brand/components` and `@sahm/brand/tokens.json`; the root `@sahm/brand` stays the brand build itself.
