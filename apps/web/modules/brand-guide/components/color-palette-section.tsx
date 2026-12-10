@@ -152,7 +152,10 @@ export const ColorPaletteSection = ({
   const copy = BRAND_GUIDE_COPY[locale].colors;
 
   return (
-    <section id="colors" className="scroll-mt-composer-height space-y-xl">
+    <section
+      id="colors"
+      className="scroll-mt-lg space-y-xl md:scroll-mt-composer-height"
+    >
       <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="space-y-2xl">

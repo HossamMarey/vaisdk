@@ -49,7 +49,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
 
   return (
     <div className="min-h-screen bg-surface text-on-surface">
-      <nav className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur-sm">
+      <nav className="border-b border-border bg-surface/95 backdrop-blur-sm md:sticky md:top-0 md:z-10">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-lg px-lg py-md sm:px-xl">
           <Link
             href={`/${locale}`}

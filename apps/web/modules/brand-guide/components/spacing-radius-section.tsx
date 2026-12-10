@@ -23,7 +23,7 @@ export const SpacingRadiusSection = ({
   return (
     <section
       id="spacing-radius"
-      className="scroll-mt-composer-height space-y-2xl"
+      className="scroll-mt-lg space-y-2xl md:scroll-mt-composer-height"
     >
       <SectionHeading title={copy.heading} description={copy.description} />
 
@@ -96,7 +96,10 @@ export const SpacingRadiusSection = ({
         </div>
       </div>
 
-      <div id="radius" className="scroll-mt-composer-height space-y-md">
+      <div
+        id="radius"
+        className="scroll-mt-lg space-y-md md:scroll-mt-composer-height"
+      >
         <h3 className="border-b border-border pb-sm text-heading-sm font-semibold text-on-surface rtl:text-heading-sm-ar">
           {copy.radiusScaleTitle}
         </h3>

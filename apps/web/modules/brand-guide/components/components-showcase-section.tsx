@@ -458,7 +458,10 @@ export const ComponentsShowcaseSection = ({
   const copy = BRAND_GUIDE_COPY[locale].components;
 
   return (
-    <section id="components" className="scroll-mt-composer-height space-y-xl">
+    <section
+      id="components"
+      className="scroll-mt-lg space-y-xl md:scroll-mt-composer-height"
+    >
       <SectionHeading title={copy.heading} description={copy.description} />
 
       <div className="divide-y divide-border border-t border-b border-border">
