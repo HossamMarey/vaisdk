@@ -11,7 +11,7 @@ const SOURCES = [
     title: "useActionState – React",
     url: "https://react.dev/reference/react/useActionState",
     snippet:
-      "useActionState is a Hook that lets you update state based on the result of a form action, returning the current state, a wrapped action, and an isPending flag.",
+      "useActionState is a React Hook that lets you update state with side effects using Actions, returning the current state, a function that dispatches an Action, and an isPending flag.",
   },
   {
     title: "use – React",
