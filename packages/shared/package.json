@@ -4,12 +4,17 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./demo": "./src/demo/index.ts"
   },
   "scripts": {
     "typecheck": "tsc"
   },
   "devDependencies": {
     "@sahm/config": "workspace:*"
+  },
+  "dependencies": {
+    "ai": "^7.1.3",
+    "zod": "^4.6.7"
   }
 }
