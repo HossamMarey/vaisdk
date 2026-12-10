@@ -67,6 +67,13 @@ describe("the parse cache", () => {
     expect(after[1]).not.toBe(before[1]);
   });
 
+  it("never keeps what Repair made of the Live block", () => {
+    // Repair draws this as the finished paragraph under it.
+    const [repaired] = showOnce("Half **bold", true);
+
+    expect(showOnce("Half **bold**")[0]).not.toBe(repaired);
+  });
+
   it("keeps a Block apart from the same one with its line breaks kept", () => {
     const text = "One line\nand another.";
     const countBreaks = (shouldKeepLineBreaks: boolean) => {

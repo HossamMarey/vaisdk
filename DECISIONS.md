@@ -231,3 +231,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the screen holds the AI SDK's `Chat` and each part of it follows one thing with `useChatSelector`: the screen the request's status, the list which **Messages** there are, each **Message** itself. The hook listens with the `Chat`'s `~register…Callback` methods.
 - **Why:** `useChat` renders its caller for every token, which is the whole screen.
 - **Alternatives:** `useSyncExternalStore`; rejected, it renders every token on its own, where `useChat` lets React batch a burst. A copy of the **Conversation** in a Zustand store; rejected, a second copy to keep in step.
+
+## What Repair guesses while the text is still arriving
+
+- **Decision:** a few half-written things look like finished ones, so Repair picks one reading. A `$` before a number with nothing mathematical after it is a price. A `[` with no `]` is a link being written. A `*` between two digits multiplies. A table's last row shows once it ends in `|`, so in a table written without side pipes it shows when the next row starts.
+- **Why:** only the next tokens could tell, and a wrong guess shows for a moment: Repair stops when the **Block** is final.
+- **Alternatives:** hold back anything ambiguous until the **Block** is final; rejected, whole sentences would appear late.
