@@ -14,6 +14,13 @@ const ARBITRARY_UTILITY = /^!?-?[a-z][a-z0-9-]*-\[.+\](?:\/\S+)?!?$/;
 const ARBITRARY_PROPERTY =
   /^!?\[(?:--[\w-]+|-?[a-z][a-z-]*):[^:\]].*\](?:\/\S+)?!?$/;
 
+/**
+ * A utility with a value in brackets after the slash: `bg-primary/[0.15]`.
+ * The value starts like a CSS one, so a route such as `api-keys/[id]` passes.
+ */
+const BRACKETED_MODIFIER =
+  /^!?-?[a-z][a-z0-9]*-[\w.()-]+\/\[(?:\.?\d|--|[a-z-]+\().*\]!?$/;
+
 /** Stands in for `${…}`, so a class or color split by one is still seen. */
 const INTERPOLATION = "${}";
 
@@ -93,6 +100,8 @@ const noRawDesignValues = {
       color: `Raw color \`{{value}}\`. Use ${COLOR_TOKEN} or \`var(--primary)\`. Colors are defined in DESIGN.md.`,
       arbitrary:
         "Arbitrary value `{{value}}`. Use {{token}}. If none fits, add one to DESIGN.md and run `pnpm brand:build`.",
+      modifier:
+        "Bracketed modifier `{{value}}`. Use a step of the scale, such as `bg-primary/15`.",
     },
   },
   create(context) {
@@ -117,6 +126,12 @@ const noRawDesignValues = {
             node,
             messageId: "arbitrary",
             data: { value: className, token: tokenFor(utility) },
+          });
+        } else if (BRACKETED_MODIFIER.test(utility)) {
+          context.report({
+            node,
+            messageId: "modifier",
+            data: { value: className },
           });
         }
       }

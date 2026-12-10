@@ -93,6 +93,20 @@ describe("arbitrary Tailwind values in apps", () => {
     expect(await findings(string(classes))).toEqual([RULE]);
   });
 
+  it.each([
+    "bg-primary/[0.15]",
+    "bg-primary/[.15]",
+    "bg-primary/[15%]",
+    "bg-primary/[var(--alpha)]",
+    "bg-(--brand)/[0.15]",
+    "text-body-md/[1.7]",
+    "hover:bg-primary/[0.15]",
+    "!bg-primary/[0.15]",
+    "bg-primary/[0.15]!",
+  ])("rejects the bracketed modifier in %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
   it("reports every arbitrary value in a class string", async () => {
     expect(await findings(string("p-[13px] m-[7px]"))).toEqual([RULE, RULE]);
   });
@@ -130,6 +144,9 @@ describe("arbitrary Tailwind values in apps", () => {
     "items[0]",
     "[a-z:]",
     "[::1]",
+    "api-keys/[id]",
+    "blog-posts/[...slug]",
+    "blog-posts/[[...slug]]",
   ])("accepts %s", async (classes) => {
     expect(await findings(string(classes))).toEqual([]);
   });
@@ -171,6 +188,13 @@ describe("the raw design value message", () => {
     for (const { message } of ours) {
       expect(message).toContain(`Use a ${kind} Brand token`);
     }
+  });
+
+  it("points a bracketed modifier to the scale", async () => {
+    const [message] = await lintMessages(APP_FILE, string("bg-primary/[0.15]"));
+
+    expect(message?.message).toContain("`bg-primary/[0.15]`");
+    expect(message?.message).toContain("such as `bg-primary/15`");
   });
 
   it("points to DESIGN.md when no kind of token matches", async () => {
