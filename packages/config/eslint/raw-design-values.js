@@ -10,27 +10,40 @@ const COLOR_FUNCTION = /\b(?:rgba?|hsla?|oklch)\(/i;
 /** A utility whose value is written in brackets, such as `p-[13px]`. */
 const ARBITRARY_UTILITY = /^!?-?[a-z][a-z0-9-]*-\[.+\](?:\/\S+)?!?$/;
 
+/** A whole declaration written in brackets, such as `[padding:13px]`. */
+const ARBITRARY_PROPERTY =
+  /^!?\[(?:--[\w-]+|-?[a-z][a-z-]*):[^:\]].*\](?:\/\S+)?!?$/;
+
 /** Stands in for `${…}`, so a class or color split by one is still seen. */
 const INTERPOLATION = "${}";
 
 const COLOR_TOKEN = "a color Brand token, such as `bg-primary`";
+const RADIUS_TOKEN = "a radius Brand token, such as `rounded-md`";
+const TYPOGRAPHY_TOKEN = "a typography Brand token, such as `text-body-md`";
+const SPACING_TOKEN = "a spacing Brand token, such as `p-md`";
 
-/** The Brand token that replaces an arbitrary value, by utility name. */
-const TOKENS_BY_UTILITY = [
-  {
-    utility: /^rounded-/,
-    token: "a radius Brand token, such as `rounded-md`",
-  },
+/**
+ * The Brand token that replaces an arbitrary value, by utility name
+ * (`p-[…]`) or by CSS property (`[padding:…]`).
+ */
+const TOKENS_BY_NAME = [
+  { utility: /^rounded-/, property: /radius$/, token: RADIUS_TOKEN },
   {
     utility: /^(?:text|font|leading|tracking)-/,
-    token: "a typography Brand token, such as `text-body-md`",
+    property: /^(?:font|line-height$|letter-spacing$)/,
+    token: TYPOGRAPHY_TOKEN,
   },
   {
     utility:
       /^(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy]|(?:(?:min|max)-)?[wh]|size)-/,
-    token: "a spacing Brand token, such as `p-md`",
+    property: /^(?:padding|margin|gap|(?:(?:min|max)-)?(?:width|height))/,
+    token: SPACING_TOKEN,
   },
-  { utility: /^(?:bg|fill|stroke)-/, token: COLOR_TOKEN },
+  {
+    utility: /^(?:bg|fill|stroke)-/,
+    property: /^(?:background(?:-color)?|fill|stroke)$|color$/,
+    token: COLOR_TOKEN,
+  },
 ];
 
 /**
@@ -62,7 +75,10 @@ const tokenFor = (utility) => {
   if (findColor(utility)) return COLOR_TOKEN;
 
   const name = utility.replace(/^[!-]+/, "");
-  const match = TOKENS_BY_UTILITY.find((kind) => kind.utility.test(name));
+  const property = /^\[([a-z-]+):/.exec(name)?.[1];
+  const match = TOKENS_BY_NAME.find((kind) =>
+    property ? kind.property.test(property) : kind.utility.test(name),
+  );
 
   return match?.token ?? "a Brand token";
 };
@@ -93,7 +109,10 @@ const noRawDesignValues = {
       // Tailwind builds a class from any string, so every string is checked.
       for (const className of text.split(/\s+/)) {
         const utility = utilityOf(className);
-        if (ARBITRARY_UTILITY.test(utility)) {
+        if (
+          ARBITRARY_UTILITY.test(utility) ||
+          ARBITRARY_PROPERTY.test(utility)
+        ) {
           context.report({
             node,
             messageId: "arbitrary",

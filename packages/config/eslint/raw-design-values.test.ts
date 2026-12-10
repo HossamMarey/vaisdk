@@ -81,6 +81,18 @@ describe("arbitrary Tailwind values in apps", () => {
     expect(await findings(string(classes))).toEqual([RULE]);
   });
 
+  it.each([
+    "[padding:13px]",
+    "[mask-type:luminance]",
+    "[--gutter:13px]",
+    "[-webkit-line-clamp:3]",
+    "hover:[padding:13px]",
+    "![padding:13px]",
+    "[padding:13px]!",
+  ])("rejects the arbitrary property %s", async (classes) => {
+    expect(await findings(string(classes))).toEqual([RULE]);
+  });
+
   it("reports every arbitrary value in a class string", async () => {
     expect(await findings(string("p-[13px] m-[7px]"))).toEqual([RULE, RULE]);
   });
@@ -111,10 +123,13 @@ describe("arbitrary Tailwind values in apps", () => {
     "data-[state=open]:bg-muted",
     "has-[>svg]:px-sm",
     "[&_svg]:size-4",
+    "[&:hover]:p-md",
     // Not class names.
     "/blog/post-[slug]",
     "[a-z]+-[0-9]",
     "items[0]",
+    "[a-z:]",
+    "[::1]",
   ])("accepts %s", async (classes) => {
     expect(await findings(string(classes))).toEqual([]);
   });
@@ -140,6 +155,14 @@ describe("the raw design value message", () => {
     ["rounded-t-[7px]", "radius"],
     ["text-[13px]", "typography"],
     ["leading-[1.7]", "typography"],
+    ["[padding:13px]", "spacing"],
+    ["[margin-inline-start:3px]", "spacing"],
+    ["[max-width:700px]", "spacing"],
+    ["[border-radius:7px]", "radius"],
+    ["[font-size:13px]", "typography"],
+    ["[line-height:1.7]", "typography"],
+    ["[color:red]", "color"],
+    ["[background-color:red]", "color"],
   ])("for %s points to a %s Brand token", async (value, kind) => {
     const messages = await lintMessages(APP_FILE, string(value));
     const ours = messages.filter(({ ruleId }) => ruleId === RULE);
