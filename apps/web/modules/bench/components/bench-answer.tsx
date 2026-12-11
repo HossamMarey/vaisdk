@@ -15,7 +15,10 @@ import {
   NaiveMarkdown,
 } from "@sahm/markdown/react";
 
-import { MARKDOWN_COMPONENTS } from "@/common/components/features/markdown/markdown-components";
+import {
+  MARKDOWN_BLOCK_CLASS,
+  MARKDOWN_COMPONENTS,
+} from "@/common/components/features/markdown/markdown-components";
 
 import type { BenchAnswerHandle, BenchMode } from "../types/bench.types";
 
@@ -68,6 +71,7 @@ export const BenchAnswer = ({
           <Renderer
             text={answer.text}
             isStreaming={answer.isStreaming}
+            blockClassName={MARKDOWN_BLOCK_CLASS}
             components={MARKDOWN_COMPONENTS}
             onBlockRender={onBlockRender}
           />
