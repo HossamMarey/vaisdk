@@ -53,14 +53,15 @@ const ask = async ({ user }: Chat, text: string) => {
 
 /** The Edit button under the person's Message that says this. */
 const getEditButton = (text: string) => {
-  const message = screen
+  const row = screen
     .getAllByRole("article", { name: "You" })
-    .find((article) => article.textContent === text);
+    .find((article) => article.textContent === text)
+    ?.closest<HTMLElement>("[role='listitem']");
 
-  if (!message?.parentElement) {
+  if (!row) {
     throw new Error(`There is no Message that says ${text}`);
   }
-  return within(message.parentElement).getByRole("button", { name: "Edit" });
+  return within(row).getByRole("button", { name: "Edit" });
 };
 
 const queryButtons = () =>
