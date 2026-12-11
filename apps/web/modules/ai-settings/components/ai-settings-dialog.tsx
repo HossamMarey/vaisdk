@@ -5,6 +5,7 @@ import { useRef } from "react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import {
   Dialog,
@@ -58,19 +59,20 @@ export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button
-          ref={triggerRef}
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          aria-label={copy.openLabel}
-          title={copy.openLabel}
-          className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
-        >
-          <Settings className="size-lg" aria-hidden="true" />
-        </Button>
-      </DialogTrigger>
+      <IconTooltip label={copy.openLabel}>
+        <DialogTrigger asChild>
+          <Button
+            ref={triggerRef}
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label={copy.openLabel}
+            className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
+          >
+            <Settings className="size-lg" aria-hidden="true" />
+          </Button>
+        </DialogTrigger>
+      </IconTooltip>
       <DialogContent
         closeLabel={copy.closeLabel}
         // Focus hasn't moved into the dialog yet, so this is what opened it.

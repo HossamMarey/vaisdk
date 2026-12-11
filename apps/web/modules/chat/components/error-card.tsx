@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 
+import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 
 export type ErrorCardAction = {
@@ -55,16 +56,18 @@ export const ErrorCard = ({
     </div>
     <div className="ms-auto flex flex-wrap justify-end gap-sm empty:hidden">
       {actions.map(({ label, icon: ActionIcon, onClick, isDisabled }) => (
-        <button
+        <Button
           key={label}
           type="button"
+          variant="outline"
+          size="lg"
           onClick={onClick}
           disabled={isDisabled}
-          className="inline-flex min-h-9 items-center gap-sm rounded-md border border-border bg-surface px-md py-xs font-label text-label leading-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-on-disabled motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+          className="min-h-9 gap-sm rounded-md border-border bg-surface px-md py-xs font-label text-label leading-label text-on-surface hover:bg-surface-muted dark:bg-surface dark:hover:bg-surface-muted motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
         >
           <ActionIcon className="size-lg shrink-0" aria-hidden="true" />
           {label}
-        </button>
+        </Button>
       ))}
     </div>
   </div>

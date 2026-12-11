@@ -6,6 +6,7 @@ import { Pencil } from "lucide-react";
 import { CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import type { Locale } from "@/config/locales.const";
 
@@ -38,17 +39,18 @@ export const UserMessageActions = ({
   return (
     <div className="flex h-9 justify-end pointer-coarse:h-touch-target">
       {isAnswering ? null : (
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          type="button"
-          aria-label={copy.editLabel}
-          title={copy.editLabel}
-          onClick={() => onEdit(messageId)}
-          className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none"
-        >
-          <Pencil className="size-lg" aria-hidden="true" />
-        </Button>
+        <IconTooltip label={copy.editLabel}>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            type="button"
+            aria-label={copy.editLabel}
+            onClick={() => onEdit(messageId)}
+            className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
+          >
+            <Pencil className="size-lg" aria-hidden="true" />
+          </Button>
+        </IconTooltip>
       )}
     </div>
   );
