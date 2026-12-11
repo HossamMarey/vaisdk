@@ -70,7 +70,6 @@ export const CodeBlockView = ({
             size="sm"
             aria-pressed={isWrapped}
             aria-label={copy.wrapLinesAriaLabel}
-            title={copy.wrapLinesAriaLabel}
             onClick={handleToggleWrap}
             className={cn(
               "rounded-md transition-colors duration-150 motion-reduce:transition-none",

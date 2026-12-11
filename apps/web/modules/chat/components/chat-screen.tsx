@@ -7,6 +7,7 @@ import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
+import { TooltipProvider } from "@/common/components/ui/tooltip";
 import type { Locale } from "@/config/locales.const";
 import {
   AiSettingsDialog,
@@ -348,8 +349,10 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
 
 export const ChatScreen = (props: ChatScreenProps) => (
   <LocaleProvider locale={props.locale}>
-    <AiSettingsProvider>
-      <Chat {...props} />
-    </AiSettingsProvider>
+    <TooltipProvider>
+      <AiSettingsProvider>
+        <Chat {...props} />
+      </AiSettingsProvider>
+    </TooltipProvider>
   </LocaleProvider>
 );

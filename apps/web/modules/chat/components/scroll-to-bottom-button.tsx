@@ -6,6 +6,7 @@ import { useStore } from "zustand";
 
 import { CHAT_COPY } from "@sahm/i18n";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import type { Locale } from "@/config/locales.const";
@@ -47,24 +48,31 @@ export const ScrollToBottomButton = ({
     }
   };
 
+  const button = (
+    <Button
+      variant="outline"
+      size="lg"
+      type="button"
+      aria-label={hasNewContent ? undefined : copy.scrollToBottomLabel}
+      onClick={handleClick}
+      className={cn(
+        "pointer-events-auto min-w-9 rounded-full bg-surface-elevated text-on-surface shadow-md hover:bg-surface-muted dark:bg-surface-elevated dark:hover:bg-surface-muted motion-reduce:transition-none",
+        hasNewContent &&
+          "px-md font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar",
+      )}
+    >
+      <ArrowDown className="size-lg" aria-hidden="true" />
+      {hasNewContent ? copy.newContentLabel : null}
+    </Button>
+  );
+
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-sm flex justify-center">
-      <Button
-        variant="outline"
-        size="lg"
-        type="button"
-        aria-label={hasNewContent ? undefined : copy.scrollToBottomLabel}
-        title={copy.scrollToBottomLabel}
-        onClick={handleClick}
-        className={cn(
-          "pointer-events-auto min-w-9 rounded-full bg-surface-elevated text-on-surface shadow-md hover:bg-surface-muted dark:bg-surface-elevated dark:hover:bg-surface-muted motion-reduce:transition-none pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target",
-          hasNewContent &&
-            "px-md font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar",
-        )}
-      >
-        <ArrowDown className="size-lg" aria-hidden="true" />
-        {hasNewContent ? copy.newContentLabel : null}
-      </Button>
+      {hasNewContent ? (
+        button
+      ) : (
+        <IconTooltip label={copy.scrollToBottomLabel}>{button}</IconTooltip>
+      )}
     </div>
   );
 };

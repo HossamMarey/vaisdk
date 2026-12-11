@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 
 import { STARTER_SUGGESTIONS } from "@sahm/shared";
 
+import { Button } from "@/common/components/ui/button";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 interface StarterSuggestionsProps {
@@ -34,19 +35,20 @@ export const StarterSuggestions = ({
       <ul className="grid grid-cols-1 gap-sm sm:grid-cols-2">
         {ordered.map((suggestion) => (
           <li key={suggestion.id} className="min-w-0">
-            <button
+            <Button
               type="button"
+              variant="outline"
               lang={suggestion.language}
               dir={LOCALE_DIRECTIONS[suggestion.language]}
               onClick={() => onSelect(suggestion.prompt)}
-              className="group flex h-full w-full cursor-pointer items-start justify-between gap-sm rounded-lg border border-border bg-surface-elevated px-lg py-md text-start font-body-sm text-body-sm leading-body-sm tracking-body-sm text-on-surface transition-colors duration-150 hover:border-primary/40 hover:bg-surface-muted active:bg-accent/50 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:min-h-touch-target rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar rtl:tracking-body-sm-ar motion-reduce:transition-none"
+              className="group h-full w-full items-start justify-between gap-sm rounded-lg border-border bg-surface-elevated px-lg py-md text-start font-body-sm text-body-sm leading-body-sm font-normal tracking-body-sm whitespace-normal text-on-surface hover:border-primary/40 hover:bg-surface-muted active:bg-accent/50 dark:bg-surface-elevated dark:hover:bg-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar rtl:tracking-body-sm-ar motion-reduce:transition-none"
             >
               <span className="min-w-0 flex-1">{suggestion.prompt}</span>
               <ArrowUpRight
                 className="mt-xs size-lg shrink-0 text-on-surface-muted transition-colors duration-150 group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
                 aria-hidden="true"
               />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

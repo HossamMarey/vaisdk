@@ -12,6 +12,7 @@ import {
 
 import { CHAT_COPY } from "@sahm/i18n";
 
+import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
@@ -213,13 +214,15 @@ export const FoldableUserMessage = ({
       </div>
       {canFold ? (
         <div lang={locale} dir={LOCALE_DIRECTIONS[locale]} className="pt-sm">
-          <button
+          <Button
             ref={buttonRef}
             type="button"
+            variant="ghost"
+            size="sm"
             aria-expanded={isExpanded}
             aria-controls={contentId}
             onClick={handleToggle}
-            className="-ms-sm inline-flex cursor-pointer items-center gap-xs rounded-md px-sm py-xs font-label text-label leading-label font-medium text-on-surface-muted transition-colors duration-150 hover:bg-accent/50 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            className="-ms-sm h-auto rounded-md px-sm py-xs font-label text-label leading-label text-on-surface-muted hover:bg-accent/50 hover:text-on-surface dark:hover:bg-accent/50 motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <span>
               {isExpanded ? copy.showLessLabel : copy.showFullMessageLabel}
@@ -231,7 +234,7 @@ export const FoldableUserMessage = ({
                 isExpanded && "rotate-180",
               )}
             />
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

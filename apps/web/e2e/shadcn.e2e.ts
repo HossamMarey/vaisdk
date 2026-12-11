@@ -12,12 +12,26 @@ const ARABIC = { fontSize: 14, lineHeight: 14 * 1.55 };
 const LOCALES = {
   en: {
     badge: "Demo mode",
+    find: "Find in conversation",
+    settings: "AI settings",
+    composer: "Message",
+    send: "Send",
+    edit: "Edit",
+    copy: "Copy",
+    regenerate: "Regenerate",
     type: LATIN,
     otherLang: "ar",
     otherType: ARABIC,
   },
   ar: {
     badge: "الوضع التجريبي",
+    find: "البحث في المحادثة",
+    settings: "إعدادات الذكاء الاصطناعي",
+    composer: "الرسالة",
+    send: "إرسال",
+    edit: "تعديل",
+    copy: "نسخ",
+    regenerate: "إعادة التوليد",
     type: ARABIC,
     otherLang: "en",
     otherType: LATIN,
@@ -61,3 +75,76 @@ for (const [locale, expected] of Object.entries(LOCALES)) {
     await expectType(badge, expected.otherType);
   });
 }
+
+test.describe("button touch targets on a touch screen", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  const expectAtLeast44 = async (target: Locator, label: string) => {
+    const box = await target.boundingBox();
+    expect(box, label).not.toBeNull();
+    expect(box?.width ?? 0, `${label} width`).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0, `${label} height`).toBeGreaterThanOrEqual(44);
+  };
+
+  for (const [locale, expected] of Object.entries(LOCALES)) {
+    test(`every shared Button is at least 44px in /${locale}/chat`, async ({
+      page,
+    }) => {
+      await saveSettings(page, { mode: "demo" });
+      await page.goto(`/${locale}/chat`);
+
+      await expectAtLeast44(
+        page.getByRole("button", { name: expected.find }),
+        "find",
+      );
+      await expectAtLeast44(
+        page.getByRole("button", { name: expected.settings }),
+        "settings",
+      );
+
+      // Every visible shared Button on the empty screen (header + starter suggestions).
+      const initialButtons = page.locator("button[data-slot='button']:visible");
+      const initialCount = await initialButtons.count();
+      expect(initialCount).toBeGreaterThan(2);
+      for (let index = 0; index < initialCount; index += 1) {
+        await expectAtLeast44(
+          initialButtons.nth(index),
+          `initial button ${index}`,
+        );
+      }
+
+      // Send a message so Message and Answer actions appear too.
+      const composer = page.getByRole("textbox", { name: expected.composer });
+      await composer.tap();
+      await page.keyboard.type("hello");
+      await page.getByRole("button", { name: expected.send }).tap();
+
+      await expect(
+        page.getByRole("button", { name: expected.regenerate }),
+      ).toBeVisible({ timeout: 30_000 });
+
+      await expectAtLeast44(
+        page.getByRole("button", { name: expected.edit }),
+        "edit",
+      );
+      await expectAtLeast44(
+        page.getByRole("button", { name: expected.copy }).first(),
+        "copy",
+      );
+      await expectAtLeast44(
+        page.getByRole("button", { name: expected.regenerate }),
+        "regenerate",
+      );
+
+      const postButtons = page.locator("button[data-slot='button']:visible");
+      const postCount = await postButtons.count();
+      for (let index = 0; index < postCount; index += 1) {
+        await expectAtLeast44(postButtons.nth(index), `post button ${index}`);
+      }
+    });
+  }
+});

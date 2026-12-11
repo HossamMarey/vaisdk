@@ -6,6 +6,7 @@ import { useStore } from "zustand";
 
 import { CHAT_COPY } from "@sahm/i18n";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 import type { Locale } from "@/config/locales.const";
@@ -75,7 +76,7 @@ export const QueuedMessages = ({
             size="lg"
             type="button"
             onClick={handleSend}
-            className="rounded-md font-label text-label leading-label text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            className="rounded-md font-label text-label leading-label text-on-surface motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <SendHorizontal
               className="size-lg rtl:-scale-x-100"
@@ -106,30 +107,32 @@ export const QueuedMessages = ({
             >
               {text}
             </p>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              type="button"
-              aria-label={copy.editLabel}
-              aria-describedby={`${idPrefix}-${id}`}
-              title={copy.editLabel}
-              onClick={() => onEdit(id)}
-              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none"
-            >
-              <Pencil className="size-lg" aria-hidden="true" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              type="button"
-              aria-label={copy.removeQueuedLabel}
-              aria-describedby={`${idPrefix}-${id}`}
-              title={copy.removeQueuedLabel}
-              onClick={() => handleRemove(id)}
-              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:size-touch-target motion-reduce:transition-none"
-            >
-              <X className="size-lg" aria-hidden="true" />
-            </Button>
+            <IconTooltip label={copy.editLabel}>
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                type="button"
+                aria-label={copy.editLabel}
+                aria-describedby={`${idPrefix}-${id}`}
+                onClick={() => onEdit(id)}
+                className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+              >
+                <Pencil className="size-lg" aria-hidden="true" />
+              </Button>
+            </IconTooltip>
+            <IconTooltip label={copy.removeQueuedLabel}>
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                type="button"
+                aria-label={copy.removeQueuedLabel}
+                aria-describedby={`${idPrefix}-${id}`}
+                onClick={() => handleRemove(id)}
+                className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+              >
+                <X className="size-lg" aria-hidden="true" />
+              </Button>
+            </IconTooltip>
           </li>
         ))}
       </ol>
