@@ -219,6 +219,7 @@ export const ToolCallCard = ({ toolName, status, onRetry }: ToolCallCardProps) =
 ### 3.4 Code rules
 
 - **Types:** `import type` for type-only imports. No `any`, no non-null `!` without a comment. Validate everything from outside (API, env, localStorage, LLM chart JSON) with Zod.
+- **shadcn first:** use a shadcn component wherever one fits; build your own only after searching shadcn and finding none (ADR 0009).
 - **Components:** small and focused (aim < 150 lines). Extract logic into hooks; components mostly render.
 - **State:** server data in TanStack Query; shared client state in Zustand stores; local UI state in `useState`. No server data copied into stores.
 - **Imports:** path alias `@/` for app code, `@sahm/*` for workspace packages. Order: external → `@sahm/*` → `@/` → relative (auto-sorted by the linter).
@@ -510,6 +511,46 @@ Acceptance
 
 ---
 
+### Phase 4.5 — shadcn components (≈ 6–8 h)
+
+Replace today's hand-built components with shadcn's (ADR 0009), so the UI is easier to build and change, and so Phases 5 and 6 start from it. People see the same features; small changes to the look are fine where shadcn's is as good.
+
+**Set up**
+- Make shadcn's CLI output work with as few edits as possible. Today two rules get in the way; the spec settles both before any component is replaced:
+  - Lint bans values in brackets (`max-w-[80%]`), which most shadcn components use. Suggested: allow them in `common/components/ui/` only, and still ban raw colors there.
+  - The spacing tokens `xs`–`3xl` replace Tailwind's widths of the same names, so shadcn's `max-w-sm` comes out 8px wide. Suggested: give `max-w-*` its usual widths back.
+- Add `DirectionProvider`, so menus and arrow keys follow the UI locale's direction.
+- A lint rule that rejects plain `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>` and `<table>`, and imports from `radix-ui`, outside `common/components/ui/`.
+
+**Replace**
+
+| Today | shadcn |
+|---|---|
+| Cut-down `button`, `dialog`, `dropdown-menu` | The full versions |
+| API key form, provider field | `field`, `input-group`, `native-select` |
+| Model and effort picker triggers, starter suggestions, composer buttons | `button`, with `tooltip` on icon-only ones |
+| Composer frame, its plain box, find bar | `input-group`, `textarea` |
+| Message bubbles | `message`, `bubble` |
+| Reasoning, Tool call card, folded Messages | `trace`, `collapsible` |
+| Source chip, sources list, queued Messages | `hover-card`, `item` |
+| Error cards | `alert` |
+| Demo mode badge | `badge` |
+| Code block's frame and header | `code-block` (Shiki stays) |
+| Tables in Answers and on the bench page | `table` |
+| Charts | `chart` (Recharts stays) |
+| Diagram and chart placeholders | `skeleton` |
+
+**Stays ours:** the Markdown engine, the Tiptap editor, the virtualised history, follow-scroll, find's search and highlights, Mermaid. shadcn's `message-scroller` keeps every Message on the page, so it doesn't replace the virtualised history.
+
+Acceptance
+- No plain control or direct Radix import is left outside `common/components/ui/`, and lint keeps it so.
+- Every Phase 2–4 behaviour still works: the unit and Playwright tests pass, changed only where the markup they look for changed.
+- `/en` and `/ar`, 1440px and 390px, light and dark look right, with no script policy violations. Touch targets are at least 44px.
+- The bench page's numbers are no worse than before.
+- Adding a shadcn component Sahm doesn't have yet takes one command, and it shows in the brand's colors and fonts.
+
+---
+
 ### Phase 5 — Arabic / English & RTL (≈ 4–6 h)
 
 - `next-intl` with locale-prefixed routes `/ar/...` and `/en/...`; `<html lang dir>` set from the locale in the `[locale]` layout. Language switcher in the header that preserves the current chat.
@@ -595,9 +636,10 @@ Acceptance
 | 2 | Phase 2 + Phase 2.5 (real AI with BYOK, model controls, errors) |
 | 3 | Phase 3 (Markdown engine + tests + bench page) |
 | 4–5 | Phase 4 (scroll, composer, queue, find) |
-| 6 | Phase 5 + start of Phase 6 |
-| 7 | Phase 6, deploy, README, GIF → **apply** |
-| 8–9 (optional) | Phase 7 Expo app → send a follow-up email with the mobile clip |
+| 6 | Phase 4.5 (shadcn components) |
+| 7 | Phase 5 + start of Phase 6 |
+| 8 | Phase 6, deploy, README, GIF → **apply** |
+| 9–10 (optional) | Phase 7 Expo app → send a follow-up email with the mobile clip |
 
 If time is short, deploy after Day 3 (chat + BYOK + Markdown engine already impress) and apply, then keep pushing improvements to the same link.
 
