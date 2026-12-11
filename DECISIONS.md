@@ -335,6 +335,24 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** after the shadcn replacements (#67), a hand-built control is the one way the old duplication comes back. A rule named `ui/…` rather than `sahm/…` because ESLint rejects a second `sahm` plugin object.
 - **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name what to use per element.
 
+## Interface numbers use Western digits in both locales
+
+- **Decision:** the interface writes numbers with `Intl.NumberFormat` for the **UI locale**, with Western digits (0–9) in Arabic too. `INTL_LOCALES` in `apps/web/config/locales.const.ts` gives the formatter `ar-u-nu-latn` and `en-u-nu-latn`, so plural rules and separators still follow the language. Interface code formats a number with `formatNumber` or passes it to a message (`{count}`), never `Intl.NumberFormat(locale)` with the bare locale. **Answer** text is never rewritten: digits appear as the model wrote them.
+- **Why:** most Arabic tech products show 0–9, and **Answers**, code and model names already do, so one digit style keeps a page from mixing two.
+- **Alternatives:** Arabic-Indic digits (٠–٩) in Arabic; rejected, they'd sit next to Western digits in every **Answer** and model name.
+
+## `next-intl` runs without its middleware
+
+- **Decision:** `next-intl` supplies message lookup, ICU plurals and rich-text tags only. Its middleware and `getRequestConfig` plugin aren't used. `LocaleProvider` (a Client Component) puts the active catalogue in `NextIntlClientProvider`, and Server Components read messages through `getTranslator` (`createTranslator`).
+- **Why:** locale detection stays where it is, so the nonce Content-Security-Policy that `proxy.ts` sets is untouched, and `[locale]` in the address stays the one source of the **UI locale**. The middleware would add a second place that decides the locale and rewrites requests.
+- **Alternatives:** `next-intl`'s middleware and request config; rejected for the reasons above.
+
+## One lint rule for physical direction classes
+
+- **Decision:** `rtl/logical-classes` rejects `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`, `border-l`/`border-r`, `rounded-l`/`rounded-r` and the four corners (`tl`, `tr`, `bl`, `br`), `scroll-m`/`scroll-p` with `l` or `r`, and `float-`/`clear-` with `left` or `right`, in `apps/web`, with any variant prefix, `-` sign or `!`. Its message names the logical class (`md:-ml-2` → `md:-ms-2`). It checks every string and template, as `sahm/no-raw-design-values` does. It skips unit and browser tests only: the shadcn copies in `common/components/ui/` are covered too, because none of them needs a physical class today. An LTR island that really needs one adds a disable comment that says why. It doesn't apply to the mobile app.
+- **Why:** one physical class breaks the Arabic layout and nothing else notices (Phase 5, #79). A separate plugin name (`rtl/…`), because `ui/` already belongs to the `ui/shadcn-only` plugin object and ESLint rejects a second object under one name.
+- **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name the logical class per match. Letting the shadcn copies through; rejected, they are already logical, so an exception would only hide a regression. Directional icons (send, arrows, chevrons) are not linted: a test checks that they carry `rtl:-scale-x-100` and the others don't.
+
 ## Fonts load through `next/font`
 
 - **Decision:** the families named in `typography` of `DESIGN.md` (Latin, Arabic and mono) load through `next/font/google` in `apps/web/config/brand-fonts.const.ts`, which Next.js downloads at build time and serves from Sahm's own address. Each loader sets a `--font-family-<name>` variable on `<html>`, and the generated `theme.css` reads every `--font-*` family through that variable, with the Brand name as its fallback. The Google Fonts `<link>` tags and the two Google hosts in the Content-Security-Policy are gone. A test fails when a family or weight in the Brand tokens has no loader. The body takes the Arabic font by `body:lang(ar)`, not by `[dir="rtl"]`.
