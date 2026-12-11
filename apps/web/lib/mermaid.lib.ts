@@ -72,7 +72,7 @@ const createDrawingBoard = (): HTMLDivElement => {
   Object.assign(board.style, {
     position: "fixed",
     top: "0",
-    left: "-100000px",
+    insetInlineStart: "-100000px",
     width: "100vw",
     visibility: "hidden",
     pointerEvents: "none",

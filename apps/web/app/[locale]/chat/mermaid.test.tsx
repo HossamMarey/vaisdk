@@ -164,6 +164,8 @@ describe("Mermaid diagrams on the chat screen", () => {
 
     // In the page's flow it would make the page taller while Mermaid draws.
     expect(board?.style.position).toBe("fixed");
+    // Off the screen at the start of the line, so also in a right-to-left page.
+    expect(board?.style.insetInlineStart).toBe("-100000px");
     expect(board?.isConnected).toBe(false);
   });
 
