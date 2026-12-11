@@ -3,8 +3,8 @@ import Link from "next/link";
 
 import { components } from "@sahm/brand/components";
 import { tokens } from "@sahm/brand/tokens";
-import { APP_NAME, BRAND_GUIDE_COPY } from "@sahm/i18n";
 
+import { getTranslator } from "@/common/utils/get-translator.util";
 import type { Locale } from "@/config/locales.const";
 
 import {
@@ -24,7 +24,8 @@ interface BrandGuideProps {
 }
 
 export const BrandGuide = ({ locale }: BrandGuideProps) => {
-  const copy = BRAND_GUIDE_COPY[locale];
+  const t = getTranslator(locale, "brandGuide");
+  const tApp = getTranslator(locale, "app");
   const alternateLocale: Locale = locale === "en" ? "ar" : "en";
 
   const colorGroups = buildColorGroups(tokens.colors);
@@ -40,11 +41,11 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
   const componentCount = Object.keys(components).length;
 
   const sectionLinks = [
-    { href: "#colors", label: copy.nav.colors },
-    { href: "#typography", label: copy.nav.typography },
-    { href: "#spacing-radius", label: copy.nav.spacing },
-    { href: "#radius", label: copy.nav.radius },
-    { href: "#components", label: copy.nav.components },
+    { href: "#colors", label: t("nav.colors") },
+    { href: "#typography", label: t("nav.typography") },
+    { href: "#spacing-radius", label: t("nav.spacing") },
+    { href: "#radius", label: t("nav.radius") },
+    { href: "#components", label: t("nav.components") },
   ];
 
   return (
@@ -55,7 +56,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
             href={`/${locale}`}
             className="font-display text-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:tracking-heading-md-ar"
           >
-            {APP_NAME[locale]}
+            {tApp("name")}
           </Link>
 
           <div className="hidden items-center gap-xl text-body-sm font-medium text-on-surface-muted md:flex rtl:text-body-sm-ar">
@@ -84,7 +85,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
                   : "font-label text-label leading-label tracking-label"
               }
             >
-              {copy.switchLocaleLabel}
+              {t("switchLocaleLabel")}
             </span>
           </Link>
         </div>
@@ -105,41 +106,41 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
       <main className="mx-auto max-w-6xl px-lg py-2xl sm:px-xl sm:py-3xl">
         <header className="space-y-md border-b border-border pb-2xl">
           <h1 className="font-display text-display leading-display font-semibold tracking-display text-on-surface rtl:font-display-ar rtl:text-display-ar rtl:leading-display-ar rtl:tracking-display-ar">
-            {copy.pageTitle}
+            {t("pageTitle")}
           </h1>
           <p className="max-w-message-max-width text-body-lg leading-body-lg text-on-surface-muted rtl:text-body-lg-ar rtl:leading-body-lg-ar">
-            {copy.pageSummary}
+            {t("pageSummary")}
           </p>
           <p className="flex flex-wrap gap-x-xl gap-y-xs pt-xs text-body-sm text-on-surface-muted tabular-nums rtl:text-body-sm-ar">
             <span>
               <strong className="font-semibold text-on-surface">
                 {colorCount}
               </strong>{" "}
-              {copy.counts.colors}
+              {t("counts.colors")}
             </span>
             <span>
               <strong className="font-semibold text-on-surface">
                 {typographyCount}
               </strong>{" "}
-              {copy.counts.typography}
+              {t("counts.typography")}
             </span>
             <span>
               <strong className="font-semibold text-on-surface">
                 {spacingCount}
               </strong>{" "}
-              {copy.counts.spacing}
+              {t("counts.spacing")}
             </span>
             <span>
               <strong className="font-semibold text-on-surface">
                 {radiusCount}
               </strong>{" "}
-              {copy.counts.radius}
+              {t("counts.radius")}
             </span>
             <span>
               <strong className="font-semibold text-on-surface">
                 {componentCount}
               </strong>{" "}
-              {copy.counts.components}
+              {t("counts.components")}
             </span>
           </p>
         </header>

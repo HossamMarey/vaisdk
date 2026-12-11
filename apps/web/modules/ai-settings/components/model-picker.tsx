@@ -1,13 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Settings } from "lucide-react";
 
 import { tokens } from "@sahm/brand/tokens";
-import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { PROVIDERS } from "@sahm/shared";
 import type { ModelInfo, ProviderId } from "@sahm/shared";
 
-import { FilledCopy } from "@/common/components/features/filled-copy";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,7 +41,7 @@ export const ModelPicker = ({
   onSelectModel,
   onOpenSettings,
 }: ModelPickerProps) => {
-  const copy = AI_SETTINGS_COPY[locale];
+  const t = useTranslations("aiSettings");
   const provider = PROVIDERS[providerId];
   const dir = locale === "ar" ? "rtl" : "ltr";
 
@@ -50,7 +49,7 @@ export const ModelPicker = ({
     <DropdownMenu dir={dir} open={isOpen} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <PickerTrigger
-          aria-label={`${copy.modelLabel}: ${selectedModel.name}`}
+          aria-label={`${t("modelLabel")}: ${selectedModel.name}`}
           className="max-w-full min-w-0"
         >
           <bdi dir="ltr" lang="en" className="truncate">
@@ -66,11 +65,14 @@ export const ModelPicker = ({
         className="w-popover-width p-sm"
       >
         <DropdownMenuLabel>
-          <FilledCopy template={copy.modelsHeading}>
-            <bdi dir="ltr" lang="en">
-              {provider.name}
-            </bdi>
-          </FilledCopy>
+          {t.rich("modelsHeading", {
+            provider: provider.name,
+            ltr: (chunks) => (
+              <bdi dir="ltr" lang="en">
+                {chunks}
+              </bdi>
+            ),
+          })}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={selectedModel.id}
@@ -90,7 +92,7 @@ export const ModelPicker = ({
             className="size-md shrink-0 text-on-surface-muted"
             aria-hidden="true"
           />
-          <span>{copy.openLabel}</span>
+          <span>{t("openLabel")}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

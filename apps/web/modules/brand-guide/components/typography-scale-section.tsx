@@ -1,5 +1,6 @@
-import { BRAND_GUIDE_COPY } from "@sahm/i18n";
+import { MESSAGES } from "@sahm/i18n";
 
+import { getTranslator } from "@/common/utils/get-translator.util";
 import type { Locale } from "@/config/locales.const";
 
 import type {
@@ -62,15 +63,16 @@ export const TypographyScaleSection = ({
   pairs,
   locale,
 }: TypographyScaleSectionProps) => {
-  const copy = BRAND_GUIDE_COPY[locale].typography;
-  const specimens: Readonly<Record<string, string>> = copy.specimens;
+  const t = getTranslator(locale, "brandGuide.typography");
+  const specimens: Readonly<Record<string, string>> =
+    MESSAGES[locale].brandGuide.typography.specimens;
 
   return (
     <section
       id="typography"
       className="scroll-mt-lg space-y-xl md:scroll-mt-composer-height"
     >
-      <SectionHeading title={copy.heading} description={copy.description} />
+      <SectionHeading title={t("heading")} description={t("description")} />
 
       <div className="divide-y divide-border border-t border-b border-border">
         {pairs.map((pair) => {
@@ -85,7 +87,7 @@ export const TypographyScaleSection = ({
                     >
                       {pair.baseName}
                     </bdi>
-                    <span>{copy.codeLabel}</span>
+                    <span>{t("codeLabel")}</span>
                   </span>
                   <bdi dir="ltr" className="font-code tabular-nums">
                     {pair.latinSpec.fontFamily} · {pair.latinSpec.fontSize}px /{" "}
@@ -118,7 +120,7 @@ export const TypographyScaleSection = ({
                 <TypographySpecimen
                   tokenName={pair.baseName}
                   spec={pair.latinSpec}
-                  scriptLabel={copy.latinLabel}
+                  scriptLabel={t("latinLabel")}
                   specimenText={specimens[pair.baseName] ?? pair.baseName}
                   direction="ltr"
                 />
@@ -127,7 +129,7 @@ export const TypographyScaleSection = ({
                 <TypographySpecimen
                   tokenName={pair.arabicName}
                   spec={pair.arabicSpec}
-                  scriptLabel={copy.arabicLabel}
+                  scriptLabel={t("arabicLabel")}
                   specimenText={specimens[pair.arabicName] ?? pair.arabicName}
                   direction="rtl"
                 />

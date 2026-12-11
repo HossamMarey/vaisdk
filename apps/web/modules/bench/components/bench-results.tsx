@@ -1,4 +1,4 @@
-import { BENCH_COPY } from "@sahm/i18n";
+import { useTranslations } from "next-intl";
 
 import {
   Table,
@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/common/components/ui/table";
 import { cn } from "@/common/utils/cn.util";
+import { formatNumber } from "@/common/utils/format-number.util";
 import type { Locale } from "@/config/locales.const";
 
 import {
@@ -29,27 +30,24 @@ const MODES = ["memoized", "naive"] as const;
 
 /** What each way measured, side by side. */
 export const BenchResults = ({ locale, results }: BenchResultsProps) => {
-  const copy = BENCH_COPY[locale];
+  const t = useTranslations("bench");
   const format = (value: number, decimals = 0) =>
-    new Intl.NumberFormat(locale, {
-      maximumFractionDigits: decimals,
-    }).format(value);
-  const names = { memoized: copy.memoizedName, naive: copy.naiveName };
+    formatNumber(value, locale, { maximumFractionDigits: decimals });
+  const names = { memoized: t("memoizedName"), naive: t("naiveName") };
   const rows: [label: string, read: (result: BenchResult) => string][] = [
-    [copy.totalRendersLabel, ({ blocks }) => format(sumRenders(blocks).total)],
-    [copy.extraRendersLabel, ({ blocks }) => format(sumRenders(blocks).extra)],
+    [t("totalRendersLabel"), ({ blocks }) => format(sumRenders(blocks).total)],
+    [t("extraRendersLabel"), ({ blocks }) => format(sumRenders(blocks).extra)],
     [
-      copy.commitTimeLabel,
+      t("commitTimeLabel"),
       ({ averageCommitMs }) =>
         averageCommitMs === undefined
-          ? copy.commitTimeUnavailable
-          : copy.milliseconds.replace("{value}", format(averageCommitMs, 2)),
+          ? t("commitTimeUnavailable")
+          : t("milliseconds", { value: format(averageCommitMs, 2) }),
     ],
-    [copy.droppedFramesLabel, ({ droppedFrames }) => format(droppedFrames)],
+    [t("droppedFramesLabel"), ({ droppedFrames }) => format(droppedFrames)],
     [
-      copy.durationLabel,
-      ({ durationMs }) =>
-        copy.seconds.replace("{value}", format(durationMs / 1000, 1)),
+      t("durationLabel"),
+      ({ durationMs }) => t("seconds", { value: format(durationMs / 1000, 1) }),
     ],
   ];
   const isCommitTimeMissing = MODES.some(
@@ -59,7 +57,7 @@ export const BenchResults = ({ locale, results }: BenchResultsProps) => {
   return (
     <section aria-labelledby="bench-results-title" className="space-y-sm">
       <h2 id="bench-results-title" className={SECTION_TITLE_CLASS}>
-        {copy.resultsTitle}
+        {t("resultsTitle")}
       </h2>
       <Table className={TABLE_CLASS}>
         <TableHeader className="[&_tr]:border-b-0 [&_tr]:hover:bg-transparent">
@@ -71,7 +69,7 @@ export const BenchResults = ({ locale, results }: BenchResultsProps) => {
                 "h-auto font-semibold whitespace-normal",
               )}
             >
-              {copy.measureColumn}
+              {t("measureColumn")}
             </TableHead>
             {MODES.map((mode) => (
               <TableHead
@@ -111,7 +109,7 @@ export const BenchResults = ({ locale, results }: BenchResultsProps) => {
                       read(result)
                     ) : (
                       <span className="text-on-surface-muted">
-                        {copy.notRunLabel}
+                        {t("notRunLabel")}
                       </span>
                     )}
                   </TableCell>
@@ -122,7 +120,7 @@ export const BenchResults = ({ locale, results }: BenchResultsProps) => {
         </TableBody>
       </Table>
       {isCommitTimeMissing ? (
-        <p className={HINT_CLASS}>{copy.commitTimeHint}</p>
+        <p className={HINT_CLASS}>{t("commitTimeHint")}</p>
       ) : null}
     </section>
   );

@@ -1,8 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useId } from "react";
 
-import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { isProviderId, PROVIDERS } from "@sahm/shared";
 import type { ProviderId } from "@sahm/shared";
 
@@ -11,26 +11,21 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/common/components/ui/native-select";
-import type { Locale } from "@/config/locales.const";
 
 interface ProviderFieldProps {
-  locale: Locale;
   value: ProviderId;
   onChange: (provider: ProviderId) => void;
 }
 
 /** Chooses one of the Providers on the allowlist. */
-export const ProviderField = ({
-  locale,
-  value,
-  onChange,
-}: ProviderFieldProps) => {
+export const ProviderField = ({ value, onChange }: ProviderFieldProps) => {
   const id = useId();
+  const t = useTranslations("aiSettings");
 
   return (
     <Field className="gap-xs">
       <FieldLabel htmlFor={id} className="text-xs font-medium">
-        {AI_SETTINGS_COPY[locale].providerLabel}
+        {t("providerLabel")}
       </FieldLabel>
       <NativeSelect
         id={id}

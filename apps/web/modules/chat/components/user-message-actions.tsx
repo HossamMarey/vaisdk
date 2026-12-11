@@ -1,21 +1,19 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { Chat } from "@ai-sdk/react";
 import { Pencil } from "lucide-react";
 
-import { CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
-import type { Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 
 interface UserMessageActionsProps {
   chat: Chat<ChatMessage>;
   messageId: string;
-  locale: Locale;
   onEdit: (messageId: string) => void;
 }
 
@@ -27,24 +25,23 @@ interface UserMessageActionsProps {
 export const UserMessageActions = ({
   chat,
   messageId,
-  locale,
   onEdit,
 }: UserMessageActionsProps) => {
   const isAnswering = useChatSelector(
     chat,
     ({ status }) => status === "submitted" || status === "streaming",
   );
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
 
   return (
     <div className="flex h-9 justify-end pointer-coarse:h-touch-target">
       {isAnswering ? null : (
-        <IconTooltip label={copy.editLabel}>
+        <IconTooltip label={t("editLabel")}>
           <Button
             variant="ghost"
             size="icon-lg"
             type="button"
-            aria-label={copy.editLabel}
+            aria-label={t("editLabel")}
             onClick={() => onEdit(messageId)}
             className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
           >

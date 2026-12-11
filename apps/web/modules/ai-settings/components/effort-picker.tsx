@@ -1,9 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Gauge } from "lucide-react";
 
 import { tokens } from "@sahm/brand/tokens";
-import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { EFFORTS } from "@sahm/shared";
 import type { Effort } from "@sahm/shared";
 
@@ -34,21 +34,21 @@ export const EffortPicker = ({
   effort,
   onSelectEffort,
 }: EffortPickerProps) => {
-  const copy = AI_SETTINGS_COPY[locale];
+  const t = useTranslations("aiSettings");
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
     <DropdownMenu dir={dir}>
       <DropdownMenuTrigger asChild>
         <PickerTrigger
-          aria-label={`${copy.effortLabel}: ${copy.efforts[effort]}`}
+          aria-label={`${t("effortLabel")}: ${t(`efforts.${effort}`)}`}
           className="shrink-0"
         >
           <Gauge
             className="size-md shrink-0 text-on-surface-muted"
             aria-hidden="true"
           />
-          <span>{copy.efforts[effort]}</span>
+          <span>{t(`efforts.${effort}`)}</span>
         </PickerTrigger>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -58,7 +58,7 @@ export const EffortPicker = ({
         collisionPadding={tokens.spacing.sm}
         className="w-popover-width p-sm"
       >
-        <DropdownMenuLabel>{copy.effortLabel}</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("effortLabel")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={effort}
           onValueChange={(value) => {
@@ -69,7 +69,7 @@ export const EffortPicker = ({
         >
           {EFFORTS.map((level) => (
             <DropdownMenuRadioItem key={level} value={level}>
-              {copy.efforts[level]}
+              {t(`efforts.${level}`)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

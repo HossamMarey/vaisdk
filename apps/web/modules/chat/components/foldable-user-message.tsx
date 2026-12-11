@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import {
   type FocusEvent,
@@ -9,8 +10,6 @@ import {
   useRef,
   useState,
 } from "react";
-
-import { CHAT_COPY } from "@sahm/i18n";
 
 import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
@@ -93,7 +92,7 @@ export const FoldableUserMessage = ({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pendingAnchorRef = useRef<PendingScrollAnchor | null>(null);
   const contentId = useId();
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
 
   useLayoutEffect(() => {
     const inner = innerRef.current;
@@ -225,7 +224,7 @@ export const FoldableUserMessage = ({
             className="-ms-sm h-auto rounded-md px-sm py-xs font-label text-label leading-label text-on-surface-muted hover:bg-accent/50 hover:text-on-surface dark:hover:bg-accent/50 motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <span>
-              {isExpanded ? copy.showLessLabel : copy.showFullMessageLabel}
+              {isExpanded ? t("showLessLabel") : t("showFullMessageLabel")}
             </span>
             <ChevronDown
               aria-hidden="true"

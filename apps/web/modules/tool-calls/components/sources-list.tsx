@@ -1,6 +1,5 @@
+import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
-
-import { TOOL_CALLS_COPY } from "@sahm/i18n";
 
 import {
   Item,
@@ -15,7 +14,7 @@ import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 import { SAFE_SOURCE_URL } from "../constants/source.const";
 import type { SourceLink } from "../types/tool-call.types";
-import { extractSourceHost } from "../utils/format-source-count.util";
+import { extractSourceHost } from "../utils/extract-source-host.util";
 
 interface SourcesListProps {
   sources: readonly SourceLink[];
@@ -27,20 +26,20 @@ export const SourcesList = ({ sources, locale }: SourcesListProps) => {
     return null;
   }
 
-  const copy = TOOL_CALLS_COPY[locale];
+  const t = useTranslations("toolCalls");
 
   return (
     <section
       lang={locale}
       dir={LOCALE_DIRECTIONS[locale]}
-      aria-label={copy.sourcesHeading}
+      aria-label={t("sourcesHeading")}
       className="mt-lg border-t border-border pt-md text-start"
     >
       <p className="mb-sm font-label text-label leading-label font-medium text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
-        {copy.sourcesHeading}
+        {t("sourcesHeading")}
       </p>
       <ItemGroup asChild className="grid grid-cols-1 gap-sm sm:grid-cols-2">
-        <ol aria-label={copy.sourcesHeading}>
+        <ol aria-label={t("sourcesHeading")}>
           {sources.map((source, index) => {
             const isSafeUrl = SAFE_SOURCE_URL.test(source.url);
             const content = (

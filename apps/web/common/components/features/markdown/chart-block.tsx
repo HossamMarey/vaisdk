@@ -1,9 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
 import { tokens } from "@sahm/brand/tokens";
-import { MARKDOWN_COPY } from "@sahm/i18n";
 import { type ChartSpec, parseChartSpec } from "@sahm/markdown";
 
 import { Skeleton } from "@/common/components/ui/skeleton";
@@ -215,7 +215,7 @@ export const ChartBlock = ({
   isLive,
 }: CodeFenceProps) => {
   const locale = useLocale();
-  const copy = MARKDOWN_COPY[locale];
+  const t = useTranslations("markdown");
   const dir = LOCALE_DIRECTIONS[locale];
   const isReducedMotion = useReducedMotion();
 
@@ -269,7 +269,7 @@ export const ChartBlock = ({
   return (
     <figure
       role="group"
-      aria-label={copy.chartRegionLabel}
+      aria-label={t("chartRegionLabel")}
       // `relative` so that the screen-reader table, which a table can't shrink
       // to a pixel, is cut off here and doesn't stretch the page.
       className="relative my-sm w-full max-w-full min-w-0 overflow-hidden rounded-md border border-border bg-surface-elevated p-md"
@@ -288,7 +288,7 @@ export const ChartBlock = ({
             dir={dir}
             lang={locale}
           >
-            <TableCaption>{copy.chartDataTableCaption}</TableCaption>
+            <TableCaption>{t("chartDataTableCaption")}</TableCaption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{spec.xKey}</TableHead>
@@ -319,7 +319,7 @@ export const ChartBlock = ({
         <ChartPlaceholder
           dir={dir}
           lang={locale}
-          label={copy.chartLoadingLabel}
+          label={t("chartLoadingLabel")}
         />
       )}
     </figure>
