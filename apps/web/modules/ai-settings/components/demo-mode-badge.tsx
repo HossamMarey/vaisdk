@@ -23,7 +23,11 @@ export const DemoModeBadge = ({ locale }: DemoModeBadgeProps) => {
 
   return (
     <div className="flex flex-wrap items-center gap-xs">
-      <Badge variant="outline" className="bg-muted text-muted-foreground">
+      {/* shadcn's fixed height clips an Arabic line, which is taller. */}
+      <Badge
+        variant="outline"
+        className="h-auto bg-muted text-muted-foreground"
+      >
         {copy.demoBadgeLabel}
       </Badge>
       <Button
