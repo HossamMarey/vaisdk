@@ -50,7 +50,13 @@ const openLongConversation = async (page: Page, locale: Locale = "en") => {
   await expect.poll(() => getDistanceFromBottom(page)).toBeLessThan(2);
 };
 
-/** Sends a Message, and stops its Answer so that nothing else arrives. */
+/**
+ * Sends a Message, and stops its Answer so that nothing else arrives. The
+ * Answer follows its streaming for as long as it takes Stop to land, which
+ * under load moves the Message's first lines out of view, and find starts at
+ * the first match in or below the view. So it ends scrolled back to the top,
+ * where "1 of N" is the first match, however long the Answer got.
+ */
 const sendAndStop = async (page: Page, text: string, locale: Locale = "en") => {
   const copy = LOCALES[locale];
   const composer = page.getByRole("textbox", { name: copy.composer });
@@ -59,6 +65,12 @@ const sendAndStop = async (page: Page, text: string, locale: Locale = "en") => {
   await page.getByRole("button", { name: /^(Send|إرسال)$/ }).click();
   await page.getByRole("button", { name: copy.stop }).click();
   await expect(page.getByRole("button", { name: copy.stop })).toHaveCount(0);
+  // As a person does, so that following lets go and doesn't take it back.
+  await getScrollArea(page).hover();
+  await page.mouse.wheel(0, -10_000);
+  await expect
+    .poll(() => getScrollArea(page).evaluate((area) => area.scrollTop))
+    .toBe(0);
 };
 
 /**
