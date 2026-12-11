@@ -402,6 +402,41 @@ test("keeps the reader's place when they open a folded Message", async ({
   expect(Math.abs((await message.boundingBox())!.y - top)).toBeLessThan(2);
 });
 
+test("goes on following when a fold closes with the view still at the bottom", async ({
+  page,
+}) => {
+  // Tall enough to show the end of an opened Message from the bottom.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openTallConversation(page);
+  const lines = Array.from({ length: 16 }, (_, line) => `Line ${line + 1}`);
+  await send(page, [QUESTION, ...lines].join("\n"));
+  const message = page.getByRole("article", { name: "You" }).last();
+  const showFull = message.getByRole("button", { name: "Show full message" });
+  await expect(showFull).toBeVisible();
+  await page.getByRole("button", { name: "Stop" }).click();
+  await waitForTheEnd(page);
+  await showFull.click();
+  await page.getByRole("button", { name: "Scroll to bottom" }).click();
+  await expectAtBottom(page);
+  const showLess = message.getByRole("button", { name: "Show less" });
+  await expect(showLess).toBeInViewport({ ratio: 1 });
+
+  await showLess.click();
+  await expect(showFull).toBeVisible();
+
+  // An Answer that arrives now is followed.
+  await expectAtBottom(page);
+  await page.getByRole("button", { name: "Regenerate" }).click();
+  await expect(getAnswers(page).last()).toContainText("component", {
+    timeout: 30_000,
+  });
+  await waitForGrowth(page, 600);
+  await expectAtBottom(page);
+  await expect(
+    page.getByRole("button", { name: /Scroll to bottom|New content/ }),
+  ).toBeHidden();
+});
+
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   const how = reducedMotion === "reduce" ? "at once" : "smoothly";
 

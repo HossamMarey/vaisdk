@@ -1,5 +1,3 @@
-import type { MouseEvent } from "react";
-
 /** Where an empty composer without focus is one line, as in `globals.css`. */
 const SMALL_SCREEN_QUERY = "(width < 40rem)";
 
@@ -8,7 +6,9 @@ const SMALL_SCREEN_QUERY = "(width < 40rem)";
  * focus from an empty composer, which shrinks it and moves the buttons above it
  * before the tap lands. So focus stays where it is.
  */
-export const keepComposerOpen = (event: MouseEvent): void => {
+export const keepComposerOpen = (
+  event: Pick<MouseEvent, "target" | "preventDefault">,
+): void => {
   if (
     typeof window.matchMedia === "function" &&
     window.matchMedia(SMALL_SCREEN_QUERY).matches &&

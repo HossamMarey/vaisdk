@@ -251,7 +251,9 @@ export const ChartBlock = ({
     <figure
       role="group"
       aria-label={copy.chartRegionLabel}
-      className="my-sm w-full max-w-full min-w-0 overflow-hidden rounded-md border border-border bg-surface-elevated p-md"
+      // `relative` so that the screen-reader table, which a table can't shrink
+      // to a pixel, is cut off here and doesn't stretch the page.
+      className="relative my-sm w-full max-w-full min-w-0 overflow-hidden rounded-md border border-border bg-surface-elevated p-md"
     >
       {spec && recharts ? (
         <>

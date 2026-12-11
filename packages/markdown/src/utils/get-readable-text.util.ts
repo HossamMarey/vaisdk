@@ -1,28 +1,11 @@
 import type { Element, Root, RootContent } from "hast";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkParse from "remark-parse";
-import remarkRehype from "remark-rehype";
-import { unified } from "unified";
 
-import { rawHtmlHandler } from "./raw-html-handler.util";
-import { rehypeCitations } from "./rehype-citations.util";
-import { rehypeSafeLinks } from "./rehype-safe-links.util";
-import { remarkKeepPrices } from "./remark-keep-prices.util";
-import { remarkNoReferences } from "./remark-no-references.util";
+import { createProcessor } from "./create-processor.util";
 import { repairIncomplete } from "./repair-incomplete.util";
 import { splitBlocks } from "./split-blocks.util";
 
 /** The renderer's own reading of Markdown, short of drawing math. */
-const processor = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath)
-  .use(remarkKeepPrices)
-  .use(remarkNoReferences)
-  .use(remarkRehype, { handlers: { html: rawHtmlHandler } })
-  .use(rehypeSafeLinks)
-  .use(rehypeCitations);
+const processor = createProcessor();
 
 /** Elements whose text is never read together with what's around it. */
 const BREAKING_TAGS = new Set([

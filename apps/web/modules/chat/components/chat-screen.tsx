@@ -22,6 +22,7 @@ import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { useKeyboardInset } from "../hooks/use-keyboard-inset";
 import { useMessageEdit } from "../hooks/use-message-edit";
 import { createChatTransport } from "../services/chat-transport.service";
+import { keepComposerOpen } from "../services/keep-composer-open.service";
 import { sendNextQueued } from "../services/send-next-queued.service";
 import { createMessageEditStore } from "../store/message-edit-store";
 import { MessageFoldProvider } from "../store/message-fold-provider";
@@ -30,7 +31,6 @@ import { createMessageQueueStore } from "../store/message-queue-store";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
-import { keepComposerOpen } from "../utils/keep-composer-open.util";
 import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
@@ -99,9 +99,9 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
     return last?.role === "assistant" && hasVisiblePart(last);
   });
   const { followScroll, areaRef, contentRef } = useFollowScroll(chat);
-  // Opening or closing a fold keeps the reader's place, so stop following.
+  // Opening or closing a fold keeps the reader's place.
   useEffect(
-    () => foldStore.subscribe(followScroll.release),
+    () => foldStore.subscribe(followScroll.keepPlace),
     [foldStore, followScroll],
   );
   const draftRef = useRef<ComposerDraft>(null);

@@ -1,6 +1,5 @@
+import { SAFE_SOURCE_URL } from "../constants/source.const";
 import type { SourceLink } from "../types/tool-call.types";
-
-const SAFE_SOURCE_URL = /^(?:https?|mailto):/i;
 
 /**
  * The Source that the marker `[number]` is a Citation of. Without one, the
