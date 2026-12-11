@@ -15,8 +15,9 @@ const DARK_SUFFIX = "-dark";
 
 /**
  * Each `--font-*` family, as the variable an app may set, then the Brand name.
- * A host such as `next/font` serves a family under a name of its own, so with
- * no variable set the Brand name is used, as before.
+ * A host such as `next/font` sets the variable to the family and a fallback
+ * fitted to its size, so a late font doesn't move the text. With none set, the
+ * Brand name is used, as before.
  */
 const withFontFamilyVariables = (css: string): string =>
   css.replaceAll(

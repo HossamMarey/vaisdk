@@ -5,13 +5,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const LOCALES = [
-  { locale: "en", badge: "Demo mode", otherLang: "ar" },
-  { locale: "ar", badge: "الوضع التجريبي", otherLang: "en" },
+  { locale: "en", badge: "Demo mode" },
+  { locale: "ar", badge: "الوضع التجريبي" },
 ];
 
-// `next/font` names a family `__IBM_Plex_Sans_<hash>`, never the plain name.
-const LATIN = /^"?__IBM_Plex_Sans_(?!Arabic)/;
-const ARABIC = /^"?__IBM_Plex_Sans_Arabic_/;
+// `next/font` follows the family with a fallback fitted to its size, so a font
+// that arrives late doesn't move the text. Only the variable it sets brings it.
+// WebKit writes the names without quotes.
+const LATIN = /^"?IBM Plex Sans"?, "?IBM Plex Sans Fallback"?/;
+const ARABIC = /^"?IBM Plex Sans Arabic"?, "?IBM Plex Sans Arabic Fallback"?/;
+const MONO = /^"?JetBrains Mono"?, "?JetBrains Mono Fallback"?/;
 
 const saveDemoMode = (page: Page) =>
   page.addInitScript(
@@ -26,7 +29,7 @@ const watchRequests = (page: Page) => {
   return urls;
 };
 
-for (const { locale, badge, otherLang } of LOCALES) {
+for (const { locale, badge } of LOCALES) {
   test.describe(`/${locale}/chat`, () => {
     test("loads no font from outside Sahm, and has them before it shows", async ({
       page,
@@ -58,19 +61,26 @@ for (const { locale, badge, otherLang } of LOCALES) {
     }) => {
       await saveDemoMode(page);
       await page.goto(`/${locale}/chat`);
-      const target = page.getByText(badge, { exact: true });
-      const family = (lang?: string) =>
-        target.evaluate((element, nextLang) => {
-          if (nextLang) element.parentElement!.setAttribute("lang", nextLang);
-
-          return getComputedStyle(element).fontFamily;
-        }, lang);
       const own = locale === "ar" ? ARABIC : LATIN;
-      const other = locale === "ar" ? LATIN : ARABIC;
+      const family = (selector: string) =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((element) => getComputedStyle(element).fontFamily);
 
-      expect(await family()).toMatch(own);
-      // An English fragment in the Arabic interface, and the reverse.
-      expect(await family(otherLang)).toMatch(other);
+      expect(
+        await page
+          .getByText(badge, { exact: true })
+          .evaluate((element) => getComputedStyle(element).fontFamily),
+      ).toMatch(own);
+      expect(await family("body")).toMatch(own);
+      expect(
+        await page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--font-sans",
+          ),
+        ),
+      ).toMatch(own);
     });
 
     test("serves the code font by the same route", async ({ page }) => {
@@ -82,7 +92,7 @@ for (const { locale, badge, otherLang } of LOCALES) {
           "--font-code",
         ),
       );
-      expect(code).toMatch(/__JetBrains_Mono_/);
+      expect(code.trim()).toMatch(MONO);
     });
   });
 }

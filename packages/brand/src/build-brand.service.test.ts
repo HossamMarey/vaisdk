@@ -539,9 +539,9 @@ describe("Tailwind's font names, which shadcn uses", async () => {
     );
   });
 
-  // A host such as `next/font` serves a family under a name of its own. It
-  // sets this variable, so the Brand fonts load with no change to the tokens.
-  it("lets an app serve each Brand font under a name of its own", () => {
+  // A host such as `next/font` sets this variable to the family and a fallback
+  // fitted to its size, with no change to the tokens.
+  it("lets an app serve each Brand font with a fallback of its own", () => {
     const families = [...theme.matchAll(/--font-(?!weight)[\w-]+: ([^;]+);/g)];
 
     expect(families.length).toBeGreaterThan(0);

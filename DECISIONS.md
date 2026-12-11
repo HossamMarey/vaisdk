@@ -97,7 +97,7 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## Tests beyond the spec's two seams
 
-- **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the Google Fonts, brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
+- **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
 - **Why:** this is logic with its own edge cases that neither seam reaches.
 - **Alternatives:** delete them to match the spec; rejected, it loses coverage and gains nothing.
 
@@ -139,7 +139,7 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## What the Content-Security-Policy leaves open
 
-- **Decision:** inline styles are allowed, and styles and fonts may also come from Google Fonts. Next.js's built-in 404 for an unmatched path (such as `/en/nothing`) stays static, so its scripts are blocked and only its HTML shows.
+- **Decision:** inline styles are allowed; styles and fonts come from Sahm only (see "Fonts load through `next/font`"). Next.js's built-in 404 for an unmatched path (such as `/en/nothing`) stays static, so its scripts are blocked and only its HTML shows.
 - **Why:** the brand page uses `style` attributes, and Radix adds `<style>` tags for dialogs and menus. Styles can't read the **API key**. The 404 needs no script.
 - **Alternatives:** a nonce for styles too; rejected, it blocks `style` attributes. A custom `global-not-found`; rejected, experimental, for a page that already reads correctly.
 
@@ -334,3 +334,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `ui/shadcn-only` rejects `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>` and `<table>`, and imports from `radix-ui` or `@radix-ui/*`, in `apps/web`. It skips `common/components/ui/`, unit and browser tests (`*.test.*`, `*.e2e.ts`) and `vitest.setup.ts`. Its message names the component to use. It doesn't apply to the mobile app, and it checks JSX elements only, not `createElement("button")`.
 - **Why:** after the shadcn replacements (#67), a hand-built control is the one way the old duplication comes back. A rule named `ui/…` rather than `sahm/…` because ESLint rejects a second `sahm` plugin object.
 - **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name what to use per element.
+
+## Fonts load through `next/font`
+
+- **Decision:** the families named in `typography` of `DESIGN.md` (Latin, Arabic and mono) load through `next/font/google` in `apps/web/config/brand-fonts.const.ts`, which Next.js downloads at build time and serves from Sahm's own address. Each loader sets a `--font-family-<name>` variable on `<html>`, and the generated `theme.css` reads every `--font-*` family through that variable, with the Brand name as its fallback. The Google Fonts `<link>` tags and the two Google hosts in the Content-Security-Policy are gone. A test fails when a family or weight in the Brand tokens has no loader. The body takes the Arabic font by `body:lang(ar)`, not by `[dir="rtl"]`.
+- **Why:** no request to a third party, so no extra hosts in the policy and no font arriving after the first paint. `next/font` preloads the files and writes a fallback fitted to each font's size, which the variable brings in, so a late font doesn't move the text. The variable keeps the Brand name in `DESIGN.md` and the generated CSS the one source of the family, with no second font list in the app.
+- **Alternatives:** keep the `<link>` tags; rejected, they cost two hosts in the policy and a visible swap. Write the `next/font` family names into the CSS by hand; rejected, a rebrand would then change `DESIGN.md` and the CSS separately.
