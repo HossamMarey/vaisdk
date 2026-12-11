@@ -59,6 +59,8 @@ const subscribeKeyboardNavigation = () => {
 interface IconTooltipProps {
   /** What the tooltip says; matches the icon button's accessible name. */
   label: string;
+  /** How long the pointer rests before it opens, in ms. At once if unset. */
+  delayDuration?: number;
   children: ReactElement;
 }
 
@@ -67,7 +69,11 @@ interface IconTooltipProps {
  * stays closed when code moves focus, and lets Escape dismiss it without
  * closing anything behind it.
  */
-export const IconTooltip = ({ label, children }: IconTooltipProps) => {
+export const IconTooltip = ({
+  label,
+  delayDuration,
+  children,
+}: IconTooltipProps) => {
   const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -90,7 +96,12 @@ export const IconTooltip = ({ label, children }: IconTooltipProps) => {
   }, [isOpen]);
 
   return (
-    <Tooltip open={isOpen} onOpenChange={setIsOpen} disableHoverableContent>
+    <Tooltip
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      delayDuration={delayDuration}
+      disableHoverableContent
+    >
       <TooltipTrigger
         asChild
         onFocus={(event) => {

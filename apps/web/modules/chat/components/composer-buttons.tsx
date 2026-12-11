@@ -4,7 +4,10 @@ import { type MouseEvent, type RefObject, useCallback, useRef } from "react";
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 
-import { STOP_CLICK_GUARD_MS } from "../constants/chat.const";
+import {
+  COMPOSER_TOOLTIP_DELAY_MS,
+  STOP_CLICK_GUARD_MS,
+} from "../constants/chat.const";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import type { ComposerEdit } from "../types/composer-edit.interface";
 
@@ -88,7 +91,11 @@ export const ComposerButtons = ({
         </Button>
       ) : null}
       {isAnswering && !isStop ? (
-        <IconTooltip key="side-stop" label={stopLabel}>
+        <IconTooltip
+          key="side-stop"
+          label={stopLabel}
+          delayDuration={COMPOSER_TOOLTIP_DELAY_MS}
+        >
           <Button
             ref={sideStopRef}
             variant="outline"
@@ -102,7 +109,11 @@ export const ComposerButtons = ({
           </Button>
         </IconTooltip>
       ) : null}
-      <IconTooltip key="main" label={label}>
+      <IconTooltip
+        key="main"
+        label={label}
+        delayDuration={COMPOSER_TOOLTIP_DELAY_MS}
+      >
         <Button
           size="icon-lg"
           type={isStop ? "button" : "submit"}

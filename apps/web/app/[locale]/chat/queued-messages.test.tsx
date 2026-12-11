@@ -183,6 +183,16 @@ describe("the composer's buttons", () => {
     }
   });
 
+  it("shows a tooltip only once the pointer rests on a button, so clicking flashes none", async () => {
+    const chat = await openChat();
+    await askAndHold(chat);
+
+    await chat.user.hover(screen.getByRole("button", { name: "Stop" }));
+
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeDefined());
+  });
+
   it("keeps focus on the Stop beside Queue while its tooltip opens", async () => {
     const chat = await openChat();
     await askAndHold(chat);
