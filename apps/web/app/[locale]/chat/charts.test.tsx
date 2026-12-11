@@ -8,17 +8,18 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { STARTER_PROMPTS } from "@sahm/shared";
 import type { ScriptedAnswer } from "@sahm/shared/demo";
 
-import { createChatTestServer } from "../../api/chat/chat-test-server";
 import {
   ChartContainer,
   ChartTooltipContent,
 } from "@/common/components/ui/chart";
+
+import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
 import { saveDemoSettings } from "./saved-settings";
 
@@ -479,16 +480,30 @@ describe("charts in an Answer", () => {
 });
 
 describe("the chart tooltip", () => {
+  // Stands in for Recharts' container, which has no size to measure in jsdom.
+  const Sized = (({ children }: { children?: ReactNode }) => (
+    <div>{children}</div>
+  )) as unknown as NonNullable<
+    ComponentProps<typeof ChartContainer>["responsiveContainer"]
+  >;
+
   const renderTooltip = (label: string | number) =>
     render(
       <ChartContainer
         config={{ population: { label: "Population" } }}
-        responsiveContainer={({ children }) => <div>{children}</div>}
+        responsiveContainer={Sized}
       >
         <ChartTooltipContent
           active
           label={label}
-          payload={[{ dataKey: "population", name: "Population", value: 105 }]}
+          payload={[
+            {
+              graphicalItemId: "population",
+              dataKey: "population",
+              name: "Population",
+              value: 105,
+            },
+          ]}
         />
       </ChartContainer>,
     );
