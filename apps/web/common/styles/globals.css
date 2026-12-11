@@ -151,4 +151,9 @@
   [data-math="display"] {
     @apply block overflow-x-auto overflow-y-hidden;
   }
+
+  /* A tooltip never holds interactive controls, so its popper wrapper must not block clicks underneath. */
+  [data-radix-popper-content-wrapper]:has(> [data-slot="tooltip-content"]) {
+    pointer-events: none;
+  }
 }

@@ -7,6 +7,7 @@ import { tokens } from "@sahm/brand/tokens";
 
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
 import { DirectionProvider } from "@/common/components/ui/direction";
+import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { buildGoogleFontsUrl } from "@/common/utils/google-fonts.util";
 import { isLocale } from "@/common/utils/is-locale.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
@@ -56,7 +57,9 @@ export default async function LocaleLayout({
       </head>
       <body>
         <DirectionProvider dir={LOCALE_DIRECTIONS[locale]}>
-          <LocaleProvider locale={locale}>{children}</LocaleProvider>
+          <TooltipProvider>
+            <LocaleProvider locale={locale}>{children}</LocaleProvider>
+          </TooltipProvider>
         </DirectionProvider>
       </body>
     </html>
