@@ -81,22 +81,34 @@ const scrollUpTo = async (page: Page, target: Locator) => {
  */
 const scrollAndMeasure = (page: Page, distance: number) =>
   getScrollArea(page).evaluate(async (area, by) => {
-    const { top } = area.getBoundingClientRect();
-    const row = [...area.querySelectorAll("[data-message-id]")].find(
-      (candidate) => candidate.getBoundingClientRect().bottom > top + 1,
-    )!;
-    const before = row.getBoundingClientRect().top;
+    // What the person sees. Code and diagrams keep arriving, and the list
+    // corrects the place for them in a resize observer, just before a frame is
+    // drawn. Read at any other moment, a row can be where it is never shown.
+    // An observer made here runs after the list's.
+    const readFrame = <Value>(read: () => Value) =>
+      new Promise<Value>((resolve) => {
+        requestAnimationFrame(() => {
+          const observer = new ResizeObserver(() => {
+            observer.disconnect();
+            resolve(read());
+          });
+          observer.observe(area);
+        });
+      });
+    const { row, before } = await readFrame(() => {
+      const { top } = area.getBoundingClientRect();
+      const first = [...area.querySelectorAll("[data-message-id]")].find(
+        (candidate) => candidate.getBoundingClientRect().bottom > top + 1,
+      )!;
+
+      return { row: first, before: first.getBoundingClientRect().top };
+    });
 
     area.scrollTop += by;
     // Long enough for what has come into view to be drawn and measured.
     await new Promise((resolve) => setTimeout(resolve, 200));
-    // Just after a frame: what the person sees. Code and diagrams keep
-    // arriving, and the place is corrected before each frame is drawn.
-    await new Promise((resolve) =>
-      requestAnimationFrame(() => setTimeout(resolve)),
-    );
 
-    return row.getBoundingClientRect().top - before;
+    return (await readFrame(() => row.getBoundingClientRect().top)) - before;
   }, distance);
 
 for (const [locale, copy] of Object.entries(LOCALES)) {
