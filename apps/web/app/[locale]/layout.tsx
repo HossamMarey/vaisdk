@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import "katex/dist/katex.min.css";
 import type { Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -40,6 +41,11 @@ export default async function LocaleLayout({
   }
 
   const googleFontsUrl = buildGoogleFontsUrl(tokens.typography);
+  // Only a deployment on Vercel serves the script that counts visits. Elsewhere
+  // it's an error in the console, and under `next dev` it comes from a host the
+  // Content-Security-Policy blocks.
+  const shouldCountVisits =
+    process.env.VERCEL === "1" && process.env.NODE_ENV === "production";
 
   return (
     <html lang={locale} dir={LOCALE_DIRECTIONS[locale]}>
@@ -58,6 +64,7 @@ export default async function LocaleLayout({
         <DirectionProvider dir={LOCALE_DIRECTIONS[locale]}>
           <LocaleProvider locale={locale}>{children}</LocaleProvider>
         </DirectionProvider>
+        {shouldCountVisits ? <Analytics /> : null}
       </body>
     </html>
   );
