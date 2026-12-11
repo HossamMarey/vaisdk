@@ -1,6 +1,6 @@
 "use client";
 
-import { BENCH_COPY } from "@sahm/i18n";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/common/components/ui/button";
 import type { Locale } from "@/config/locales.const";
@@ -25,23 +25,22 @@ const LABEL_CLASS =
 
 /** The bench page: the long Answer streamed two ways, and what each cost. */
 export const StreamBench = ({ locale }: StreamBenchProps) => {
-  const copy = BENCH_COPY[locale];
-  const number = new Intl.NumberFormat(locale);
+  const t = useTranslations("bench");
   const { run, runningMode, results, answerRef, start, stop } = useBenchRun();
   const isRunning = runningMode !== undefined;
   const modes = [
     {
       mode: "memoized",
-      name: copy.memoizedName,
-      description: copy.memoizedDescription,
-      runLabel: copy.runMemoizedLabel,
+      name: t("memoizedName"),
+      description: t("memoizedDescription"),
+      runLabel: t("runMemoizedLabel"),
       variant: "default",
     },
     {
       mode: "naive",
-      name: copy.naiveName,
-      description: copy.naiveDescription,
-      runLabel: copy.runNaiveLabel,
+      name: t("naiveName"),
+      description: t("naiveDescription"),
+      runLabel: t("runNaiveLabel"),
       variant: "outline",
     },
   ] as const;
@@ -51,13 +50,10 @@ export const StreamBench = ({ locale }: StreamBenchProps) => {
       <div className="mx-auto flex w-full max-w-message-max-width flex-col gap-xl">
         <header className="space-y-sm">
           <h1 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar">
-            {copy.title}
+            {t("title")}
           </h1>
           <p className="font-body-md text-body-md leading-body-md rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar">
-            {copy.intro.replace(
-              "{tokens}",
-              number.format(SAMPLE_TOKENS.length),
-            )}
+            {t("intro", { tokens: SAMPLE_TOKENS.length })}
           </p>
         </header>
 
@@ -94,32 +90,29 @@ export const StreamBench = ({ locale }: StreamBenchProps) => {
                 onClick={stop}
                 className={LABEL_CLASS}
               >
-                {copy.stopLabel}
+                {t("stopLabel")}
               </Button>
             ) : null}
             <p role="status" className={HINT_CLASS}>
-              {runningMode === "memoized" ? copy.runningMemoizedStatus : null}
-              {runningMode === "naive" ? copy.runningNaiveStatus : null}
+              {runningMode === "memoized" ? t("runningMemoizedStatus") : null}
+              {runningMode === "naive" ? t("runningNaiveStatus") : null}
             </p>
           </div>
           <p className={HINT_CLASS}>
-            {copy.howRunsStart.replace(
-              "{tokensPerFrame}",
-              number.format(TOKENS_PER_FRAME),
-            )}
+            {t("howRunsStart", { tokensPerFrame: TOKENS_PER_FRAME })}
           </p>
         </div>
 
         {run ? (
           <section aria-labelledby="bench-answer-title" className="space-y-sm">
             <h2 id="bench-answer-title" className={SECTION_TITLE_CLASS}>
-              {copy.answerTitle}
+              {t("answerTitle")}
             </h2>
             <BenchAnswer
               key={run.id}
               ref={answerRef}
               mode={run.mode}
-              label={copy.answerLabel}
+              label={t("answerLabel")}
               onBlockRender={run.onBlockRender}
               onCommit={run.onCommit}
             />

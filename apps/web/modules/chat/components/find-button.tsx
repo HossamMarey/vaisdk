@@ -1,23 +1,21 @@
 "use client";
 
 import { Search } from "lucide-react";
-
-import { CHAT_COPY } from "@sahm/i18n";
+import { useTranslations } from "next-intl";
 
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
-import type { Locale } from "@/config/locales.const";
 
 import type { Find } from "../services/find.service";
 
 interface FindButtonProps {
   find: Find;
-  locale: Locale;
 }
 
 /** The header's way into find, for those without the shortcut. */
-export const FindButton = ({ find, locale }: FindButtonProps) => {
-  const label = CHAT_COPY[locale].findLabel;
+export const FindButton = ({ find }: FindButtonProps) => {
+  const t = useTranslations("chat");
+  const label = t("findLabel");
 
   return (
     <IconTooltip label={label}>

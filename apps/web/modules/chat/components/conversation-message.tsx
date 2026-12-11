@@ -1,7 +1,7 @@
+import { useTranslations } from "next-intl";
 import type { Chat } from "@ai-sdk/react";
 import { memo } from "react";
 
-import { CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import {
@@ -61,20 +61,15 @@ export const ConversationMessage = memo(function ConversationMessage({
         <MessageContent className="gap-xs">
           <MessageItem message={message} locale={locale} />
           <MessageFooter className="w-full px-0">
-            <UserMessageActions
-              chat={chat}
-              messageId={id}
-              locale={locale}
-              onEdit={onEdit}
-            />
+            <UserMessageActions chat={chat} messageId={id} onEdit={onEdit} />
           </MessageFooter>
         </MessageContent>
       </Message>
     );
   }
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
   const end = getAnswerEnd(message);
-  const endLabels = { stopped: copy.stoppedLabel, "cut-off": copy.cutOffLabel };
+  const endLabels = { stopped: t("stoppedLabel"), "cut-off": t("cutOffLabel") };
 
   return (
     <Message align="start">
@@ -90,7 +85,6 @@ export const ConversationMessage = memo(function ConversationMessage({
         {isStreaming ? null : (
           <MessageFooter className="px-0 empty:hidden">
             <AnswerActions
-              locale={locale}
               text={getAnswerText(message)}
               onRegenerate={onRegenerate}
             >
