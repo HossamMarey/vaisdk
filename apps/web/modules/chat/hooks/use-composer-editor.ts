@@ -47,13 +47,18 @@ export const useComposerEditor = ({
   isComposingRef,
   attributes,
   paragraphClass,
+  getInheritedDir,
   onTextChange,
   onKeyDown,
 }: UseComposerEditorOptions): UseComposerEditorResult => {
   const [editor, setEditor] = useState<ComposerEditor>();
   const handleTextChange = useEffectEvent(onTextChange);
   const handleKeyDown = useEffectEvent(onKeyDown);
-  const getBoxOptions = useEffectEvent(() => ({ attributes, paragraphClass }));
+  const getBoxOptions = useEffectEvent(() => ({
+    attributes,
+    paragraphClass,
+    getInheritedDir,
+  }));
 
   useEffect(() => {
     let created: ComposerEditor | undefined;

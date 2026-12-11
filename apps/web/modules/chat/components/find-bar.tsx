@@ -5,6 +5,8 @@ import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { useStore } from "zustand";
 
+import { getDirLang, settleDir } from "@sahm/shared";
+
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -17,7 +19,6 @@ import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 import { FIELD_FRAME_FOCUS_CLASS } from "../constants/field-frame.const";
 import type { Find } from "../services/find.service";
-import { getTextLang } from "../utils/get-text-lang.util";
 import { isImeKey } from "../utils/is-ime-key.util";
 
 interface FindBarProps {
@@ -64,6 +65,12 @@ export const FindBar = ({ find, locale }: FindBarProps) => {
           total: matchCount,
         });
 
+  // What is typed settles once, as the composer's text does.
+  const queryDir = settleDir(query, {
+    fallback: LOCALE_DIRECTIONS[locale],
+    isFinal: false,
+  }).dir;
+
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter" && !isImeKey(event.nativeEvent)) {
       event.preventDefault();
@@ -89,8 +96,8 @@ export const FindBar = ({ find, locale }: FindBarProps) => {
             enterKeyHint="search"
             autoComplete="off"
             spellCheck={false}
-            dir={query ? "auto" : LOCALE_DIRECTIONS[locale]}
-            lang={query ? getTextLang(query) : locale}
+            dir={queryDir}
+            lang={getDirLang(queryDir)}
             aria-label={t("findLabel")}
             placeholder={t("findPlaceholder")}
             value={query}

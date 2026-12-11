@@ -6,6 +6,7 @@ import { useContext, useEffect, useState } from "react";
 
 import { tokens } from "@sahm/brand/tokens";
 import type { CitationElementProps } from "@sahm/markdown/react";
+import { detectDir, getDirLang } from "@sahm/shared";
 
 import {
   HoverCard,
@@ -60,6 +61,9 @@ export const SourceChip = ({
 
   const label = t("citationLabel", { number, title: source.title });
   const host = extractSourceHost(source.url);
+  const uiDir = LOCALE_DIRECTIONS[context.locale];
+  const titleDir = detectDir(source.title, uiDir);
+  const snippetDir = detectDir(source.snippet ?? "", uiDir);
 
   return (
     // Find leaves Citations out.
@@ -116,14 +120,16 @@ export const SourceChip = ({
             />
           </div>
           <p
-            dir="auto"
+            dir={titleDir}
+            lang={getDirLang(titleDir)}
             className="mt-xs font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <bdi>{source.title}</bdi>
           </p>
           {source.snippet ? (
             <p
-              dir="auto"
+              dir={snippetDir}
+              lang={getDirLang(snippetDir)}
               className="mt-xs line-clamp-3 font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
             >
               {source.snippet}
