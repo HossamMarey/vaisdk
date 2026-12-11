@@ -8,6 +8,7 @@ import identifierNaming from "./identifier-naming.js";
 import importOrder from "./import-order.js";
 import moduleBoundaries from "./module-boundaries.js";
 import rawDesignValues from "./raw-design-values.js";
+import shadcnOnly from "./shadcn-only.js";
 
 /** The shared flat config every workspace is linted with. */
 export default defineConfig(
@@ -30,5 +31,6 @@ export default defineConfig(
   importOrder,
   rawDesignValues,
   moduleBoundaries,
+  shadcnOnly,
   prettier,
 );
