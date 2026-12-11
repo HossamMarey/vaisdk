@@ -11,9 +11,8 @@ import type { CitationElementProps } from "@sahm/markdown/react";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import { SourcesContext } from "../store/sources-context";
+import { findCitedSource } from "../utils/find-cited-source.util";
 import { extractSourceHost } from "../utils/format-source-count.util";
-
-const SAFE_SOURCE_URL = /^(?:https?|mailto):/i;
 
 const OPEN_DELAY_MS = 150;
 const CLOSE_DELAY_MS = 150;
@@ -30,10 +29,7 @@ export const SourceChip = ({
   const [isOpen, setIsOpen] = useState(false);
 
   const number = Number(citation);
-  const source =
-    context && Number.isInteger(number) && number >= 1
-      ? context.sources[number - 1]
-      : undefined;
+  const source = context ? findCitedSource(context.sources, number) : undefined;
 
   useEffect(() => {
     if (!isOpen) {
@@ -53,7 +49,7 @@ export const SourceChip = ({
     };
   }, [isOpen]);
 
-  if (!context || !source || !SAFE_SOURCE_URL.test(source.url)) {
+  if (!context || !source) {
     return <>{children}</>;
   }
 
@@ -63,7 +59,8 @@ export const SourceChip = ({
   const host = extractSourceHost(source.url);
 
   return (
-    <bdi className="ms-xs inline-block align-baseline">
+    // Find leaves Citations out.
+    <bdi data-find-skip="" className="ms-xs inline-block align-baseline">
       <HoverCardPrimitive.Root
         open={isOpen}
         onOpenChange={setIsOpen}

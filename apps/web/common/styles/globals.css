@@ -133,6 +133,20 @@
     @apply absolute start-0 text-on-surface-muted;
   }
 
+  /*
+   * Find's matches, marked with the CSS Custom Highlight API. The current one
+   * is drawn over the rest.
+   */
+  ::highlight(find-match) {
+    background-color: var(--color-find-match);
+    color: var(--color-on-find-match);
+  }
+
+  ::highlight(find-current) {
+    background-color: var(--color-find-current);
+    color: var(--color-on-find-current);
+  }
+
   /* Wide display math scrolls in its own box. */
   [data-math="display"] {
     @apply block overflow-x-auto overflow-y-hidden;

@@ -17,6 +17,7 @@ import {
 } from "@/modules/ai-settings";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
+import { useFind } from "../hooks/use-find";
 import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { useKeyboardInset } from "../hooks/use-keyboard-inset";
 import { useMessageEdit } from "../hooks/use-message-edit";
@@ -34,6 +35,8 @@ import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
+import { FindBar } from "./find-bar";
+import { FindButton } from "./find-button";
 import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
 import { ScrollToBottomButton } from "./scroll-to-bottom-button";
@@ -105,6 +108,13 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const dockRef = useRef<HTMLDivElement>(null);
   useKeyboardInset(dockRef);
   const focusComposer = () => draftRef.current?.focus();
+  const { find, scrollerRef } = useFind({
+    chat,
+    followScroll,
+    foldStore,
+    areaRef,
+    onFocusLost: focusComposer,
+  });
   const editing = useMessageEdit({
     chat,
     queue,
@@ -210,12 +220,14 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           </h1>
           <div className="flex flex-wrap items-center justify-end gap-sm">
             <DemoModeBadge locale={locale} />
+            <FindButton find={find} locale={locale} />
             <AiSettingsDialog locale={locale} />
           </div>
         </div>
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col">
+        <FindBar find={find} locale={locale} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
           <div
@@ -237,6 +249,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
                 <MessageList
                   chat={chat}
                   followScroll={followScroll}
+                  scrollerRef={scrollerRef}
                   locale={locale}
                   onConnectAi={isDemoMode ? openDialog : undefined}
                   isWaiting={isWaiting}

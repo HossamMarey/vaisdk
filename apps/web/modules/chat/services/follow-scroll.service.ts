@@ -29,6 +29,11 @@ export interface FollowScroll {
   /** Stops following: the person moved up, or was taken somewhere else. */
   release: () => void;
   /**
+   * Releases, and stays released while something else moves the Conversation,
+   * as find does, even to its very end. The person's own scrolling ends that.
+   */
+  hold: () => void;
+  /**
    * Follows again, from the bottom. It moves there at once, or smoothly for a
    * person who asked to be taken there and hasn't asked for less motion.
    */
@@ -55,6 +60,8 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
   let isFollowing = true;
   /** Set while a smooth scroll is on its way to the bottom: where it aims. */
   let returningTo: number | undefined;
+  /** While true, reaching the bottom doesn't resume following. */
+  let isHeld = false;
 
   const showWhetherAway = () => {
     store.setState({
@@ -75,7 +82,12 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     returningTo = undefined;
     showWhetherAway();
   };
+  const hold = () => {
+    isHeld = true;
+    release();
+  };
   const resume: FollowScroll["resume"] = ({ isSmooth = false } = {}) => {
+    isHeld = false;
     isFollowing = true;
     store.setState({ isAway: false, hasNewContent: false });
     if (
@@ -106,6 +118,7 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     };
     /** The person moved up from `target`, if that moves the Conversation. */
     const moveUp = (target: EventTarget | null) => {
+      isHeld = false;
       // Not `scrollTop > 0`: the browser may scroll all the way to the top
       // before it says the wheel turned.
       const canScroll = area.scrollHeight > area.clientHeight;
@@ -116,6 +129,7 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     };
     /** The person moved down, which cuts short a smooth scroll of ours. */
     const moveDown = () => {
+      isHeld = false;
       returningTo = undefined;
       // Already at the bottom, so no scroll will follow to say so.
       if (!isFollowing && getDistanceFromBottom(area) <= AT_BOTTOM_PX) {
@@ -140,6 +154,7 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     area.addEventListener(
       "touchstart",
       () => {
+        isHeld = false;
         returningTo = undefined;
       },
       { passive: true, signal },
@@ -149,6 +164,7 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
       ({ pointerType }) => {
         // A finger's scrolling is read from its touch events.
         if (pointerType !== "touch") {
+          isHeld = false;
           isMouseDown = true;
           returningTo = undefined;
         }
@@ -182,6 +198,7 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
           }
         } else if (
           !isFollowing &&
+          !isHeld &&
           isDown &&
           getDistanceFromBottom(area) <= AT_BOTTOM_PX
         ) {
@@ -226,5 +243,12 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     };
   };
 
-  return { store, attach, release, resume, isFollowing: () => isFollowing };
+  return {
+    store,
+    attach,
+    release,
+    hold,
+    resume,
+    isFollowing: () => isFollowing,
+  };
 };

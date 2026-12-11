@@ -20,6 +20,10 @@ colors:
   danger: "oklch(0.50 0.19 27)"
   citation: "oklch(0.94 0.03 335)"
   on-citation: "oklch(0.38 0.13 335)"
+  find-match: "oklch(0.90 0.09 180)"
+  on-find-match: "oklch(0.22 0.04 185)"
+  find-current: "oklch(0.77 0.12 180)"
+  on-find-current: "oklch(0.16 0.03 185)"
   code-bg: "oklch(0.945 0.014 80)"
   on-code: "oklch(0.25 0.02 50)"
   syntax-comment: "oklch(0.46 0.02 60)"
@@ -47,6 +51,10 @@ colors:
   danger-dark: "oklch(0.73 0.16 27)"
   citation-dark: "oklch(0.29 0.055 335)"
   on-citation-dark: "oklch(0.86 0.08 335)"
+  find-match-dark: "oklch(0.40 0.07 185)"
+  on-find-match-dark: "oklch(0.96 0.02 180)"
+  find-current-dark: "oklch(0.80 0.12 180)"
+  on-find-current-dark: "oklch(0.16 0.03 185)"
   code-bg-dark: "oklch(0.14 0.01 50)"
   on-code-dark: "oklch(0.92 0.012 80)"
   syntax-comment-dark: "oklch(0.68 0.018 70)"
@@ -234,6 +242,18 @@ components:
     rounded: "{rounded.full}"
     padding: "{spacing.md}"
     height: 36px
+  find-bar:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
+  find-match:
+    backgroundColor: "{colors.find-match}"
+    textColor: "{colors.on-find-match}"
+  find-match-current:
+    backgroundColor: "{colors.find-current}"
+    textColor: "{colors.on-find-current}"
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -284,6 +304,7 @@ All color tokens are authored in `oklch()`. Every text/surface pairing meets at 
 - **Surfaces (`{colors.surface}`, `{colors.surface-elevated}`, `{colors.surface-muted}`)**: Warm paper canvas, a lighter sheet for floating layers, and a sand tint for user bubbles and tool-call cards.
 - **Ink & Borders (`{colors.on-surface}`, `{colors.on-surface-muted}`, `{colors.border}`)**: Dark umber ink, softer umber for metadata, and sand hairlines.
 - **Accent & Citations (`{colors.accent}`, `{colors.on-accent}`, `{colors.citation}`, `{colors.on-citation}`)**: Pale plum tint for active rows and source citation chips.
+- **Find (`{colors.find-match}`, `{colors.on-find-match}`, `{colors.find-current}`, `{colors.on-find-current}`)**: A pale teal behind every match of a search, and a deeper teal behind the current one.
 - **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`, `{colors.syntax-*}`)**: Real status feedback and syntax-highlighted code blocks only.
 - **Dark mode convention**: Every light token has a `-dark` sibling.
 
@@ -313,6 +334,7 @@ Corners are **tight and precise**: `sm` (`2px`) for chips, `md` (`4px`) for butt
 - **Queued Messages (`queued-message`)**: Flat sand rows with a hairline outline above the composer, in sending order, under a muted label. Each has its text, an Edit button and a Remove button, and the one being edited takes a `{colors.primary}` outline; an outlined Send button appears when the queue can be sent.
 - **Editing**: While a message is edited, a `{typography.label}` line in `{colors.primary}` with a pencil heads the composer and says what's being edited, and a ghost Cancel sits beside the primary button, which sends, or saves with a checkmark. An editing composer never collapses to one line, and on touch screens Cancel and the Edit pencils are at least `{spacing.touch-target}`.
 - **Scroll to Bottom (`scroll-to-bottom`)**: An elevated round down-arrow, centered above the composer while the person is away from the newest text. It widens to say `New content` once something has arrived.
+- **Find (`find-bar`, `find-match`, `find-match-current`)**: A flat bar under the header, opened by Ctrl/Cmd+F or the header's magnifier: a bordered `{rounded.md}` search box with a tabular count at inline-end, then ghost Previous, Next and Close buttons, all at least `{spacing.touch-target}` on touch screens. Matches are marked on `{colors.find-match}`, and the current one on the stronger `{colors.find-current}`.
 - **Tool-Call Card (`tool-call-card`)**: Flat `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. Pending shows the active query with a `{colors.primary}` icon and a `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). Done with sources collapses to a single-line disclosure button (`{colors.success}` icon, tabular count, inline-end chevron, `{colors.primary}` focus ring) that opens to that tool call's unnumbered sources; done with no sources, error (`{colors.danger}`), and stopped (`{colors.on-surface-muted}`) stay flat and non-interactive.
 - **Source Chip, Code Block (`source-chip`, `code-block`)**: Compact, flat, and always `dir="ltr"` for code.
 

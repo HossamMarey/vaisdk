@@ -20,3 +20,15 @@ export const ESTIMATED_MESSAGE_PX = 240;
 
 /** How many Messages are drawn beyond each edge of the view. */
 export const MESSAGE_OVERSCAN = 4;
+
+/** How long find waits after the Conversation changes before counting again. */
+export const FIND_RECOUNT_MS = 100;
+
+/** A match closer to the top or bottom of the view than this is centred. */
+export const MATCH_MARGIN_PX = 48;
+
+/** A match that has stayed in view this many frames is there to stay. */
+export const REVEAL_SETTLED_FRAMES = 10;
+
+/** After this many frames, find stops trying to bring a match into view. */
+export const REVEAL_MAX_FRAMES = 90;

@@ -31,7 +31,7 @@ export const MarkdownBlock = memo(function MarkdownBlock({
 
   return (
     <MarkdownBlockContext value={block}>
-      <div data-live={isLive ? "" : undefined}>
+      <div data-markdown-block="" data-live={isLive ? "" : undefined}>
         <BlockContent tree={tree} components={components} />
       </div>
     </MarkdownBlockContext>
