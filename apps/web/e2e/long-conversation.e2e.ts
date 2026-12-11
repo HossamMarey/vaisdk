@@ -108,6 +108,24 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
   });
 }
 
+test("only the Conversation scrolls, never the page around it", async ({
+  page,
+}) => {
+  await open(page);
+  // A chart brings a table for screen readers, which must stay inside it.
+  const table = page.getByRole("table", { name: "Chart data" }).first();
+  await leaveTheEnd(page);
+  await scrollUpTo(page, table);
+
+  const extra = await page.evaluate(
+    () =>
+      document.documentElement.scrollHeight -
+      document.documentElement.clientHeight,
+  );
+
+  expect(extra).toBe(0);
+});
+
 test("nothing jumps while the person scrolls up, and back down", async ({
   page,
 }) => {
