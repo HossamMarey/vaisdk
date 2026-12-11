@@ -2,6 +2,7 @@
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 
+import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import type { Locale } from "@/config/locales.const";
 
@@ -22,9 +23,9 @@ export const DemoModeBadge = ({ locale }: DemoModeBadgeProps) => {
 
   return (
     <div className="flex flex-wrap items-center gap-xs">
-      <span className="inline-flex items-center rounded-full border border-border bg-surface-muted px-sm py-xs font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+      <Badge variant="outline" className="bg-muted text-muted-foreground">
         {copy.demoBadgeLabel}
-      </span>
+      </Badge>
       <Button
         type="button"
         variant="outline"
