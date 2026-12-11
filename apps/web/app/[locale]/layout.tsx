@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { tokens } from "@sahm/brand/tokens";
 
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
-import { DirectionProvider } from "@/common/components/ui/direction";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { buildGoogleFontsUrl } from "@/common/utils/google-fonts.util";
 import { isLocale } from "@/common/utils/is-locale.util";
@@ -62,11 +61,9 @@ export default async function LocaleLayout({
         ) : null}
       </head>
       <body>
-        <DirectionProvider dir={LOCALE_DIRECTIONS[locale]}>
-          <TooltipProvider>
-            <LocaleProvider locale={locale}>{children}</LocaleProvider>
-          </TooltipProvider>
-        </DirectionProvider>
+        <LocaleProvider locale={locale}>
+          <TooltipProvider>{children}</TooltipProvider>
+        </LocaleProvider>
         {shouldCountVisits ? <Analytics /> : null}
       </body>
     </html>
