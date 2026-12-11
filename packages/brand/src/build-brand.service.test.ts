@@ -530,18 +530,31 @@ describe("Tailwind's font names, which shadcn uses", async () => {
   ]);
 
   it.each([
-    ["font-sans", '"IBM Plex Sans"'],
-    ["font-heading", '"IBM Plex Sans"'],
-    ["font-mono", '"JetBrains Mono"'],
-  ])("draw %s in a Brand font", (utility, family) => {
-    expect(valueOf(css, utility, "font-family")).toBe(family);
+    ["font-sans", "--font-family-ibm-plex-sans", '"IBM Plex Sans"'],
+    ["font-heading", "--font-family-ibm-plex-sans", '"IBM Plex Sans"'],
+    ["font-mono", "--font-family-jetbrains-mono", '"JetBrains Mono"'],
+  ])("draw %s in a Brand font", (utility, variable, family) => {
+    expect(valueOf(css, utility, "font-family")).toBe(
+      `var(${variable}, ${family})`,
+    );
+  });
+
+  // A host such as `next/font` serves a family under a name of its own. It
+  // sets this variable, so the Brand fonts load with no change to the tokens.
+  it("lets an app serve each Brand font under a name of its own", () => {
+    const families = [...theme.matchAll(/--font-(?!weight)[\w-]+: ([^;]+);/g)];
+
+    expect(families.length).toBeGreaterThan(0);
+    for (const [, value] of families) {
+      expect(value).toMatch(/^var\(--font-family-[a-z-]+, ".+"\)$/);
+    }
   });
 
   it.each(["--font-sans", "--font-heading"])(
     "give %s the Arabic font where the nearest lang is Arabic",
     (variable) => {
       expect(setOn(theme, ":where([lang]:lang(ar))")).toContain(
-        `${variable}: "IBM Plex Sans Arabic";`,
+        `${variable}: var(--font-family-ibm-plex-sans-arabic, "IBM Plex Sans Arabic");`,
       );
     },
   );

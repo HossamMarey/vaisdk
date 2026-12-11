@@ -12,6 +12,25 @@ import {
 
 const DARK_SUFFIX = "-dark";
 
+/** The variable an app sets to serve a Brand font under a name of its own. */
+export const toFontFamilyVariable = (family: string): string =>
+  `--font-family-${family
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "")}`;
+
+/**
+ * Each `--font-*` family, as the variable an app may set, then the Brand name.
+ * A host such as `next/font` serves a family under a name of its own, so with
+ * no variable set the Brand name is used, as before.
+ */
+const withFontFamilyVariables = (css: string): string =>
+  css.replaceAll(
+    /^(\s*--font-(?!weight)[\w-]+: )"([^"]+)";/gm,
+    (_, declaration: string, family: string) =>
+      `${declaration}var(${toFontFamilyVariable(family)}, "${family}");`,
+  );
+
 /**
  * Under `.dark`, each color with a `-dark` Brand token takes that value under
  * its own variable, so `bg-success` and friends switch with the scheme.
@@ -39,11 +58,13 @@ export const generateThemeCss = (designSystem: DesignSystemState): string => {
 
   const { theme } = result.data;
 
-  return [
-    GENERATED_HEADER,
-    `${serializeTailwindV4(theme).trimEnd()}\n`,
-    toDarkBlock(theme.colors ?? {}),
-    generateTypeNamesCss(theme),
-    generateWidthsCss(),
-  ].join("\n");
+  return withFontFamilyVariables(
+    [
+      GENERATED_HEADER,
+      `${serializeTailwindV4(theme).trimEnd()}\n`,
+      toDarkBlock(theme.colors ?? {}),
+      generateTypeNamesCss(theme),
+      generateWidthsCss(),
+    ].join("\n"),
+  );
 };
