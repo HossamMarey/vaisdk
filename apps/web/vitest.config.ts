@@ -4,6 +4,7 @@ import { defineProject } from "vitest/config";
 
 export default defineProject({
   test: {
+    setupFiles: ["./vitest.setup.ts"],
     // A whole Answer streaming through the chat screen takes jsdom a few
     // seconds once it holds formulas, and longer beside other test files.
     testTimeout: 15_000,

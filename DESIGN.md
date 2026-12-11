@@ -20,6 +20,10 @@ colors:
   danger: "oklch(0.50 0.19 25)"
   citation: "oklch(0.95 0.025 245)"
   on-citation: "oklch(0.38 0.14 252)"
+  find-match: "oklch(0.92 0.11 92)"
+  on-find-match: "oklch(0.22 0.03 80)"
+  find-current: "oklch(0.78 0.16 60)"
+  on-find-current: "oklch(0.17 0.03 60)"
   code-bg: "oklch(0.96 0.005 250)"
   on-code: "oklch(0.22 0.015 255)"
   syntax-comment: "oklch(0.47 0.015 255)"
@@ -47,6 +51,10 @@ colors:
   danger-dark: "oklch(0.72 0.17 25)"
   citation-dark: "oklch(0.26 0.045 250)"
   on-citation-dark: "oklch(0.84 0.11 245)"
+  find-match-dark: "oklch(0.42 0.08 85)"
+  on-find-match-dark: "oklch(0.97 0.02 90)"
+  find-current-dark: "oklch(0.80 0.16 65)"
+  on-find-current-dark: "oklch(0.16 0.02 60)"
   code-bg-dark: "oklch(0.13 0.01 255)"
   on-code-dark: "oklch(0.92 0.008 250)"
   syntax-comment-dark: "oklch(0.66 0.015 250)"
@@ -173,7 +181,9 @@ spacing:
   2xl: 32px
   3xl: 48px
   message-max-width: 720px
+  message-fold-height: 11rem
   composer-height: 56px
+  touch-target: 44px
   sidebar-width: 280px
   popover-width: 260px
 components:
@@ -219,6 +229,31 @@ components:
     rounded: "{rounded.xl}"
     padding: "{spacing.lg}"
     height: "{spacing.composer-height}"
+  queued-message:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
+  scroll-to-bottom:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "{spacing.md}"
+    height: 36px
+  find-bar:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
+  find-match:
+    backgroundColor: "{colors.find-match}"
+    textColor: "{colors.on-find-match}"
+  find-match-current:
+    backgroundColor: "{colors.find-current}"
+    textColor: "{colors.on-find-current}"
   popover-menu:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.on-surface}"
@@ -271,6 +306,7 @@ All color tokens are authored in `oklch()` for perceptual uniformity and convert
 - **Surfaces (`{colors.surface}`, `{colors.surface-elevated}`, `{colors.surface-muted}`)**: Whisper-cool page canvas (`surface`), pure white floating composer and popovers (`surface-elevated`), and soft neutral tint for user bubbles, tool-call cards, and hover rows (`surface-muted`).
 - **Ink & Borders (`{colors.on-surface}`, `{colors.on-surface-muted}`, `{colors.border}`)**: Deep graphite primary ink, accessible slate for metadata and section labels (`Optional`, `Models`), and crisp `1px` hairline borders.
 - **Accent & Citations (`{colors.accent}`, `{colors.on-accent}`, `{colors.citation}`, `{colors.on-citation}`)**: Soft ice-blue tint for active menu rows, focus halos, and inline source citation chips.
+- **Find (`{colors.find-match}`, `{colors.on-find-match}`, `{colors.find-current}`, `{colors.on-find-current}`)**: A marker-pen yellow behind every match of a search, and a deeper amber behind the current one. Used for nothing else, so a match never reads as a link or a selection.
 - **Semantic & Code (`{colors.success}`, `{colors.warning}`, `{colors.danger}`, `{colors.code-bg}`, `{colors.on-code}`, `{colors.syntax-*}`)**: Reserved exclusively for real status feedback (connected API key, rate-limit warnings, errors) and syntax-highlighted code blocks (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`, `syntax-function`, `syntax-type`, each meeting WCAG AA contrast on `code-bg` in both light and dark).
 - **Dark mode convention**: Every light token has a parallel `-dark` sibling (`surface-dark`, `on-surface-dark`, `primary-dark`, etc.). `packages/brand` maps base tokens to `:root` and `-dark` tokens to `.dark` automatically.
 
@@ -293,7 +329,7 @@ Sahm uses a paired humanist-grotesk family across scripts plus one monospace fac
 Depth is conveyed through **subtle tonal separation and crisp `1px` hairline borders**, reserving soft elevation shadows strictly for floating layers:
 
 - **Flat / Hairline (`1px solid {colors.border}`)**: Tool-call cards, code blocks, citation drawers, and sidebar dividers.
-- **Elevated floating layers**: The floating chat composer, model selector dropdown, nested flyout submenu, and modal sheets combine `{colors.surface-elevated}`, a `1px` `{colors.border}` outline, and a diffuse low-opacity ambient shadow (with a soft cobalt halo when the composer is focused).
+- **Elevated floating layers**: The floating chat composer, the scroll-to-bottom button, model selector dropdown, nested flyout submenu, and modal sheets combine `{colors.surface-elevated}`, a `1px` `{colors.border}` outline, and a diffuse low-opacity ambient shadow (with a soft cobalt halo when the composer is focused).
 
 ## Shapes
 
@@ -308,10 +344,15 @@ Sahm's geometry is **softly architectural**:
 ## Components
 
 - **Buttons (`button-primary`, `button-ghost`)**: Pill-shaped primary action (`{colors.primary}` / `{colors.on-primary}`) with distinct `-hover`, `-pressed`, and `-disabled` states. Ghost buttons sit flush on `{colors.surface}` and reveal `{colors.surface-muted}` on hover.
-- **Messages (`message-user`, `message-assistant`)**: User messages sit in a compact `{colors.surface-muted}` bubble aligned to inline-end; assistant answers flow directly on `{colors.surface}` without a heavy box so rich Markdown (tables, math, Mermaid, charts, code) breathes naturally. Both use `dir="auto"`.
-- **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, auto-growing `dir="auto"` textarea in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end).
+- **Messages (`message-user`, `message-assistant`)**: User messages sit in a compact `{colors.surface-muted}` bubble aligned to inline-end; assistant answers flow directly on `{colors.surface}` without a heavy box so rich Markdown (tables, math, Mermaid, charts, code) breathes naturally. Both use `dir="auto"`. A long user message folds to `{spacing.message-fold-height}` (`11rem`) when that hides at least half of it, fading into `{colors.surface-muted}` over `{spacing.3xl}` above a `{typography.label}` toggle button (`Show full message` / `Show less`) in `{colors.on-surface-muted}` with `{colors.on-surface}` on hover, `{colors.accent}` hover tint, `{rounded.md}` corners, and a `{colors.primary}` focus ring; answers never fold. Under each user message, a ghost Edit pencil in `{colors.on-surface-muted}` sits at inline-end. It's hidden while an answer streams, and its row keeps its height so the conversation doesn't jump.
+- **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, the text box in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end). While an answer streams, the send button becomes Stop; once there is text, it becomes Queue (primary, list-plus icon), with Stop beside it on inline-start as a hairline-outlined `{colors.surface-elevated}` circle. The text box is a borderless editor holding plain text: at least two lines, growing with the text to about 40% of the screen's height, then scrolling. Each line takes its own direction (`dir="auto"`) and the type for its language; an empty one follows the page. The plain box shown while the editor loads looks the same, so the swap is invisible. On a small screen (`< 640px`), an empty composer without focus collapses to a single-line row (`{spacing.composer-height}` minimum height, `{spacing.sm}` block padding, `{spacing.lg}` inline-start and `{spacing.sm}` inline-end padding) with the pickers hidden and the action button inline at the end; tapping it opens it in full. Its dock stays above the on-screen keyboard and clears the bottom safe area (`{spacing.lg}` plus the safe-area or keyboard inset). On touch screens (`pointer: coarse`), the composer's buttons and the interactive buttons above it grow to at least `{spacing.touch-target}` (`44px`).
+- **Live Markdown (in the composer)**: Markdown is styled as it's typed, to look as it will in an answer. Bold is semibold; italic is italic, and semibold without a slant in Arabic; strikethrough is struck through. Inline code sits on `{colors.code-bg}` in `{typography.code}` with `{rounded.sm}` corners, and a link's text is `{colors.primary}`, underlined. `#`, `##` and deeper headings use `{typography.heading-lg}`, `{typography.heading-md}` and `{typography.heading-sm}`, or their `-ar` siblings. A list's dash shows as a `•`, and bullets and numbers are `{colors.on-surface-muted}`. A quote has a `{colors.border}` bar on inline-start, `{spacing.lg}` of padding and `{colors.on-surface-muted}` text. A code block's lines form one `{colors.code-bg}` box with `{rounded.md}` corners and `{spacing.md}` of side padding. Markers (`**`, `#`, `>`, code fences, a link's address) show in `{colors.on-surface-muted}` only while the cursor is by them; hidden, they take no room, except that a fence's line stays as the box's top or bottom padding. Code and link addresses are LTR islands, also inside an Arabic line.
+- **Queued Messages (`queued-message`)**: Messages waiting their turn sit directly above the composer, in sending order. A muted label (`Up next`, or `Queue paused`) heads them, with an outlined Send button on inline-end only when the queue can be sent. Each is a flat `{colors.surface-muted}` row with a `1px` `{colors.border}` outline, its own `dir="auto"` text clamped to two lines, and ghost Edit (pencil) and Remove `×` buttons on inline-end. The one being edited takes a `{colors.primary}` outline. A long queue scrolls instead of pushing the conversation away.
+- **Editing**: While a sent or queued message is edited, the composer is headed by one `{typography.label}` line in `{colors.primary}` with a pencil icon, naming what's being edited (`Editing message`, or `Editing queued message`). A ghost pill `Cancel` in `{colors.on-surface-muted}` joins the toolbar's inline-end buttons, before the primary circle: a send arrow for a sent message, a checkmark (Save) for a queued one. While an answer streams, the outlined Stop sits between them. The person's own draft steps aside and returns afterwards. On a small screen an editing composer never collapses to one line, even emptied and without focus, so the editing line and `Cancel` stay in view; on touch screens `Cancel` and the Edit pencils are at least `{spacing.touch-target}`.
+- **Scroll to Bottom (`scroll-to-bottom`)**: While the person has scrolled away from the newest text, an elevated pill floats centered over the end of the conversation, just above the composer: `{colors.surface-elevated}`, a `1px` `{colors.border}` outline and a soft shadow. It is a round down-arrow, and widens to say `New content` once something has arrived since they left. On touch screens it is at least `{spacing.touch-target}`. Pressing it scrolls smoothly to the end, or jumps there under reduced motion.
+- **Find (`find-bar`, `find-match`, `find-match-current`)**: Ctrl/Cmd+F, or a ghost magnifier button in the header, opens a flat `{colors.surface-elevated}` bar under the header with a `1px` `{colors.border}` hairline below it, as wide as the conversation. A bordered `{rounded.md}` box on `{colors.surface}` holds a muted magnifier, the borderless search text and, at inline-end, a tabular count (`3 of 12`, or `No matches`) in `{typography.label}` and `{colors.on-surface-muted}`; focus gives the box a `{colors.primary}` border and an `{colors.accent}` halo. Ghost Previous (chevron up), Next (chevron down) and Close `×` buttons follow it. On touch screens the box and every button, the header's too, are at least `{spacing.touch-target}`. Every match in the conversation is marked on `{colors.find-match}` with `{colors.on-find-match}` text, and the current one stands out on the stronger `{colors.find-current}` with `{colors.on-find-current}`. Marking changes no layout.
 - **Popover Menu (`popover-menu`)**: Elevated `{rounded.lg}` panel for the model picker and its inline-end flyout submenu, with search input, muted section headers (`Optional`, `Models`), toggle rows, and a single-row selected state tinted with `{colors.accent}`.
-- **Tool-Call Card (`tool-call-card`)**: Compact collapsible status surface on `{colors.surface-muted}` showing live web search or chart generation progress.
+- **Tool-Call Card (`tool-call-card`)**: Compact `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. While pending, it shows the active query with a `{colors.primary}` icon and a soft `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). When done with sources, it collapses to a single-line disclosure button (`{colors.success}` icon, tabular source count in `{typography.label}` / `{typography.label-ar}`, and an inline-end chevron with a `{colors.primary}` focus ring) that expands to that tool call's unnumbered sources separated by `{colors.border}` dividers; with no sources, it stays a flat non-interactive line. Error (`{colors.danger}` tint and explanation) and stopped (`{colors.on-surface-muted}` icon) states remain flat and non-interactive.
 - **Source Chip (`source-chip`)**: Pill badge (`{colors.citation}` / `{colors.on-citation}`) wrapping inline citations with `<bdi>` isolation.
 - **Code Block (`code-block`)**: Always `dir="ltr"` container on `{colors.code-bg}` with a compact header (language label + copy button) and Shiki syntax highlighting once streaming completes.
 - **Sheet (`sheet`)**: Elevated `{rounded.xl}` modal or mobile bottom sheet for BYOK AI settings and source inspection.

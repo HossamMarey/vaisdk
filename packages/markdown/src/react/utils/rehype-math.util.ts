@@ -59,7 +59,8 @@ const typeset = (
   if (file.messages.length === 0 && !drawn.some(hasRefused)) {
     return asIsland(drawn, isDisplay);
   }
-  const source = { ...tex, properties: {} };
+  // Marked, so it can still be told from code.
+  const source = { ...tex, properties: { dataTex: true } };
 
   return math === tex ? source : { ...math, children: [source] };
 };

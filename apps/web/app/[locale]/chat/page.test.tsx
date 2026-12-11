@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -116,7 +117,9 @@ describe("chat screen", () => {
 
   it("keeps room for the scrollbar, so its arrival doesn't rewrap the text", async () => {
     await renderChat();
-    const scroller = screen.getByRole("main").firstElementChild;
+    const scroller = screen
+      .getByRole("main")
+      .querySelector("[data-scroll-area]");
 
     // jsdom has no scrollbars, so the class that keeps their room stands for it.
     expect(scroller?.classList).toContain("overflow-y-auto");
@@ -180,6 +183,21 @@ describe("chat screen", () => {
     },
   );
 
+  it("sends the text untrimmed, character for character", async () => {
+    const { fetch, user } = await renderChat();
+    const typed = "  Quadratic  **first**  \n\n    indented\n";
+
+    await user.click(getComposer());
+    await user.paste(typed);
+    await user.keyboard("{Enter}");
+
+    const { messages } = JSON.parse(String(fetch.mock.lastCall?.[1]?.body)) as {
+      messages: { parts: { text: string }[] }[];
+    };
+    expect(messages.at(-1)?.parts.map(({ text }) => text)).toEqual([typed]);
+    await waitForAnswers(1);
+  });
+
   it("sends several Messages in one Conversation", async () => {
     const { user } = await renderChat();
 
@@ -191,32 +209,6 @@ describe("chat screen", () => {
     await user.click(getSendButton());
     await waitForAnswers(2);
 
-    expect(getMessages()).toEqual([
-      "First quadratic question",
-      "Second quadratic question",
-    ]);
-  });
-
-  it("keeps the next message in the composer while an Answer streams", async () => {
-    const { server, fetch, user } = await renderChat();
-    server.holdBefore((_, sentText) => sentText.length > 0);
-
-    await user.type(getComposer(), "First quadratic question");
-    await user.click(getSendButton());
-    await waitFor(() => expect(getAnswers()).toHaveLength(1));
-
-    await user.type(getComposer(), "Second quadratic question{Enter}");
-
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(getComposer().value).toBe("Second quadratic question");
-
-    server.release();
-    await waitForAnswers(1);
-    expect(getComposer().value).toBe("Second quadratic question");
-
-    await user.type(getComposer(), "{Enter}");
-
-    await waitForAnswers(2);
     expect(getMessages()).toEqual([
       "First quadratic question",
       "Second quadratic question",
@@ -263,6 +255,26 @@ describe("chat screen", () => {
 
     expect(getMessages()).toEqual(["مرحبا"]);
     await waitFor(() => expect(getAnswers()[0]).toContain(ARABIC_ANSWER_END));
+  });
+});
+
+describe("the Enter that belongs to an input method", () => {
+  it.each([
+    ["isComposing is true", { isComposing: true }],
+    // Safari can report the Enter that ends a word with `isComposing` false.
+    ["keyCode is 229", { keyCode: 229 }],
+  ])("does nothing when %s", async (_, init) => {
+    const { fetch, user } = await renderChat();
+    await user.type(getComposer(), "مرحبا");
+
+    const isLeftAlone = fireEvent.keyDown(getComposer(), {
+      key: "Enter",
+      ...init,
+    });
+
+    expect(isLeftAlone).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getComposer().value).toBe("مرحبا");
   });
 });
 
@@ -330,14 +342,15 @@ describe("stopping an Answer", () => {
 
     await user.type(getComposer(), `${REACT_19_PROMPT}{Enter}`);
     await waitFor(() =>
-      expect(screen.getByText("Searching the web…")).toBeDefined(),
+      expect(document.querySelector("[aria-busy='true']")?.textContent).toBe(
+        "Searching for React 19 new features Actions useActionState docs…",
+      ),
     );
     await user.click(screen.getByRole("button", { name: "Stop" }));
 
     await waitFor(() =>
       expect(screen.getByText("Search stopped")).toBeDefined(),
     );
-    expect(screen.queryByText("Searching the web…")).toBeNull();
     expect(document.querySelector("[aria-busy='true']")).toBeNull();
     expect(screen.queryByRole("list", { name: "Sources" })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -495,7 +508,9 @@ describe("copying an Answer", () => {
 
     // Everything that Copy has to leave out is on the screen.
     expect(screen.getByRole("note")).toBeDefined();
-    expect(screen.getByText("Searched the web")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Searched 1 source" }),
+    ).toBeDefined();
     expect(screen.getByRole("list", { name: "Sources" })).toBeDefined();
 
     await user.click(getCopyButton());
@@ -721,7 +736,10 @@ describe("each Message's own language", () => {
     await user.type(getComposer(), `${REACT_19_PROMPT}{Enter}`);
     const sources = await screen.findByRole("list", { name: "Sources" });
 
-    for (const element of [screen.getByText("Searched the web"), sources]) {
+    for (const element of [
+      screen.getByRole("button", { name: "Searched 4 sources" }),
+      sources,
+    ]) {
       const ownLanguage = element.closest("[lang]");
       expect(ownLanguage?.getAttribute("lang")).toBe("en");
       expect(ownLanguage?.getAttribute("dir")).toBe("ltr");
@@ -936,7 +954,9 @@ describe("Tool calls and Sources", () => {
 
     // Pending state is visible before any text arrives.
     await waitFor(() =>
-      expect(screen.getByText("جارٍ البحث في الويب…")).toBeDefined(),
+      expect(document.querySelector("[aria-busy='true']")?.textContent).toBe(
+        "جارٍ البحث عن React 19 new features Actions useActionState docs…",
+      ),
     );
     expect(screen.queryByText(/أبرز المميزات/)).toBeNull();
 
@@ -945,9 +965,11 @@ describe("Tool calls and Sources", () => {
     server.release();
 
     await waitFor(() =>
-      expect(screen.getByText("تم البحث في الويب")).toBeDefined(),
+      expect(
+        screen.getByRole("button", { name: "تم البحث في 4 مصادر" }),
+      ).toBeDefined(),
     );
-    expect(screen.queryByText("جارٍ البحث في الويب…")).toBeNull();
+    expect(document.querySelector("[aria-busy='true']")).toBeNull();
     expect(screen.queryByText(/أبرز المميزات/)).toBeNull();
 
     // Release the rest of the Answer.
@@ -1010,7 +1032,9 @@ describe("Tool calls and Sources", () => {
       await waitFor(() => expect(screen.getByText(label)).toBeDefined());
       expect(screen.getByText(explanation)).toBeDefined();
       expect(document.body.textContent).not.toContain("ETIMEDOUT");
-      expect(screen.queryByRole("list")).toBeNull();
+      // The Answer, the last article, lists no Sources.
+      const answer = screen.getAllByRole("article").at(-1)!;
+      expect(within(answer).queryByRole("list")).toBeNull();
     },
   );
 
@@ -1070,14 +1094,15 @@ describe("Tool calls and Sources", () => {
     await user.type(getComposer(), REACT_19_PROMPT);
     await user.click(getSendButton());
     await waitFor(() =>
-      expect(screen.getByText("Searching the web…")).toBeDefined(),
+      expect(document.querySelector("[aria-busy='true']")?.textContent).toBe(
+        "Searching for React 19 new features Actions useActionState docs…",
+      ),
     );
 
     server.fail(new TypeError("socket hang up"));
 
     expect(await findError()).toBe(OFFLINE_CARD);
     expect(screen.getByText("Search stopped")).toBeDefined();
-    expect(screen.queryByText("Searching the web…")).toBeNull();
     expect(document.querySelector("[aria-busy='true']")).toBeNull();
 
     await user.click(getRetryButton());
@@ -1085,7 +1110,9 @@ describe("Tool calls and Sources", () => {
     await waitFor(() =>
       expect(screen.getByRole("list", { name: "Sources" })).toBeDefined(),
     );
-    expect(screen.getByText("Searched the web")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Searched 4 sources" }),
+    ).toBeDefined();
     expect(screen.queryByText("Search stopped")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -1127,7 +1154,9 @@ describe("Tool calls and Sources", () => {
     );
 
     const intro = screen.getByText("First I will check the docs.");
-    const toolLabel = screen.getByText("Searched the web");
+    const toolLabel = screen.getByRole("button", {
+      name: "Searched 1 source",
+    });
     const outro = screen.getByText(/Here is what I found/);
     const sources = screen.getByRole("list", { name: "Sources" });
 

@@ -1,0 +1,138 @@
+"use client";
+
+import { Pencil, SendHorizontal, X } from "lucide-react";
+import { useId } from "react";
+import { useStore } from "zustand";
+
+import { CHAT_COPY } from "@sahm/i18n";
+
+import { Button } from "@/common/components/ui/button";
+import { cn } from "@/common/utils/cn.util";
+import type { Locale } from "@/config/locales.const";
+
+import type { MessageQueueStore } from "../store/message-queue-store";
+import { getTextLang } from "../utils/get-text-lang.util";
+
+interface QueuedMessagesProps {
+  queue: MessageQueueStore;
+  locale: Locale;
+  /**
+   * False while the queue has something to wait for, such as a streaming
+   * Answer, so its Send button is hidden.
+   */
+  canSend: boolean;
+  /** The one being edited in the composer, if any. */
+  editedId?: string | undefined;
+  /** Sends the next Queued message, ending a pause. */
+  onSend: () => void;
+  onEdit: (id: string) => void;
+  onRemove: (id: string) => void;
+  /** Called when the control with focus goes away. */
+  onFocusLost: () => void;
+}
+
+/** The Queued messages, waiting above the composer in the order they'll go. */
+export const QueuedMessages = ({
+  queue,
+  locale,
+  canSend,
+  editedId,
+  onSend,
+  onEdit,
+  onRemove,
+  onFocusLost,
+}: QueuedMessagesProps) => {
+  const messages = useStore(queue, (state) => state.messages);
+  const isPaused = useStore(queue, (state) => state.isPaused);
+  const idPrefix = useId();
+  const copy = CHAT_COPY[locale];
+
+  if (messages.length === 0) {
+    return null;
+  }
+  const handleSend = () => {
+    onSend();
+    onFocusLost();
+  };
+  const handleRemove = (id: string) => {
+    onRemove(id);
+    onFocusLost();
+  };
+
+  return (
+    <div className="mb-sm flex flex-col gap-xs">
+      <div className="flex flex-wrap items-center justify-between gap-sm ps-md">
+        <p
+          id={`${idPrefix}-title`}
+          className="font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+        >
+          {isPaused ? copy.queuePausedLabel : copy.queueWaitingLabel}
+        </p>
+        {/* The first one can't go while it's being changed. */}
+        {canSend && messages[0]?.id !== editedId ? (
+          <Button
+            variant="outline"
+            size="lg"
+            type="button"
+            onClick={handleSend}
+            className="rounded-md font-label text-label leading-label text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+          >
+            <SendHorizontal
+              className="size-lg rtl:-scale-x-100"
+              aria-hidden="true"
+            />
+            {copy.sendQueuedLabel}
+          </Button>
+        ) : null}
+      </div>
+      <ol
+        aria-label={copy.queuedMessagesLabel}
+        className="flex max-h-48 flex-col gap-xs overflow-y-auto"
+      >
+        {messages.map(({ id, text }) => (
+          <li
+            key={id}
+            aria-current={id === editedId ? "true" : undefined}
+            className={cn(
+              "flex items-center gap-sm rounded-md border bg-surface-muted py-xs ps-md pe-xs",
+              id === editedId ? "border-primary" : "border-border",
+            )}
+          >
+            <p
+              id={`${idPrefix}-${id}`}
+              dir="auto"
+              lang={getTextLang(text)}
+              className="line-clamp-2 min-w-0 flex-1 text-start font-body-sm text-body-sm leading-body-sm whitespace-pre-wrap text-on-surface wrap-break-word rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+            >
+              {text}
+            </p>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              type="button"
+              aria-label={copy.editLabel}
+              aria-describedby={`${idPrefix}-${id}`}
+              title={copy.editLabel}
+              onClick={() => onEdit(id)}
+              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none"
+            >
+              <Pencil className="size-lg" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              type="button"
+              aria-label={copy.removeQueuedLabel}
+              aria-describedby={`${idPrefix}-${id}`}
+              title={copy.removeQueuedLabel}
+              onClick={() => handleRemove(id)}
+              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:size-touch-target motion-reduce:transition-none"
+            >
+              <X className="size-lg" aria-hidden="true" />
+            </Button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+};

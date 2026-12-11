@@ -261,3 +261,45 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `@sahm/markdown/react` also exports `NaiveMarkdown` (nothing memoised, no parse cache), an `onBlockRender` callback on both renderers, and `clearParseCache`. Only the bench page uses them.
 - **Why:** the two measurements are comparable only if both split, repair, parse and draw with the same code, and that code is inside the package. A test holds both to the same HTML.
 - **Alternatives:** a naive renderer in the `bench` Module; rejected, it would need the parser in the Public API, or measure a different one. Count renders with React's Profiler; rejected, it reports nothing in an ordinary production build.
+
+## Browser tests run the built app
+
+- **Decision:** a second test seam beside the chat screen in jsdom: `pnpm test:browser` builds the app, and Playwright tests it in **Demo mode**, in Chromium and WebKit, in both **UI locales**. The tests are `apps/web/e2e/*.e2e.ts`, so `pnpm test` doesn't run them. The server starts on port 0, and Playwright reads the port it got from its output.
+- **Why:** jsdom has no layout, so it can't show whether the chat follows an **Answer**, which **Messages** a long **Conversation** draws, or how the composer behaves in a real browser. With a free port, several worktrees can run the tests at once.
+- **Alternatives:** Vitest's browser mode; rejected, it tests components, not the built app with its routes and Content-Security-Policy. A fixed port; rejected, two worktrees would collide.
+
+## The queue stays paused until the person says so
+
+- **Decision:** Stop or a failed **Answer** pauses the queue of **Queued messages**. It stays paused, even after a retry or a newer **Message** gets an **Answer**, until the person presses its Send button or empties it. A **Message** sent from the composer meanwhile goes at once, ahead of the queue.
+- **Why:** after stopping or a failure the person may no longer want what they queued, and sending it unasked spends their credit. The AI SDK's own `experimental_queue` isn't used: it resumes on the next send and drops the queue on Regenerate.
+- **Alternatives:** resume once an **Answer** succeeds; rejected, a retry would set off **Messages** the person thought were on hold.
+
+## The composer's editor holds plain text
+
+- **Decision:** the Tiptap editor's document (ADR 0008) is the draft's text, one paragraph for each line, with no marks and no other kinds of node. Direction, and later Markdown styling, are decorations drawn over it. The rest of the chat reads, sets and focuses the draft through `ComposerDraft`, which the editor and the plain box both offer.
+- **Why:** what is sent must be what was typed, character for character. A document of headings, lists and bold marks would have to be written back as Markdown, which picks its own markers, spacing and escapes.
+- **Alternatives:** Tiptap's StarterKit with its Markdown extension; rejected, `__bold__` would come back as `**bold**`. One paragraph with hard breaks; rejected, direction is set for each paragraph.
+
+## Enter adds a line on touch screens
+
+- **Decision:** when the device matches `(pointer: coarse)`, pressing Enter in the composer adds a new line instead of sending, and only the Send (or Queue) button sends.
+- **Why:** most phone on-screen keyboards have no Shift+Enter, so Enter-to-send makes it impossible to write multi-line prompts or Markdown blocks on a phone.
+- **Alternatives:** Enter-to-send everywhere as `plan.md` first wrote; rejected, phone users couldn't insert line breaks. Checking viewport width instead of `(pointer: coarse)`; rejected, a narrow desktop window still has a physical keyboard with Shift+Enter.
+
+## The composer's styling is read from the draft by a parser
+
+- **Decision:** after each change, `remark` (with GFM) reads the whole draft, and what it finds is drawn as decorations. A marker is hidden with CSS while the cursor is elsewhere, so the text is all still there. A list's dash is drawn as a bullet, and a list's number always shows. A heading made by underlining a line isn't styled. The drawing holds still while an IME word is being composed, and while the mouse button is down.
+- **Why:** it's the grammar that draws an **Answer**, so what looks bold in the composer is bold there. Hiding a marker while a word is composed beside it can cut the word off, and showing one under a pressed button moves the text under the pointer. A `-` on its own, on the way to a list, would turn the line above into an underlined heading.
+- **Alternatives:** patterns for each kind of Markdown; rejected, they disagree with the parser on nesting, code and half-written text. Tiptap's input rules; rejected, they replace the characters typed with formatting.
+
+## The virtualised history stays in the page's flow
+
+- **Decision:** the **Messages** that `@tanstack/react-virtual` draws are ordinary rows, one after another, with margins standing in for the ones left out. The last **Message** is a sibling the virtualiser doesn't know, keyed like the rest. While following, the virtualiser never moves the scroll position; once released, it corrects it when a **Message** above the view changes height. The browser's own scroll anchoring is off.
+- **Why:** a **Message** that grows moves what's below it in the same frame, and one that stops being the last stays the same element, so its focus and drawn diagrams survive. Follow-scroll and the virtualiser writing the position from different readings left the long **Conversation** short of its end.
+- **Alternatives:** the library's usual absolutely positioned rows; rejected, rows overlap until React catches up with a new height. The library's `anchorTo: "end"` and `followOnAppend`; rejected, follow-scroll already does this, and the last **Message** is outside the virtualiser.
+
+## What find searches
+
+- **Decision:** find searches what the person reads in a **Message**: its prose, tables and code. It leaves out Markdown markers, link addresses, math, diagrams, charts, **Citations**, **Reasoning**, **Tool calls**, the sources list and the page's own words, such as a code block's header. That goes for math or a chart that couldn't be drawn and shows as code, too. Before comparing, both sides lose diacritics, tatweel and case, and every form of alef becomes one; hamza on waw or yeh stays. A match can cross formatting, but not from one paragraph, heading, list item, table cell or code block to the next.
+- **Why:** the count comes from the data (`getReadableText` in the `markdown` package), so that **Messages** not on the page are found, and the highlights from the page. Both have to agree on what is text, and the page can only highlight what it draws as text.
+- **Alternatives:** search the Markdown source; rejected, it finds markers and addresses nobody can see, and misses a word that is partly bold. Draw every **Message** while find is open; rejected, a long **Conversation** is what find is for. The browser's own find; it only sees the **Messages** drawn, so it stays one more key press away, from the find box.

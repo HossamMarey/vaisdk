@@ -17,33 +17,54 @@ import {
 } from "@/modules/ai-settings";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
+import { useFind } from "../hooks/use-find";
+import { useFollowScroll } from "../hooks/use-follow-scroll";
+import { useKeyboardInset } from "../hooks/use-keyboard-inset";
+import { useMessageEdit } from "../hooks/use-message-edit";
 import { createChatTransport } from "../services/chat-transport.service";
+import { keepComposerOpen } from "../services/keep-composer-open.service";
+import { sendNextQueued } from "../services/send-next-queued.service";
+import { createMessageEditStore } from "../store/message-edit-store";
+import { MessageFoldProvider } from "../store/message-fold-provider";
+import { createMessageFoldStore } from "../store/message-fold-store";
+import { createMessageQueueStore } from "../store/message-queue-store";
+import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getAnswerText } from "../utils/get-answer-text.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
-import type { ComposerHandle } from "./composer";
+import { FindBar } from "./find-bar";
+import { FindButton } from "./find-button";
 import { MessageList } from "./message-list";
+import { QueuedMessages } from "./queued-messages";
+import { ScrollToBottomButton } from "./scroll-to-bottom-button";
 import { StarterSuggestions } from "./starter-suggestions";
 
 interface ChatScreenProps {
   locale: Locale;
+  /** The Conversation the screen opens on. Left out, it opens empty. */
+  initialMessages?: ChatMessage[];
 }
 
 /**
  * It follows only which Messages there are and how the latest request is going,
  * so text arriving in an Answer doesn't render it again.
  */
-const Chat = ({ locale }: ChatScreenProps) => {
+const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
   /** A rate limit is retried automatically once, until an Answer gets through. */
   const [hasAutoRetried, setHasAutoRetried] = useState(false);
+  const [foldStore] = useState(createMessageFoldStore);
+  const [detailsStore] = useState(createMessageFoldStore);
+  const [queue] = useState(createMessageQueueStore);
+  const [editStore] = useState(createMessageEditStore);
   const [chat] = useState(() => {
     const created: AiChat<ChatMessage> = new AiChat<ChatMessage>({
+      messages: initialMessages,
       transport: createChatTransport(getSettings),
       onError: () => setFailureCount((count) => count + 1),
       onFinish: ({ message, isAbort, isError }) => {
@@ -53,6 +74,12 @@ const Chat = ({ locale }: ChatScreenProps) => {
         if (isAbort) {
           created.messages = markStopped(created.messages, message);
         }
+        // Stop or a failure leaves the Queued messages for the person to send.
+        if (isAbort || isError) {
+          queue.getState().pause();
+          return;
+        }
+        sendNextQueued(created, queue, editStore);
       },
     });
 
@@ -71,9 +98,29 @@ const Chat = ({ locale }: ChatScreenProps) => {
 
     return last?.role === "assistant" && hasVisiblePart(last);
   });
-  const composerRef = useRef<ComposerHandle>(null);
-  const composerInputRef = useRef<HTMLTextAreaElement>(null);
-  const focusComposer = () => composerInputRef.current?.focus();
+  const { followScroll, areaRef, contentRef } = useFollowScroll(chat);
+  // Opening or closing a fold keeps the reader's place.
+  useEffect(
+    () => foldStore.subscribe(followScroll.keepPlace),
+    [foldStore, followScroll],
+  );
+  const draftRef = useRef<ComposerDraft>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  useKeyboardInset(dockRef);
+  const focusComposer = () => draftRef.current?.focus();
+  const { find, scrollerRef } = useFind({
+    chat,
+    followScroll,
+    foldStore,
+    areaRef,
+    onFocusLost: focusComposer,
+  });
+  const editing = useMessageEdit({
+    chat,
+    queue,
+    store: editStore,
+    draftRef,
+  });
   /** Asks for the latest Answer again, dropping whatever arrived of it. */
   const handleRegenerate = () => {
     // Regenerate or Retry goes away with this, so focus needs a new home.
@@ -88,23 +135,65 @@ const Chat = ({ locale }: ChatScreenProps) => {
     void chat.regenerate();
   };
   const handleSend = (text: string) => {
+    // Asked of the Chat itself: an Answer may have ended since the last render.
+    if (chat.status === "submitted" || chat.status === "streaming") {
+      queue.getState().add(text);
+      return;
+    }
     setHasAutoRetried(false);
+    // The person sent it, so take them to it. A Queued message that sends
+    // itself goes through `onFinish`, and leaves them where they are.
+    followScroll.resume();
     void chat.sendMessage({ text });
+  };
+  /** What the composer sends: a new Message, or the one being edited. */
+  const handleSubmit = (text: string) => {
+    const edit = editStore.getState().edit;
+
+    if (!edit) {
+      handleSend(text);
+      return;
+    }
+    // Sending an edited Message is sending one. Saving a Queued message isn't.
+    if (edit.target === "sent") {
+      setHasAutoRetried(false);
+      followScroll.resume();
+    }
+    editing.submit(text);
+  };
+  const handleSendQueued = () => {
+    const next = queue.getState().resume();
+
+    if (next) {
+      handleSend(next.text);
+    }
   };
   const handleNewConversation = () => {
     setHasAutoRetried(false);
+    foldStore.reset();
+    detailsStore.reset();
+    queue.getState().clear();
+    editing.cancel();
     chat.messages = [];
     chat.clearError();
     focusComposer();
   };
-  const handleEditMessage = () => {
+  /** Edits the question that failed, so sending replaces it. */
+  const handleEditQuestion = () => {
     const question = chat.messages.findLast(({ role }) => role === "user");
 
     if (question) {
-      composerRef.current?.offerDraft(getAnswerText(question));
+      editing.editMessage(question.id);
     }
   };
+  /** What Up in the composer brings back. Queued messages aren't Messages yet. */
+  const getPrompts = () =>
+    chat.messages.filter(({ role }) => role === "user").map(getAnswerText);
   const isAnswering = status === "submitted" || status === "streaming";
+  // Until a sent Message's edit is over, nothing else may start an Answer.
+  const isEditingSent = editing.edit?.target === "sent";
+  const editedQueuedId =
+    editing.edit?.target === "queued" ? editing.edit.id : undefined;
   const isWaiting = isAnswering && !hasVisibleAnswer;
   const shouldShowSuggestions = isEmpty && !isAnswering;
   const isDemoMode = isLoaded && settings?.mode === "demo";
@@ -117,66 +206,137 @@ const Chat = ({ locale }: ChatScreenProps) => {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-surface text-on-surface">
-      <header className="shrink-0 border-b border-border bg-surface/95 px-lg py-md backdrop-blur-sm sm:px-xl">
+    <div
+      onMouseDown={keepComposerOpen}
+      className="flex h-dvh flex-col bg-surface text-on-surface"
+    >
+      <header
+        data-chat-header=""
+        className="shrink-0 border-b border-border bg-surface/95 px-lg pb-md backdrop-blur-sm sm:px-xl"
+      >
         <div className="mx-auto flex w-full max-w-message-max-width flex-wrap items-center justify-between gap-sm">
           <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
             {APP_NAME[locale]}
           </h1>
-          <div className="flex flex-wrap items-center justify-end gap-sm">
+          {/* A phone gives the badge its own line, to keep the buttons by the title. */}
+          <div className="empty:hidden max-sm:order-last max-sm:w-full sm:ms-auto">
             <DemoModeBadge locale={locale} />
+          </div>
+          <div className="flex items-center gap-sm">
+            <FindButton find={find} locale={locale} />
             <AiSettingsDialog locale={locale} />
           </div>
         </div>
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col">
-        {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
-        <div className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl">
-          <div className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col">
-            <MessageList
-              chat={chat}
-              locale={locale}
-              onConnectAi={isDemoMode ? openDialog : undefined}
-              isWaiting={isWaiting}
-              isAnswering={isAnswering}
-              onRegenerate={status === "ready" ? handleRegenerate : undefined}
+        <FindBar find={find} locale={locale} />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
+          <div
+            ref={areaRef}
+            data-scroll-area=""
+            className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl"
+            // No scroll anchoring of the browser's: the virtualised list keeps
+            // the reader's place, and both would move it twice.
+            style={{ overflowAnchor: "none" }}
+          >
+            <div
+              ref={contentRef}
+              className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col"
             >
-              {status === "error" ? (
-                <AnswerError
-                  key={failureCount}
-                  failure={readAnswerFailure(error)}
+              <MessageFoldProvider
+                store={foldStore}
+                detailsStore={detailsStore}
+              >
+                <MessageList
+                  chat={chat}
+                  followScroll={followScroll}
+                  scrollerRef={scrollerRef}
                   locale={locale}
-                  onRetry={handleRegenerate}
-                  onAutoRetry={hasAutoRetried ? undefined : handleAutoRetry}
-                  onCancelRetry={focusComposer}
-                  onNewConversation={handleNewConversation}
-                  onEditMessage={handleEditMessage}
+                  onConnectAi={isDemoMode ? openDialog : undefined}
+                  isWaiting={isWaiting}
+                  isAnswering={isAnswering}
+                  onRegenerate={
+                    status === "ready" && !isEditingSent
+                      ? handleRegenerate
+                      : undefined
+                  }
+                  onEdit={editing.editMessage}
+                >
+                  {status === "error" ? (
+                    <AnswerError
+                      key={failureCount}
+                      failure={readAnswerFailure(error)}
+                      locale={locale}
+                      onRetry={isEditingSent ? undefined : handleRegenerate}
+                      onAutoRetry={
+                        hasAutoRetried || isEditingSent
+                          ? undefined
+                          : handleAutoRetry
+                      }
+                      onCancelRetry={focusComposer}
+                      onNewConversation={handleNewConversation}
+                      onEditMessage={handleEditQuestion}
+                    />
+                  ) : null}
+                </MessageList>
+              </MessageFoldProvider>
+              {shouldShowSuggestions ? (
+                <StarterSuggestions
+                  locale={locale}
+                  label={copy.starterSuggestionsLabel}
+                  onSelect={handleSelectSuggestion}
                 />
               ) : null}
-            </MessageList>
-            {shouldShowSuggestions ? (
-              <StarterSuggestions
-                locale={locale}
-                label={copy.starterSuggestionsLabel}
-                onSelect={handleSelectSuggestion}
-              />
-            ) : null}
+            </div>
           </div>
+          <ScrollToBottomButton
+            followScroll={followScroll}
+            locale={locale}
+            onFocusLost={focusComposer}
+          />
         </div>
 
-        <div className="shrink-0 bg-surface px-lg pt-sm pb-lg sm:px-xl">
+        <div
+          ref={dockRef}
+          data-composer-dock=""
+          className="shrink-0 bg-surface px-lg pt-sm sm:px-xl"
+        >
           <div className="mx-auto w-full max-w-message-max-width">
+            <QueuedMessages
+              queue={queue}
+              locale={locale}
+              canSend={!isAnswering && !isEditingSent}
+              editedId={editedQueuedId}
+              onSend={handleSendQueued}
+              onEdit={editing.editQueued}
+              onRemove={editing.removeQueued}
+              onFocusLost={focusComposer}
+            />
             <Composer
-              ref={composerRef}
               label={copy.composerLabel}
               placeholder={copy.composerPlaceholder}
               sendLabel={copy.sendLabel}
+              queueLabel={copy.queueLabel}
               stopLabel={copy.stopLabel}
               isAnswering={isAnswering}
-              inputRef={composerInputRef}
+              draftRef={draftRef}
+              edit={
+                editing.edit
+                  ? {
+                      title: isEditingSent
+                        ? copy.editingMessageLabel
+                        : copy.editingQueuedLabel,
+                      saveLabel: isEditingSent ? undefined : copy.saveEditLabel,
+                      cancelLabel: copy.cancelEditLabel,
+                      onCancel: editing.cancel,
+                    }
+                  : undefined
+              }
               controls={<ModelEffortPickers locale={locale} />}
-              onSend={handleSend}
+              getPrompts={getPrompts}
+              onSend={handleSubmit}
               onStop={() => void chat.stop()}
             />
           </div>
@@ -186,10 +346,10 @@ const Chat = ({ locale }: ChatScreenProps) => {
   );
 };
 
-export const ChatScreen = ({ locale }: ChatScreenProps) => (
-  <LocaleProvider locale={locale}>
+export const ChatScreen = (props: ChatScreenProps) => (
+  <LocaleProvider locale={props.locale}>
     <AiSettingsProvider>
-      <Chat locale={locale} />
+      <Chat {...props} />
     </AiSettingsProvider>
   </LocaleProvider>
 );

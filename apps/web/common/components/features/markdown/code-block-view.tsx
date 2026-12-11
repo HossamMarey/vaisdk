@@ -43,6 +43,8 @@ export const CodeBlockView = ({
   return (
     <div className="min-w-0 max-w-full overflow-hidden rounded-md border border-border bg-code-bg">
       <div
+        // The header isn't part of the Message's words.
+        data-find-skip=""
         dir={LOCALE_DIRECTIONS[locale]}
         lang={locale}
         className="flex items-center justify-between gap-sm border-b border-border bg-surface-muted px-md py-xs"

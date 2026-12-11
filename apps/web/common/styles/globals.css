@@ -39,6 +39,114 @@
     @apply relative;
   }
 
+  /*
+   * The composer's draft, in the plain box or the editor: at least two lines,
+   * growing with its text to about 40% of the screen's height, then scrolling.
+   */
+  [data-composer-draft] {
+    @apply field-sizing-content overflow-y-auto;
+    min-height: 2lh;
+    max-height: 40dvh;
+  }
+
+  [data-chat-header] {
+    padding-top: calc(var(--spacing-md) + env(safe-area-inset-top, 0px));
+  }
+
+  [data-composer-dock] {
+    padding-bottom: calc(
+      var(--spacing-lg) +
+        max(env(safe-area-inset-bottom, 0px), var(--keyboard-inset, 0px))
+    );
+  }
+
+  [data-composer] {
+    @apply flex min-h-composer-height flex-col gap-sm p-lg;
+  }
+
+  /*
+   * On a small screen, an empty unfocused composer stays one line with its
+   * pickers hidden until tapped.
+   */
+  @media (width < 40rem) {
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      ) {
+      flex-direction: row;
+      align-items: center;
+      padding-block: var(--spacing-sm);
+      padding-inline-start: var(--spacing-lg);
+      padding-inline-end: var(--spacing-sm);
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-field] {
+      flex: 1 1 0%;
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-draft] {
+      min-height: 1lh;
+      max-height: 1lh;
+      overflow: hidden;
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-toolbar] {
+      flex-shrink: 0;
+    }
+
+    [data-composer][data-empty]:not(:focus-within):not(
+        :has([aria-expanded="true"])
+      )
+      [data-composer-controls] {
+      display: none;
+    }
+  }
+
+  /*
+   * ProseMirror's own, which it needs to draw a cursor after the last thing on
+   * a line. Tailwind would otherwise make the image a block.
+   */
+  .ProseMirror img.ProseMirror-separator {
+    @apply m-0 inline border-0;
+  }
+
+  /* A line whose Markdown is all hidden, such as a code fence, keeps its height. */
+  [data-composer-draft] p {
+    min-height: 1lh;
+  }
+
+  /* A list's dash in the composer, drawn as a bullet. */
+  [data-markdown-bullet] {
+    @apply relative text-transparent;
+  }
+
+  [data-markdown-bullet]::before {
+    content: "•";
+    @apply absolute start-0 text-on-surface-muted;
+  }
+
+  /*
+   * Find's matches, marked with the CSS Custom Highlight API. The current one
+   * is drawn over the rest.
+   */
+  ::highlight(find-match) {
+    background-color: var(--color-find-match);
+    color: var(--color-on-find-match);
+  }
+
+  ::highlight(find-current) {
+    background-color: var(--color-find-current);
+    color: var(--color-on-find-current);
+  }
+
   /* Wide display math scrolls in its own box. */
   [data-math="display"] {
     @apply block overflow-x-auto overflow-y-hidden;

@@ -11,7 +11,11 @@ import { type HighlightedLine, highlightCode } from "@/lib/shiki.lib";
 
 import { ChartBlock } from "./chart-block";
 import { CodeBlockView } from "./code-block-view";
-import { extractCodeBlock, isFenceClosed } from "./code-fence.util";
+import {
+  extractCodeBlock,
+  isFenceClosed,
+  isMathSource,
+} from "./code-fence.util";
 import { MermaidBlock } from "./mermaid-block";
 
 export interface CodeFenceProps {
@@ -77,23 +81,29 @@ export const CodeBlock = ({ node }: MarkdownElementProps) => {
 
   if (CustomRenderer && language) {
     return (
-      <CustomRenderer
-        code={code}
-        language={language}
-        isClosed={isClosed}
-        isLive={isLive}
-      />
+      // Find leaves diagrams and charts out, even one that shows as code.
+      <div data-find-skip="">
+        <CustomRenderer
+          code={code}
+          language={language}
+          isClosed={isClosed}
+          isLive={isLive}
+        />
+      </div>
     );
   }
 
   const highlightedLines =
     highlight && highlight.key === highlightKey ? highlight.lines : undefined;
 
-  return (
+  const view = (
     <CodeBlockView
       code={code}
       language={language}
       highlightedLines={highlightedLines}
     />
   );
+
+  // Math that couldn't be drawn is still math, which find leaves out.
+  return isMathSource(node) ? <div data-find-skip="">{view}</div> : view;
 };
