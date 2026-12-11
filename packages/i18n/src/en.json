@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Sahm"
+    "name": "Sahm",
+    "switchLanguageLabel": "Switch language to {language}"
   },
   "chat": {
     "composerLabel": "Message",

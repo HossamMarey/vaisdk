@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "سهم"
+    "name": "سهم",
+    "switchLanguageLabel": "تبديل اللغة إلى {language}"
   },
   "chat": {
     "composerLabel": "الرسالة",
