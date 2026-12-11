@@ -433,6 +433,24 @@ describe("opening and closing find", () => {
     expect(queryBox()).toBeNull();
   });
 
+  it("names the bar's own buttons in tooltips instead of titles", async () => {
+    const user = openChat();
+    await find(user, "stream", "1 of 3");
+
+    for (const name of ["Previous match", "Next match", "Close find"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.getAttribute("title")).toBeNull();
+
+      await user.hover(button);
+
+      await waitFor(() =>
+        expect(screen.getByRole("tooltip").textContent).toBe(name),
+      );
+      await user.unhover(button);
+      await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    }
+  });
+
   it("does not open a button's tooltip when closing find moves focus back to it", async () => {
     const user = openChat();
     const findButton = screen.getByRole("button", {

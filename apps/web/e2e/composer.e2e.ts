@@ -342,6 +342,88 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       expect(sent).toBe(copy.early);
     });
 
+    test("looks the same before and after the editor takes the plain box's place", async ({
+      page,
+    }) => {
+      const editor = await holdEditor(page);
+      const composer = await openChat(page, locale, copy);
+
+      /** What can be seen of the draft and of the composer around it. */
+      const readLook = () =>
+        composer.evaluate((box) => {
+          const pick = (element: Element, properties: string[]) => {
+            const style = getComputedStyle(element);
+
+            return Object.fromEntries(
+              properties.map((name) => [name, style.getPropertyValue(name)]),
+            );
+          };
+          const draw = (element: Element, properties: string[]) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+
+            return {
+              box: [x, y, width, height].map(Math.round),
+              ...pick(element, properties),
+            };
+          };
+
+          return {
+            // The editor draws each line of the text in an element of its own.
+            text: pick(box.querySelector("p") ?? box, [
+              "font-family",
+              "font-size",
+              "line-height",
+              "color",
+            ]),
+            draft: draw(box, [
+              "background-color",
+              "padding",
+              "border-width",
+              "outline-style",
+              "box-shadow",
+            ]),
+            composer: draw(box.closest("[data-composer]")!, [
+              "background-color",
+              "border-color",
+              "box-shadow",
+              "opacity",
+              "padding",
+            ]),
+          };
+        });
+
+      await composer.click();
+      await typeLines(page, ["one", "two", "three"]);
+      // The focus ring fades in.
+      await page.waitForTimeout(500);
+      const before = await readLook();
+      await expect(composer).not.toHaveAttribute("contenteditable", "true");
+
+      editor.release();
+
+      await expect(composer).toHaveAttribute("contenteditable", "true");
+      await page.waitForTimeout(500);
+      expect(await readLook()).toEqual(before);
+    });
+
+    test("isn't faded by its Send button being off while it's empty", async ({
+      page,
+    }) => {
+      const composer = await openEditor(page, locale, copy);
+      await expect(
+        page.getByRole("button", { name: copy.send }),
+      ).toBeDisabled();
+
+      const frame = page.locator("[data-composer]");
+
+      await expect(frame).toHaveCSS("opacity", "1");
+      const emptyBackground = await frame.evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      );
+      await composer.fill(copy.early);
+      await expect(frame).toHaveCSS("background-color", emptyBackground);
+    });
+
     test("leaves focus where it is when it loads", async ({ page }) => {
       const editor = await holdEditor(page);
       const composer = await openChat(page, locale, copy);

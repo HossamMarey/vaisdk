@@ -322,3 +322,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the `[locale]` layout draws Vercel's `<Analytics />` only in a production build with `VERCEL=1`, which Vercel sets on its deployments. It sends page views and nothing else. The browser tests start a second server with `VERCEL=1` and stand in for Vercel's script.
 - **Why:** only Vercel serves the script. Anywhere else it's a 404 in the console, and under `next dev` the package loads it from a host the Content-Security-Policy blocks. On Vercel it comes from Sahm's own address, so the policy stays as it is.
 - **Alternatives:** draw it everywhere, as Vercel's guide does; rejected, every local and CI page would log an error.
+
+## The composer's layout CSS sits outside the cascade layers
+
+- **Decision:** in `globals.css`, the draft's size and the one-line phone composer are written outside any `@layer`.
+- **Why:** they're keyed on data attributes of shadcn's `InputGroup` and `Textarea`, whose own classes (`min-h-16`, `flex-col`, `w-full`) are utilities and would otherwise win.
+- **Alternatives:** classes where the components are used; rejected, `min-height: 2lh` and the collapsed state need bracketed values, which lint rejects outside the shared UI folder. Edit the copies; rejected, they stay close to shadcn's.
