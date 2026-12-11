@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 
 import type { ChatMessage } from "@sahm/shared";
 
+import { LanguageSwitcher } from "@/common/components/features/language-switcher";
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
+import { useLocale } from "@/common/hooks/use-locale";
 import type { Locale } from "@/config/locales.const";
 import {
   AiSettingsDialog,
@@ -53,7 +55,9 @@ interface ChatScreenProps {
  * It follows only which Messages there are and how the latest request is going,
  * so text arriving in an Answer doesn't render it again.
  */
-const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
+const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
+  // From the provider, not the route: the switcher changes it in place.
+  const locale = useLocale();
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
@@ -226,6 +230,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           </div>
           <div className="flex items-center gap-sm">
             <FindButton find={find} />
+            <LanguageSwitcher />
             <AiSettingsDialog />
           </div>
         </div>

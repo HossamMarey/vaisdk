@@ -19,3 +19,15 @@ export const INTL_LOCALES = {
   en: "en-u-nu-latn",
   ar: "ar-u-nu-latn",
 } as const satisfies Record<Locale, string>;
+
+/** Each language's own name, the same in every UI locale. */
+export const LOCALE_NAMES = {
+  en: "English",
+  ar: "العربية",
+} as const satisfies Record<Locale, string>;
+
+/** The one other locale: what the language switcher switches to. */
+export const OTHER_LOCALES = {
+  en: "ar",
+  ar: "en",
+} as const satisfies Record<Locale, Locale>;
