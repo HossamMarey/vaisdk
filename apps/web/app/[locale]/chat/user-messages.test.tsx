@@ -105,7 +105,8 @@ describe("a formatted user Message", () => {
     await send("One\nTwo");
 
     expect(getMessage().querySelectorAll("p")).toHaveLength(1);
-    expect(getMessage().querySelectorAll("br")).toHaveLength(1);
+    // Each line is drawn on its own, in the direction its words have.
+    expect(getMessage().querySelectorAll("p [data-line]")).toHaveLength(2);
     expect(getAnswer().querySelector("br")).toBeNull();
   });
 
