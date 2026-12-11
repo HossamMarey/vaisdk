@@ -9,7 +9,10 @@
     "types": ["node"],
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      // shadcn's copies import the bare package, which doesn't know the Brand
+      // type sizes. They get the app's `cn` instead.
+      "cn": ["./common/utils/cn.util"]
     }
   },
   "include": [

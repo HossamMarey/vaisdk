@@ -6,7 +6,14 @@ import { useStore } from "zustand";
 
 import { CHAT_COPY } from "@sahm/i18n";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+} from "@/common/components/ui/item";
 import { cn } from "@/common/utils/cn.util";
 import type { Locale } from "@/config/locales.const";
 
@@ -75,7 +82,7 @@ export const QueuedMessages = ({
             size="lg"
             type="button"
             onClick={handleSend}
-            className="rounded-md font-label text-label leading-label text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            className="rounded-md font-label text-label leading-label text-on-surface motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <SendHorizontal
               className="size-lg rtl:-scale-x-100"
@@ -85,54 +92,64 @@ export const QueuedMessages = ({
           </Button>
         ) : null}
       </div>
-      <ol
-        aria-label={copy.queuedMessagesLabel}
-        className="flex max-h-48 flex-col gap-xs overflow-y-auto"
-      >
-        {messages.map(({ id, text }) => (
-          <li
-            key={id}
-            aria-current={id === editedId ? "true" : undefined}
-            className={cn(
-              "flex items-center gap-sm rounded-md border bg-surface-muted py-xs ps-md pe-xs",
-              id === editedId ? "border-primary" : "border-border",
-            )}
-          >
-            <p
-              id={`${idPrefix}-${id}`}
-              dir="auto"
-              lang={getTextLang(text)}
-              className="line-clamp-2 min-w-0 flex-1 text-start font-body-sm text-body-sm leading-body-sm whitespace-pre-wrap text-on-surface wrap-break-word rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+      <ItemGroup asChild className="max-h-48 gap-xs overflow-y-auto">
+        <ol aria-label={copy.queuedMessagesLabel}>
+          {messages.map(({ id, text }) => (
+            <Item
+              key={id}
+              asChild
+              variant="outline"
+              size="xs"
+              aria-current={id === editedId ? "true" : undefined}
+              className={cn(
+                "flex-nowrap gap-sm rounded-md bg-surface-muted py-xs ps-md pe-xs",
+                id === editedId ? "border-primary" : "border-border",
+              )}
             >
-              {text}
-            </p>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              type="button"
-              aria-label={copy.editLabel}
-              aria-describedby={`${idPrefix}-${id}`}
-              title={copy.editLabel}
-              onClick={() => onEdit(id)}
-              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none"
-            >
-              <Pencil className="size-lg" aria-hidden="true" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              type="button"
-              aria-label={copy.removeQueuedLabel}
-              aria-describedby={`${idPrefix}-${id}`}
-              title={copy.removeQueuedLabel}
-              onClick={() => handleRemove(id)}
-              className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface pointer-coarse:size-touch-target motion-reduce:transition-none"
-            >
-              <X className="size-lg" aria-hidden="true" />
-            </Button>
-          </li>
-        ))}
-      </ol>
+              <li>
+                <ItemContent className="min-w-0">
+                  <p
+                    id={`${idPrefix}-${id}`}
+                    dir="auto"
+                    lang={getTextLang(text)}
+                    className="line-clamp-2 text-start font-body-sm text-body-sm leading-body-sm whitespace-pre-wrap text-on-surface wrap-break-word rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+                  >
+                    {text}
+                  </p>
+                </ItemContent>
+                <ItemActions className="shrink-0 gap-0">
+                  <IconTooltip label={copy.editLabel}>
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      type="button"
+                      aria-label={copy.editLabel}
+                      aria-describedby={`${idPrefix}-${id}`}
+                      onClick={() => onEdit(id)}
+                      className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+                    >
+                      <Pencil className="size-lg" aria-hidden="true" />
+                    </Button>
+                  </IconTooltip>
+                  <IconTooltip label={copy.removeQueuedLabel}>
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      type="button"
+                      aria-label={copy.removeQueuedLabel}
+                      aria-describedby={`${idPrefix}-${id}`}
+                      onClick={() => handleRemove(id)}
+                      className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
+                    >
+                      <X className="size-lg" aria-hidden="true" />
+                    </Button>
+                  </IconTooltip>
+                </ItemActions>
+              </li>
+            </Item>
+          ))}
+        </ol>
+      </ItemGroup>
     </div>
   );
 };

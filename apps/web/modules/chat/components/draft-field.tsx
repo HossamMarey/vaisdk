@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 
+import { InputGroupTextarea } from "@/common/components/ui/input-group";
 import { cn } from "@/common/utils/cn.util";
 
 import { useComposerEditor } from "../hooks/use-composer-editor";
@@ -110,7 +111,7 @@ export const DraftField = ({
           </span>
         ) : null
       ) : (
-        <textarea
+        <InputGroupTextarea
           ref={textareaRef}
           data-composer-draft=""
           aria-label={label}
@@ -127,10 +128,11 @@ export const DraftField = ({
           onCompositionEnd={() => {
             isComposingRef.current = false;
           }}
+          // Nothing of the box shows: it looks as the editor does.
           className={cn(
             BOX_CLASS,
             TEXT_CLASS,
-            "resize-none bg-transparent placeholder:text-on-surface-muted",
+            "p-0 transition-none placeholder:text-on-surface-muted md:text-base",
           )}
         />
       )}

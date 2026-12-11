@@ -144,6 +144,37 @@ test("only the Conversation scrolls, never the page around it", async ({
   expect(extra).toBe(0);
 });
 
+test("never makes the page taller while a diagram is drawn", async ({
+  page,
+}) => {
+  // The page's extra height is only there for the moments Mermaid is drawing,
+  // too short for a single read to catch. Read it after every change instead.
+  await page.addInitScript(() => {
+    const seen = { most: 0 };
+    Object.assign(window, { seenPageExtra: seen });
+    new MutationObserver(() => {
+      const root = document.documentElement;
+
+      seen.most = Math.max(seen.most, root.scrollHeight - root.clientHeight);
+    }).observe(document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
+  });
+  await open(page);
+  await leaveTheEnd(page);
+  await scrollUpTo(page, page.getByRole("figure", { name: "Diagram" }).first());
+
+  const most = await page.evaluate(
+    () =>
+      (window as unknown as { seenPageExtra: { most: number } }).seenPageExtra
+        .most,
+  );
+
+  expect(most).toBe(0);
+});
+
 test("nothing jumps while the person scrolls up, and back down", async ({
   page,
 }) => {

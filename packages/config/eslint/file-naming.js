@@ -1,6 +1,8 @@
 import checkFile from "eslint-plugin-check-file";
 import { defineConfig } from "eslint/config";
 
+import { SHADCN_COPIES } from "./shadcn-copies.const.js";
+
 const KEBAB = "+([a-z0-9])*(-+([a-z0-9]))";
 
 /** kebab-case, with dotted suffixes allowed: `chat-stream.service.test`. */
@@ -81,6 +83,13 @@ export default defineConfig(
         "error",
         { "apps/*/app/**/": "NEXT_JS_APP_ROUTER_CASE" },
       ],
+    },
+  },
+  {
+    files: [SHADCN_COPIES],
+    rules: {
+      "check-file/filename-naming-convention": "off",
+      "check-file/filename-blocklist": "off",
     },
   },
 );

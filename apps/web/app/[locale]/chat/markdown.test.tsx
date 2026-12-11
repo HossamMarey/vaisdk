@@ -807,5 +807,8 @@ describe("code blocks", () => {
     expect(pre?.getAttribute("dir")).toBe("ltr");
     expect(pre?.getAttribute("lang")).toBe("en");
     expect(pre?.getAttribute("tabindex")).toBe("0");
+    // No English words left in the Arabic code block header.
+    const header = copyButton.closest("[data-slot='code-block-header']");
+    expect(header?.textContent).not.toMatch(/[A-Za-z]/);
   });
 });

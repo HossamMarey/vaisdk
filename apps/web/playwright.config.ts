@@ -23,9 +23,19 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  webServer: {
-    // Port 0 is any free one, so several worktrees can run these at once.
-    command: "pnpm exec next start --port 0",
-    wait: { stdout: /Local:\s+http:\/\/localhost:(?<web_server_port>\d+)/ },
-  },
+  // Port 0 is any free one, so several worktrees can run these at once.
+  webServer: [
+    {
+      command: "pnpm exec next start --port 0",
+      wait: { stdout: /Local:\s+http:\/\/localhost:(?<web_server_port>\d+)/ },
+    },
+    // The same build, told it's on Vercel, which is where visits are counted.
+    {
+      command: "pnpm exec next start --port 0",
+      env: { VERCEL: "1" },
+      wait: {
+        stdout: /Local:\s+http:\/\/localhost:(?<vercel_server_port>\d+)/,
+      },
+    },
+  ],
 });

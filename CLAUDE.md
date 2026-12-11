@@ -28,7 +28,7 @@ Root scripts, created in Phase 1:
 
 **Brand tokens only.** Every color, font, radius and spacing value in `apps/*` comes from the generated Brand tokens (`@sahm/brand`). To change the look, edit `DESIGN.md` and run `pnpm brand:build`; the files in `packages/brand/dist/` are generated output.
 
-**shadcn first.** Build web UI from shadcn components (ADR 0009). Before you write a component, search shadcn with the `shadcn` MCP server, or with `pnpm dlx shadcn@latest search @shadcn -q "<word>"`. If it has one, add it from `apps/web` with `pnpm dlx shadcn@latest add <name>` and compose it. Build your own only when nothing there fits, and say in the PR what you searched for. This covers plain elements too: use `Button`, `Input` and `Table`, not `<button>`, `<input>` and `<table>`.
+**shadcn first.** Build web UI from shadcn components (ADR 0009). Before you write a component, search shadcn with the `shadcn` MCP server, or with `pnpm dlx shadcn@latest search @shadcn -q "<word>"`. If it has one, add it from `apps/web` with `pnpm dlx shadcn@latest add <name>` and compose it. Build your own only when nothing there fits, and say in the PR what you searched for. This covers plain elements too: use `Button`, `Input` and `Table`, not `<button>`, `<input>` and `<table>`. Lint enforces it: `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>`, `<table>` and imports from `radix-ui` fail in `apps/web` outside `common/components/ui/` and tests, and the message names the component to use. Inside `common/components/ui/` (shadcn's copies) bracketed sizes and any names are allowed; raw colors never are.
 
 ## Subagents
 

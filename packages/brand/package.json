@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@sahm/config": "workspace:*",
+    "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3"
   }
 }

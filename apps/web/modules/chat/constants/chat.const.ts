@@ -9,6 +9,13 @@ export const COPIED_NOTICE_MS = 2000;
 /** How long after Stop the buttons in its place ignore clicks. */
 export const STOP_CLICK_GUARD_MS = 500;
 
+/**
+ * How long the pointer rests on one of the composer's buttons before it's named.
+ * A tooltip that opens at once flashes on every Send, and drawing it holds the
+ * page up just as the Answer starts.
+ */
+export const COMPOSER_TOOLTIP_DELAY_MS = 500;
+
 /** This close to the end of the Conversation counts as being there. */
 export const AT_BOTTOM_PX = 24;
 

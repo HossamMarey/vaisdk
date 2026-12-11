@@ -13,6 +13,7 @@ import {
   findMissingShadcnTokens,
   generateShadcnCss,
 } from "./shadcn-css.util.ts";
+import { findMissingTailwindTypes } from "./tailwind-names-css.util.ts";
 import { generateThemeCss } from "./theme-css.util.ts";
 
 export interface BrandBuildResult {
@@ -44,6 +45,7 @@ export const buildBrand = (designMd: string): BrandBuildResult => {
     : [
         ...report.findings,
         ...findMissingShadcnTokens(report.designSystem),
+        ...findMissingTailwindTypes(report.designSystem),
         ...findUnconvertibleSizes(report.designSystem),
       ];
 

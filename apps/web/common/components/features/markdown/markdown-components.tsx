@@ -1,10 +1,17 @@
-import { createElement, type HTMLAttributes } from "react";
+import { createElement, type ComponentType, type HTMLAttributes } from "react";
 
 import type {
   MarkdownComponents,
   MarkdownElementProps,
 } from "@sahm/markdown/react";
 
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/common/components/ui/table";
 import { cn } from "@/common/utils/cn.util";
 
 import { CodeBlock } from "./code-block";
@@ -14,13 +21,16 @@ import { MarkdownLink } from "./markdown-link";
 
 type StyledProps = HTMLAttributes<HTMLElement> & MarkdownElementProps;
 
-/** A plain HTML element with Sahm's classes on it. */
-const styled = (tag: string, classes: string) =>
-  function Styled({ className, ...props }: StyledProps) {
+/** A plain HTML element or shadcn component with Sahm's classes on it. */
+const styled = (
+  tag: string | ComponentType<HTMLAttributes<HTMLElement>>,
+  classes?: string,
+) =>
+  function Styled({ className, node, ...props }: StyledProps) {
+    // The HTML tree node isn't an attribute.
+    void node;
     return createElement(tag, {
       ...props,
-      // The HTML tree node isn't an attribute.
-      node: undefined,
       className: cn(classes, className),
     });
   };
@@ -28,7 +38,7 @@ const styled = (tag: string, classes: string) =>
 const HEADING_SM =
   "font-display text-heading-sm leading-heading-sm font-semibold tracking-heading-sm rtl:font-display-ar rtl:text-heading-sm-ar rtl:leading-heading-sm-ar rtl:tracking-heading-sm-ar";
 const CELL =
-  "border-b border-e border-border px-md py-sm text-start align-top last:border-e-0";
+  "h-auto border-b border-e border-border px-md py-sm text-start align-top whitespace-normal last:border-e-0";
 const LIST = "space-y-xs ps-xl";
 
 /**
@@ -62,8 +72,14 @@ export const MARKDOWN_COMPONENTS: MarkdownComponents = {
     "space-y-sm border-s-4 border-border ps-lg text-on-surface-muted",
   ),
   hr: styled("hr", "border-border"),
-  th: styled("th", cn(CELL, "bg-surface-muted/50 font-semibold align-bottom")),
-  td: styled("td", CELL),
+  thead: styled(TableHeader, "[&_tr]:border-b-0 [&_tr]:hover:bg-transparent"),
+  tbody: styled(TableBody),
+  tr: styled(TableRow, "border-b-0 hover:bg-surface-muted/40"),
+  th: styled(
+    TableHead,
+    cn(CELL, "bg-surface-muted/50 font-semibold align-bottom"),
+  ),
+  td: styled(TableCell, CELL),
   table: DataTable,
   a: MarkdownLink,
   code: InlineCode,

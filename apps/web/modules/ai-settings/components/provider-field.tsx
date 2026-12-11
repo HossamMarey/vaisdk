@@ -1,12 +1,16 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import { useId } from "react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { isProviderId, PROVIDERS } from "@sahm/shared";
 import type { ProviderId } from "@sahm/shared";
 
+import { Field, FieldLabel } from "@/common/components/ui/field";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/common/components/ui/native-select";
 import type { Locale } from "@/config/locales.const";
 
 interface ProviderFieldProps {
@@ -24,35 +28,26 @@ export const ProviderField = ({
   const id = useId();
 
   return (
-    <div className="flex flex-col gap-xs">
-      <label
-        htmlFor={id}
-        className="font-label text-label leading-label font-medium rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
-      >
+    <Field className="gap-xs">
+      <FieldLabel htmlFor={id} className="text-xs font-medium">
         {AI_SETTINGS_COPY[locale].providerLabel}
-      </label>
-      <div className="relative">
-        <select
-          id={id}
-          value={value}
-          onChange={(event) => {
-            if (isProviderId(event.target.value)) {
-              onChange(event.target.value);
-            }
-          }}
-          className="h-9 w-full appearance-none rounded-md border border-border bg-surface ps-md pe-2xl text-body-md text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-        >
-          {Object.entries(PROVIDERS).map(([providerId, { name }]) => (
-            <option key={providerId} value={providerId}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden="true"
-          className="pointer-events-none absolute end-md top-1/2 size-lg -translate-y-1/2 text-on-surface-muted"
-        />
-      </div>
-    </div>
+      </FieldLabel>
+      <NativeSelect
+        id={id}
+        value={value}
+        onChange={(event) => {
+          if (isProviderId(event.target.value)) {
+            onChange(event.target.value);
+          }
+        }}
+        className="w-full *:data-[slot=native-select]:h-9 *:data-[slot=native-select]:rounded-md *:data-[slot=native-select]:bg-surface *:data-[slot=native-select]:text-base *:data-[slot=native-select]:pointer-coarse:min-h-touch-target"
+      >
+        {Object.entries(PROVIDERS).map(([providerId, { name }]) => (
+          <NativeSelectOption key={providerId} value={providerId}>
+            {name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </Field>
   );
 };

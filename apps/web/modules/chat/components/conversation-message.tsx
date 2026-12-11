@@ -4,6 +4,11 @@ import { memo } from "react";
 import { CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
+import {
+  Message,
+  MessageContent,
+  MessageFooter,
+} from "@/common/components/ui/message";
 import type { Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
@@ -52,15 +57,19 @@ export const ConversationMessage = memo(function ConversationMessage({
   }
   if (message.role === "user") {
     return (
-      <div className="flex flex-col gap-xs">
-        <MessageItem message={message} locale={locale} />
-        <UserMessageActions
-          chat={chat}
-          messageId={id}
-          locale={locale}
-          onEdit={onEdit}
-        />
-      </div>
+      <Message align="end">
+        <MessageContent className="gap-xs">
+          <MessageItem message={message} locale={locale} />
+          <MessageFooter className="w-full px-0">
+            <UserMessageActions
+              chat={chat}
+              messageId={id}
+              locale={locale}
+              onEdit={onEdit}
+            />
+          </MessageFooter>
+        </MessageContent>
+      </Message>
     );
   }
   const copy = CHAT_COPY[locale];
@@ -68,24 +77,28 @@ export const ConversationMessage = memo(function ConversationMessage({
   const endLabels = { stopped: copy.stoppedLabel, "cut-off": copy.cutOffLabel };
 
   return (
-    <div className="flex flex-col gap-xs">
-      {hasVisiblePart(message) ? (
-        <MessageItem
-          message={message}
-          locale={locale}
-          onConnectAi={onConnectAi}
-          isStreaming={isStreaming}
-        />
-      ) : null}
-      {isStreaming ? null : (
-        <AnswerActions
-          locale={locale}
-          text={getAnswerText(message)}
-          onRegenerate={onRegenerate}
-        >
-          {end ? <AnswerEndLabel end={end} label={endLabels[end]} /> : null}
-        </AnswerActions>
-      )}
-    </div>
+    <Message align="start">
+      <MessageContent className="gap-xs">
+        {hasVisiblePart(message) ? (
+          <MessageItem
+            message={message}
+            locale={locale}
+            onConnectAi={onConnectAi}
+            isStreaming={isStreaming}
+          />
+        ) : null}
+        {isStreaming ? null : (
+          <MessageFooter className="px-0 empty:hidden">
+            <AnswerActions
+              locale={locale}
+              text={getAnswerText(message)}
+              onRegenerate={onRegenerate}
+            >
+              {end ? <AnswerEndLabel end={end} label={endLabels[end]} /> : null}
+            </AnswerActions>
+          </MessageFooter>
+        )}
+      </MessageContent>
+    </Message>
   );
 });

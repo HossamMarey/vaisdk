@@ -3,6 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
 
@@ -54,13 +55,12 @@ export const CopyButton = ({
     }
   };
 
-  return (
+  const button = (
     <Button
       variant="ghost"
       size={caption ? "sm" : iconSizeWithText}
       type="button"
       aria-label={label}
-      title={label}
       onClick={() => void handleCopy()}
       className={cn(
         "rounded-md text-on-surface-muted hover:text-on-surface motion-reduce:transition-none",
@@ -82,4 +82,6 @@ export const CopyButton = ({
       ) : null}
     </Button>
   );
+
+  return caption ? button : <IconTooltip label={label}>{button}</IconTooltip>;
 };

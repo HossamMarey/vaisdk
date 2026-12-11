@@ -8,11 +8,16 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { STARTER_PROMPTS } from "@sahm/shared";
 import type { ScriptedAnswer } from "@sahm/shared/demo";
+
+import {
+  ChartContainer,
+  ChartTooltipContent,
+} from "@/common/components/ui/chart";
 
 import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
@@ -451,5 +456,69 @@ describe("charts in an Answer", () => {
     });
     expect(srTable.getAttribute("dir")).toBe("rtl");
     expect(srTable.getAttribute("lang")).toBe("ar");
+  });
+
+  it("draws the chart in the space the placeholder held, so nothing below it moves", async () => {
+    const { server, ask, getAnswer, waitForEnd } = await openChat();
+    server.holdBefore((_, sentText) => sentText.includes('"1995"'));
+    const heightClasses = (element: Element) =>
+      Array.from(element.classList).filter((name) => /(^|-)h-/.test(name));
+
+    await ask(STARTER_PROMPTS.egyptPopulation);
+
+    const placeholder = await within(getAnswer()).findByRole("status");
+    expect(heightClasses(placeholder)).toEqual(["h-72"]);
+
+    server.release();
+    await waitForEnd();
+
+    const chart = await within(getAnswer()).findByTestId("recharts-bar-chart");
+    const container = chart.closest("[data-slot='chart']");
+    expect(container).not.toBeNull();
+    expect(heightClasses(container!)).toEqual(["h-72"]);
+  });
+});
+
+describe("the chart tooltip", () => {
+  // Stands in for Recharts' container, which has no size to measure in jsdom.
+  const Sized = (({ children }: { children?: ReactNode }) => (
+    <div>{children}</div>
+  )) as unknown as NonNullable<
+    ComponentProps<typeof ChartContainer>["responsiveContainer"]
+  >;
+
+  const renderTooltip = (label: string | number) =>
+    render(
+      <ChartContainer
+        config={{ population: { label: "Population" } }}
+        responsiveContainer={Sized}
+      >
+        <ChartTooltipContent
+          active
+          label={label}
+          payload={[
+            {
+              graphicalItemId: "population",
+              dataKey: "population",
+              name: "Population",
+              value: 105,
+            },
+          ]}
+        />
+      </ChartContainer>,
+    );
+
+  it("shows a number on the x axis as the heading, not the series name", () => {
+    const { container } = renderTooltip(1950);
+
+    expect(container.querySelector(".font-medium")?.textContent).toBe("1950");
+  });
+
+  it("shows a word on the x axis as the heading, with its series label when it names one", () => {
+    const { container } = renderTooltip("population");
+
+    expect(container.querySelector(".font-medium")?.textContent).toBe(
+      "Population",
+    );
   });
 });

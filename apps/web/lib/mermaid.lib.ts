@@ -59,15 +59,38 @@ const buildThemeVariables = (isDark: boolean) => {
   };
 };
 
-/** Removes any temporary or error elements Mermaid may have left in the DOM. */
-const cleanupMermaidArtifacts = (diagramId: string) => {
-  if (typeof document === "undefined") {
-    return;
-  }
+/**
+ * Where Mermaid draws before it hands back the SVG. With nowhere given it draws
+ * at the end of `<body>`, in the flow of the page, which makes the page taller
+ * for as long as the drawing takes. A fixed box off the screen takes no part in
+ * the layout, and is still laid out, which Mermaid needs to measure its labels.
+ */
+const createDrawingBoard = (): HTMLDivElement => {
+  const board = document.createElement("div");
 
+  board.setAttribute("aria-hidden", "true");
+  Object.assign(board.style, {
+    position: "fixed",
+    top: "0",
+    insetInlineStart: "-100000px",
+    width: "100vw",
+    visibility: "hidden",
+    pointerEvents: "none",
+  });
+  document.body.append(board);
+
+  return board;
+};
+
+/** Removes any temporary or error elements Mermaid may have left in the DOM. */
+const cleanupMermaidArtifacts = (
+  diagramId: string,
+  board: HTMLElement | null,
+) => {
   for (const id of [diagramId, `d${diagramId}`]) {
     document.getElementById(id)?.remove();
   }
+  board?.remove();
 };
 
 /**
@@ -91,6 +114,7 @@ export const renderMermaidDiagram = (
   const run = async (): Promise<string | null> => {
     const diagramId = `mermaid-${nextDiagramId}`;
     nextDiagramId += 1;
+    let board: HTMLElement | null = null;
 
     try {
       const mermaid = await getMermaid();
@@ -103,12 +127,13 @@ export const renderMermaidDiagram = (
         themeVariables: buildThemeVariables(isDark),
       });
 
-      const { svg } = await mermaid.render(diagramId, trimmed);
+      board = createDrawingBoard();
+      const { svg } = await mermaid.render(diagramId, trimmed, board);
       return svg;
     } catch {
       return null;
     } finally {
-      cleanupMermaidArtifacts(diagramId);
+      cleanupMermaidArtifacts(diagramId, board);
     }
   };
 

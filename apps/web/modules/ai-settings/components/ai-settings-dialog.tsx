@@ -5,11 +5,13 @@ import { useRef } from "react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/common/components/ui/dialog";
@@ -58,29 +60,35 @@ export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button
-          ref={triggerRef}
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          aria-label={copy.openLabel}
-          title={copy.openLabel}
-          className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
-        >
-          <Settings className="size-lg" aria-hidden="true" />
-        </Button>
-      </DialogTrigger>
+      <IconTooltip label={copy.openLabel}>
+        <DialogTrigger asChild>
+          <Button
+            ref={triggerRef}
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label={copy.openLabel}
+            className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
+          >
+            <Settings className="size-lg" aria-hidden="true" />
+          </Button>
+        </DialogTrigger>
+      </IconTooltip>
       <DialogContent
         closeLabel={copy.closeLabel}
+        className="max-h-5/6 gap-md overflow-y-auto border border-border bg-surface-elevated p-xl text-base text-on-surface shadow-lg ring-0 sm:max-w-message-max-width"
         // Focus hasn't moved into the dialog yet, so this is what opened it.
         onOpenAutoFocus={() => {
           openerRef.current = document.activeElement;
         }}
         onCloseAutoFocus={returnFocus}
       >
-        <DialogTitle>{copy.title}</DialogTitle>
-        <DialogDescription>{copy.description}</DialogDescription>
+        <DialogHeader className="gap-sm">
+          <DialogTitle className="pe-2xl font-display text-lg font-semibold rtl:font-display-ar">
+            {copy.title}
+          </DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
+        </DialogHeader>
         <ApiKeyForm
           locale={locale}
           onSaved={() => setIsOpen(false)}

@@ -1,14 +1,19 @@
 import { defineConfig } from "eslint/config";
 
-/** 3, 4, 6 or 8 digits. Not the `#` of a URL fragment or an HTML entity. */
+import { SHADCN_COPIES } from "./shadcn-copies.const.js";
+
+/**
+ * 3, 4, 6 or 8 digits. Not the `#` of a URL fragment or an HTML entity. A `_`
+ * may come before or after: it's how a class in brackets writes a space.
+ */
 const HEX_COLOR =
-  /(?<![\w&/])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/i;
+  /(?<![a-z0-9&/])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![a-z0-9-])/i;
 
 /** A link to a place on the same page, such as `#add`. */
 const ANCHOR = /^#[\w-]+$/;
 
 /** `rgb()`, `hsl()` and `oklch()`, matched at the opening parenthesis. */
-const COLOR_FUNCTION = /\b(?:rgba?|hsla?|oklch)\(/i;
+const COLOR_FUNCTION = /(?<![a-z0-9])(?:rgba?|hsla?|oklch)\(/i;
 
 /** A utility whose value is written in brackets, such as `p-[13px]`. */
 const ARBITRARY_UTILITY = /^!?-?[a-z][a-z0-9-]*-\[.+\](?:\/\S+)?!?$/;
@@ -130,7 +135,13 @@ const noRawDesignValues = {
   meta: {
     type: "problem",
     docs: { description: "Apps take every design value from a Brand token." },
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: { allowsBracketedSizes: { type: "boolean" } },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       color: `Raw color \`{{value}}\`. Use ${COLOR_TOKEN} or \`var(--primary)\`. Colors are defined in DESIGN.md.`,
       arbitrary:
@@ -142,6 +153,8 @@ const noRawDesignValues = {
     },
   },
   create(context) {
+    const allowsBracketedSizes = context.options[0]?.allowsBracketedSizes;
+
     /**
      * @param {import("eslint").Rule.Node} node
      * @param {string} text
@@ -152,6 +165,9 @@ const noRawDesignValues = {
       if (color) {
         context.report({ node, messageId: "color", data: { value: color } });
       }
+
+      // A color in brackets has been reported above.
+      if (allowsBracketedSizes) return;
 
       // Tailwind builds a class from any string, so every string is checked.
       for (const className of text.split(/\s+/)) {
@@ -195,8 +211,17 @@ const noRawDesignValues = {
 };
 
 /** No raw design values in apps: the brand changes only in DESIGN.md (ADR 0006). */
-export default defineConfig({
-  files: ["apps/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
-  plugins: { sahm: { rules: { "no-raw-design-values": noRawDesignValues } } },
-  rules: { "sahm/no-raw-design-values": "error" },
-});
+export default defineConfig(
+  {
+    files: ["apps/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    plugins: { sahm: { rules: { "no-raw-design-values": noRawDesignValues } } },
+    rules: { "sahm/no-raw-design-values": "error" },
+  },
+  {
+    // shadcn sizes some things in brackets. Colors are still Brand tokens.
+    files: [SHADCN_COPIES],
+    rules: {
+      "sahm/no-raw-design-values": ["error", { allowsBracketedSizes: true }],
+    },
+  },
+);

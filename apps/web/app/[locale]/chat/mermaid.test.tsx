@@ -19,7 +19,14 @@ import { saveDemoSettings } from "./saved-settings";
 
 const mermaidMocks = vi.hoisted(() => ({
   initialize: vi.fn(),
-  render: vi.fn<(id: string, definition: string) => Promise<{ svg: string }>>(),
+  render:
+    vi.fn<
+      (
+        id: string,
+        definition: string,
+        container?: HTMLElement,
+      ) => Promise<{ svg: string }>
+    >(),
 }));
 
 vi.mock("mermaid", () => ({
@@ -134,7 +141,54 @@ describe("Mermaid diagrams on the chat screen", () => {
     expect(mermaidMocks.render).toHaveBeenCalledWith(
       expect.stringMatching(/^mermaid-/),
       diagram,
+      expect.any(HTMLElement),
     );
+  });
+
+  it("draws off the page's layout, and takes the drawing board away after", async () => {
+    let board: HTMLElement | undefined;
+    mermaidMocks.render.mockImplementationOnce(
+      (_id, _definition, container) => {
+        board = container;
+
+        return Promise.resolve({ svg: '<svg role="graphics-document"></svg>' });
+      },
+    );
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```mermaid\nflowchart TD\n  A --> B\n```"),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+    await within(getAnswer()).findByRole("figure", { name: "Diagram" });
+
+    // In the page's flow it would make the page taller while Mermaid draws.
+    expect(board?.style.position).toBe("fixed");
+    // Off the screen at the start of the line, so also in a right-to-left page.
+    expect(board?.style.insetInlineStart).toBe("-100000px");
+    expect(board?.isConnected).toBe(false);
+  });
+
+  it("takes the drawing board away when the diagram fails, too", async () => {
+    let board: HTMLElement | undefined;
+    mermaidMocks.render.mockImplementationOnce(
+      (_id, _definition, container) => {
+        board = container;
+
+        return Promise.reject(new Error("Parse error"));
+      },
+    );
+    const { ask, getAnswer, waitForEnd } = await openChat(
+      answeringText("```mermaid\nflowchart TD\n  A -->\n```"),
+    );
+
+    await ask("Go");
+    await waitForEnd();
+    await waitFor(() =>
+      expect(getAnswer().querySelector("pre")).not.toBeNull(),
+    );
+
+    expect(board?.isConnected).toBe(false);
   });
 
   it("falls back to the code view on syntax error and removes stray Mermaid error nodes", async () => {
@@ -199,6 +253,7 @@ describe("Mermaid diagrams on the chat screen", () => {
     expect(mermaidMocks.render).toHaveBeenCalledWith(
       expect.stringMatching(/^mermaid-/),
       "flowchart TD\n  A --> B",
+      expect.any(HTMLElement),
     );
     server.release();
   });
@@ -386,6 +441,7 @@ describe("Mermaid diagrams on the chat screen", () => {
     expect(mermaidMocks.render).toHaveBeenCalledWith(
       expect.stringMatching(/^mermaid-/),
       expect.stringContaining("flowchart LR"),
+      expect.any(HTMLElement),
     );
   }, 30_000);
 });

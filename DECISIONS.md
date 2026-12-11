@@ -24,11 +24,11 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** the design.md linter accepts such a file (even unparsable front matter is only a warning), and the output would hold `undefined` colors.
 - **Alternatives:** fall back to shadcn's default colors; rejected, the app would silently go off-brand.
 
-## shadcn's Button without its arbitrary values
+## shadcn's copies keep their bracketed sizes
 
-- **Decision:** the copied Button drops or replaces every bracketed class from shadcn's `radix-nova` version.
-- **Why:** apps may use only Brand tokens, so the lint gate bans arbitrary values in `apps/*`.
-- **Alternatives:** exempt `common/components/ui/` from the rule; rejected, a hole exactly where most styling lives.
+- **Decision:** in `apps/web/common/components/ui/` only, lint allows sizes in brackets (`ring-[3px]`) and skips the file and identifier naming rules. Raw colors are rejected there too. This replaces dropping every bracketed class from a copy; the Button still lacks them until it's copied again.
+- **Why:** shadcn is the main component library (ADR 0009), and a copy that matches what its CLI writes is easy to update.
+- **Alternatives:** edit each copy to pass; rejected, every update would be redone by hand.
 
 ## CI fails a `DESIGN.md` with no readable tokens
 
@@ -49,6 +49,7 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
   - Every interface in a `.tsx` file must end in `Props`, except in `*-provider.tsx`, `*-context.tsx` and tests.
   - UPPER_SNAKE_CASE is required for top-level values in `*.const.ts` files only.
   - Booleans a library named are exempt: Next.js's `dynamicParams` and shadcn's `asChild`. `ok` in the brand build's result is disabled where it's declared, because spec #1 names it.
+  - shadcn's copies in `common/components/ui/` keep shadcn's names: no file or identifier naming rules there.
 - **Why:** a lint rule can't tell that a function is a service, an interface is a component's props, or a value is meant as a constant.
 - **Alternatives:** require UPPER_SNAKE_CASE for every top-level string or number; rejected, it also catches computed values and Next.js route options such as `revalidate`.
 
@@ -70,15 +71,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** the React Native tokens hold pixel numbers only.
 - **Alternatives:** leave the token out of `tokens.ts`; rejected, mobile would silently lack a Brand token the web has.
 
-## Spacing tokens take over Tailwind's named widths
+## Spacing tokens take over Tailwind's named widths, except `max-w-*`
 
-- **Decision:** keep the design.md export's `--spacing-xs` … `--spacing-3xl`, although they replace Tailwind's named widths of the same names. In the compiled CSS, `max-w-sm` is `8px`, not `24rem`; `w-*`, `min-w-*`, `basis-*`, `inline-*` and `max-inline-*` behave the same. For a width, add a named token to `DESIGN.md` (like `message-max-width`), and replace such classes in a copied shadcn component. `columns-*`, `@sm:`, `sm:` and `max-w-4xl` and up are unaffected.
-- **Why:** those variables are what make `p-md` work, and Tailwind looks for a width in `--spacing-*` before `--container-*`.
-- **Alternatives:** also emit `--max-width-sm: var(--container-sm)` and so on; rejected, seven names for each of several Tailwind namespaces, all to bring back widths that aren't Brand tokens. Renaming the spacing tokens; rejected, it loses `p-md`.
+- **Decision:** keep the design.md export's `--spacing-xs` … `--spacing-3xl`, although they replace Tailwind's named widths of the same names, and have the brand build give `max-w-xs` … `max-w-3xl` their usual widths back (`--max-width-sm: var(--container-sm)`). In `w-*`, `min-w-*`, `basis-*`, `inline-*` and `max-inline-*`, `sm` still means `8px`. For such a width, add a named token to `DESIGN.md` (like `message-max-width`). `columns-*`, `@sm:`, `sm:` and `max-w-4xl` and up are unaffected.
+- **Why:** the spacing variables are what make `p-md` work, and Tailwind looks for a width in `--spacing-*` before `--container-*`. shadcn sizes its dialogs, tooltips and cards with `max-w-*`, which came out a few pixels wide.
+- **Alternatives:** bring every width namespace back; rejected, seven names for each, and shadcn needs only this one. Renaming the spacing tokens; rejected, it loses `p-md`.
 
 ## What lint counts as a raw design value
 
-- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and anything Tailwind takes in brackets as a value: utilities (`p-[13px]`), properties (`[padding:13px]`), modifiers (`bg-primary/[0.15]`) and breakpoints (`max-[600px]:`). Brackets in other variants, such as `data-[state=open]:`, pass, and so does an anchor such as `#add` in an `href`.
+- **Decision:** `sahm/no-raw-design-values` checks every string and template literal in `apps/*`, not only `className`. It rejects hex, `rgb()`, `hsl()` and `oklch()` colors, and anything Tailwind takes in brackets as a value: utilities (`p-[13px]`), properties (`[padding:13px]`), modifiers (`bg-primary/[0.15]`) and breakpoints (`max-[600px]:`). Brackets in other variants, such as `data-[state=open]:`, pass, and so does an anchor such as `#add` in an `href`. shadcn's copies may use brackets for anything but a color.
 - **Why:** Tailwind builds CSS for a class found anywhere in the source, so a class kept in a constant counts too. A variant such as `data-[state=open]:` selects when a style applies and sets no value.
 - **Alternatives:** check only `className`, `cn()` and `cva()`; rejected, moving a class into a variable would get around the rule.
 
@@ -303,3 +304,33 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** find searches what the person reads in a **Message**: its prose, tables and code. It leaves out Markdown markers, link addresses, math, diagrams, charts, **Citations**, **Reasoning**, **Tool calls**, the sources list and the page's own words, such as a code block's header. That goes for math or a chart that couldn't be drawn and shows as code, too. Before comparing, both sides lose diacritics, tatweel and case, and every form of alef becomes one; hamza on waw or yeh stays. A match can cross formatting, but not from one paragraph, heading, list item, table cell or code block to the next.
 - **Why:** the count comes from the data (`getReadableText` in the `markdown` package), so that **Messages** not on the page are found, and the highlights from the page. Both have to agree on what is text, and the page can only highlight what it draws as text.
 - **Alternatives:** search the Markdown source; rejected, it finds markers and addresses nobody can see, and misses a word that is partly bold. Draw every **Message** while find is open; rejected, a long **Conversation** is what find is for. The browser's own find; it only sees the **Messages** drawn, so it stays one more key press away, from the find box.
+
+## Tailwind's text sizes and fonts mean Brand type
+
+- **Decision:** the brand build sets `text-xs`, `text-sm`, `text-base` and `text-lg` to the size and line height of `label`, `body-sm`, `body-md` and `heading-md`, and `font-sans`, `font-heading` and `font-mono` to their Brand fonts. An element with an Arabic `lang` sets the same variables to the `-ar` values, and one with any other `lang` sets them back.
+- **Why:** shadcn's components use these names, so a copy comes out in the right type in both languages with no edits, an English fragment in the Arabic UI included.
+- **Alternatives:** `rtl:` classes on every copy; rejected, each is styled twice and drifts from shadcn's.
+
+## shadcn's copies get the app's `cn` through a path alias
+
+- **Decision:** `apps/web/tsconfig.json` points the module name `cn` at `common/utils/cn.util`.
+- **Why:** the shadcn CLI writes `import { cn } from "cn"`, and the bare package reads `text-body-sm` as a color and drops it.
+- **Alternatives:** change the import in every copy; rejected, it comes back with every update and nothing looks broken until a class goes missing.
+
+## Visits are counted only on Vercel
+
+- **Decision:** the `[locale]` layout draws Vercel's `<Analytics />` only in a production build with `VERCEL=1`, which Vercel sets on its deployments. It sends page views and nothing else. The browser tests start a second server with `VERCEL=1` and stand in for Vercel's script.
+- **Why:** only Vercel serves the script. Anywhere else it's a 404 in the console, and under `next dev` the package loads it from a host the Content-Security-Policy blocks. On Vercel it comes from Sahm's own address, so the policy stays as it is.
+- **Alternatives:** draw it everywhere, as Vercel's guide does; rejected, every local and CI page would log an error.
+
+## The composer's layout CSS sits outside the cascade layers
+
+- **Decision:** in `globals.css`, the draft's size and the one-line phone composer are written outside any `@layer`.
+- **Why:** they're keyed on data attributes of shadcn's `InputGroup` and `Textarea`, whose own classes (`min-h-16`, `flex-col`, `w-full`) are utilities and would otherwise win.
+- **Alternatives:** classes where the components are used; rejected, `min-height: 2lh` and the collapsed state need bracketed values, which lint rejects outside the shared UI folder. Edit the copies; rejected, they stay close to shadcn's.
+
+## One lint rule for plain controls and Radix
+
+- **Decision:** `ui/shadcn-only` rejects `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>` and `<table>`, and imports from `radix-ui` or `@radix-ui/*`, in `apps/web`. It skips `common/components/ui/`, unit and browser tests (`*.test.*`, `*.e2e.ts`) and `vitest.setup.ts`. Its message names the component to use. It doesn't apply to the mobile app, and it checks JSX elements only, not `createElement("button")`.
+- **Why:** after the shadcn replacements (#67), a hand-built control is the one way the old duplication comes back. A rule named `ui/…` rather than `sahm/…` because ESLint rejects a second `sahm` plugin object.
+- **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name what to use per element.

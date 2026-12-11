@@ -30,10 +30,17 @@ describe("brand-tokens.util", () => {
     expect(primary?.lightContrast).toBeGreaterThanOrEqual(4.5);
     expect(primary?.darkContrast).toBeGreaterThanOrEqual(4.5);
 
-    const disabledBg = entries.find((entry) => entry.name === "disabled-bg");
-    expect(disabledBg?.darkHex).toBeNull();
-    expect(disabledBg?.pairedTokenName).toBe("on-disabled");
-    expect(disabledBg?.lightContrast).toBeGreaterThanOrEqual(4.5);
+    const lightOnlyGroups = buildColorGroups({
+      ...tokens.colors,
+      "light-only": tokens.colors["surface-muted"],
+      "on-light-only": tokens.colors["on-surface"],
+    });
+    const lightOnly = lightOnlyGroups
+      .flatMap((group) => group.items)
+      .find((entry) => entry.name === "light-only");
+    expect(lightOnly?.darkHex).toBeNull();
+    expect(lightOnly?.pairedTokenName).toBe("on-light-only");
+    expect(lightOnly?.lightContrast).toBeGreaterThanOrEqual(4.5);
 
     const border = entries.find((entry) => entry.name === "border");
     expect(border?.isBorderToken).toBe(true);
@@ -90,7 +97,6 @@ describe("brand-tokens.util", () => {
     expect(primaryButton?.states.map((state) => state.stateKey)).toEqual([
       "hover",
       "pressed",
-      "disabled",
     ]);
 
     const popoverMenu = groups.find(

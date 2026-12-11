@@ -1,5 +1,13 @@
 import { BENCH_COPY } from "@sahm/i18n";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/common/components/ui/table";
 import { cn } from "@/common/utils/cn.util";
 import type { Locale } from "@/config/locales.const";
 
@@ -31,7 +39,7 @@ export const BlockRendersTable = ({
   const measured = MODES.filter((mode) => results[mode]);
   const headerClass = cn(
     CELL_CLASS,
-    "sticky top-0 bg-surface-muted font-semibold",
+    "sticky top-0 h-auto bg-surface-muted font-semibold whitespace-normal",
   );
 
   return (
@@ -40,72 +48,87 @@ export const BlockRendersTable = ({
         {copy.blocksTitle}
       </h2>
       <p className={HINT_CLASS}>{copy.blocksHint}</p>
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={copy.blocksRegionLabel}
-        className="max-h-96 overflow-auto rounded-md border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      <Table
+        containerProps={{
+          tabIndex: 0,
+          role: "region",
+          "aria-label": copy.blocksRegionLabel,
+          className:
+            "max-h-96 overflow-auto rounded-md border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        }}
+        className={TABLE_CLASS}
       >
-        <table className={TABLE_CLASS}>
-          <thead>
-            <tr>
-              <th scope="col" className={headerClass}>
-                {copy.blockColumn}
-              </th>
-              {measured.flatMap((mode) =>
-                [copy.rendersColumn, copy.extraColumn].map((label) => (
-                  <th key={label + mode} scope="col" className={headerClass}>
-                    {label.replace("{mode}", names[mode])}
-                  </th>
-                )),
-              )}
-              <th scope="col" className={headerClass}>
-                {copy.startsWithColumn}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {SAMPLE_BLOCKS.map(({ key, source }) => (
-              <tr key={key}>
-                <th scope="row" className={cn(CELL_CLASS, "font-normal")}>
-                  {number.format(key + 1)}
-                </th>
-                {measured.flatMap((mode) => {
-                  const { total, extra } = sumRenders(
-                    results[mode]?.blocks.filter(
-                      (block) => block.key === key,
-                    ) ?? [],
-                  );
+        <TableHeader className="[&_tr]:border-b-0 [&_tr]:hover:bg-transparent">
+          <TableRow className="border-b-0">
+            <TableHead scope="col" className={headerClass}>
+              {copy.blockColumn}
+            </TableHead>
+            {measured.flatMap((mode) =>
+              [copy.rendersColumn, copy.extraColumn].map((label) => (
+                <TableHead
+                  key={label + mode}
+                  scope="col"
+                  className={headerClass}
+                >
+                  {label.replace("{mode}", names[mode])}
+                </TableHead>
+              )),
+            )}
+            <TableHead scope="col" className={headerClass}>
+              {copy.startsWithColumn}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {SAMPLE_BLOCKS.map(({ key, source }) => (
+            <TableRow key={key} className="border-b-0">
+              <TableHead
+                scope="row"
+                className={cn(
+                  CELL_CLASS,
+                  "h-auto font-normal whitespace-normal",
+                )}
+              >
+                {number.format(key + 1)}
+              </TableHead>
+              {measured.flatMap((mode) => {
+                const { total, extra } = sumRenders(
+                  results[mode]?.blocks.filter((block) => block.key === key) ??
+                    [],
+                );
 
-                  return [
-                    <td key={`${mode}-total`} className={CELL_CLASS}>
-                      {number.format(total)}
-                    </td>,
-                    <td
-                      key={`${mode}-extra`}
-                      className={cn(
-                        CELL_CLASS,
-                        extra > 0 && "font-semibold text-warning",
-                      )}
-                    >
-                      {number.format(extra)}
-                    </td>,
-                  ];
-                })}
-                <td className={CELL_CLASS}>
-                  <span
-                    dir="ltr"
-                    lang="en"
-                    className="line-clamp-1 font-code break-all"
+                return [
+                  <TableCell
+                    key={`${mode}-total`}
+                    className={cn(CELL_CLASS, "whitespace-normal")}
                   >
-                    {source.trim().split("\n")[0]}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    {number.format(total)}
+                  </TableCell>,
+                  <TableCell
+                    key={`${mode}-extra`}
+                    className={cn(
+                      CELL_CLASS,
+                      "whitespace-normal",
+                      extra > 0 && "font-semibold text-warning",
+                    )}
+                  >
+                    {number.format(extra)}
+                  </TableCell>,
+                ];
+              })}
+              <TableCell className={cn(CELL_CLASS, "whitespace-normal")}>
+                <span
+                  dir="ltr"
+                  lang="en"
+                  className="line-clamp-1 font-code break-all"
+                >
+                  {source.trim().split("\n")[0]}
+                </span>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </section>
   );
 };

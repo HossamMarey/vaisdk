@@ -2,6 +2,7 @@
 
 import { Settings } from "lucide-react";
 
+import { tokens } from "@sahm/brand/tokens";
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { PROVIDERS } from "@sahm/shared";
 import type { ModelInfo, ProviderId } from "@sahm/shared";
@@ -57,7 +58,13 @@ export const ModelPicker = ({
           </bdi>
         </PickerTrigger>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start">
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        sideOffset={tokens.spacing.sm}
+        collisionPadding={tokens.spacing.sm}
+        className="w-popover-width p-sm"
+      >
         <DropdownMenuLabel>
           <FilledCopy template={copy.modelsHeading}>
             <bdi dir="ltr" lang="en">

@@ -185,6 +185,9 @@ describe("dialog controls and client-side key check", () => {
     expect(keyField.type).toBe("text");
     await user.click(screen.getByRole("button", { name: "إخفاء مفتاح API" }));
     expect(keyField.type).toBe("password");
+
+    expect(screen.getByRole("button", { name: "إغلاق" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   });
 
   it.each([
@@ -212,12 +215,14 @@ describe("dialog controls and client-side key check", () => {
     const { fetch, user } = await openChat();
     await screen.findByRole("dialog");
 
-    await user.type(screen.getByLabelText("Google API key"), badKey);
+    const keyField = screen.getByLabelText("Google API key");
+    await user.type(keyField, badKey);
     await user.click(screen.getByRole("button", { name: "Save and start" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Your API key was rejected.",
-    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Your API key was rejected.");
+    expect(keyField.getAttribute("aria-invalid")).toBe("true");
+    expect(keyField.getAttribute("aria-describedby")).toBe(alert.id);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

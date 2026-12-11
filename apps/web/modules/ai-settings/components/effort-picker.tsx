@@ -2,6 +2,7 @@
 
 import { Gauge } from "lucide-react";
 
+import { tokens } from "@sahm/brand/tokens";
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { EFFORTS } from "@sahm/shared";
 import type { Effort } from "@sahm/shared";
@@ -50,7 +51,13 @@ export const EffortPicker = ({
           <span>{copy.efforts[effort]}</span>
         </PickerTrigger>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start">
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        sideOffset={tokens.spacing.sm}
+        collisionPadding={tokens.spacing.sm}
+        className="w-popover-width p-sm"
+      >
         <DropdownMenuLabel>{copy.effortLabel}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={effort}

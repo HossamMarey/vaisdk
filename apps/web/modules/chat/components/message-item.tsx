@@ -3,8 +3,8 @@ import { Markdown, type MarkdownComponents } from "@sahm/markdown/react";
 import type { ChatMessage } from "@sahm/shared";
 
 import { MARKDOWN_COMPONENTS } from "@/common/components/features/markdown/markdown-components";
+import { Bubble, BubbleContent } from "@/common/components/ui/bubble";
 import { Button } from "@/common/components/ui/button";
-import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
   SourceChip,
@@ -128,18 +128,35 @@ export const MessageItem = ({
     return null;
   });
 
+  if (isUser) {
+    return (
+      <Bubble variant="muted" align="end" className="max-w-5/6">
+        <BubbleContent
+          asChild
+          className="space-y-md rounded-lg border-0 p-lg text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
+        >
+          <article
+            dir="auto"
+            // Picks the typography; `dir="auto"` alone can't be styled in every browser.
+            lang={getMessageLang(message, isStreaming)}
+            aria-label={copy.userMessageLabel}
+          >
+            <FoldableUserMessage messageId={message.id} locale={locale}>
+              {parts}
+            </FoldableUserMessage>
+          </article>
+        </BubbleContent>
+      </Bubble>
+    );
+  }
+
   return (
     <article
       dir="auto"
       // Picks the typography; `dir="auto"` alone can't be styled in every browser.
       lang={getMessageLang(message, isStreaming)}
-      aria-label={isUser ? copy.userMessageLabel : copy.answerLabel}
-      className={cn(
-        "min-w-0 space-y-md wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar",
-        isUser
-          ? "max-w-5/6 self-end rounded-lg bg-surface-muted p-lg"
-          : "w-full bg-surface py-sm",
-      )}
+      aria-label={copy.answerLabel}
+      className="w-full min-w-0 space-y-md bg-surface py-sm wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
     >
       {message.metadata?.isSampleAnswer && (
         <div
@@ -164,13 +181,7 @@ export const MessageItem = ({
           ) : null}
         </div>
       )}
-      {isUser ? (
-        <FoldableUserMessage messageId={message.id} locale={locale}>
-          {parts}
-        </FoldableUserMessage>
-      ) : (
-        parts
-      )}
+      {parts}
       <SourcesList sources={sources} locale={locale} />
     </article>
   );

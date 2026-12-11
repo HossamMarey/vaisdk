@@ -346,4 +346,47 @@ describe("Tool call card", () => {
     ).toBeDefined();
     expect(document.body.textContent).not.toContain("ECONNRESET");
   });
+
+  it("renders Sources as real list items and leaves unsafe addresses non-clickable", async () => {
+    const answer = makeSearchAnswer("safety check", [
+      {
+        title: "Safe Docs",
+        url: "https://safe.example.com/docs",
+        snippet: "Safe snippet.",
+      },
+      {
+        title: "Unsafe Script",
+        url: "javascript:alert(1)",
+        snippet: "Unsafe snippet.",
+      },
+    ]);
+    const { user } = await openChat("en", {
+      chooseAnswer: () => ({ answer, isExactMatch: true }),
+    });
+
+    await ask(user, "en", "Search test");
+
+    const button = await screen.findByRole("button", {
+      name: "Searched 2 sources",
+    });
+    await user.click(button);
+
+    const cardList = screen.getByRole("list", { name: "Searched 2 sources" });
+    const answerSources = screen.getByRole("list", { name: "Sources" });
+
+    for (const list of [cardList, answerSources]) {
+      const items = within(list).getAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      for (const item of items) {
+        expect(item.tagName).toBe("LI");
+      }
+      expect(
+        within(list).getByRole("link", { name: /Safe Docs/ }),
+      ).toBeDefined();
+      expect(within(list).getByText("Unsafe Script")).toBeDefined();
+      expect(
+        within(list).queryByRole("link", { name: /Unsafe Script/ }),
+      ).toBeNull();
+    }
+  });
 });

@@ -1,12 +1,14 @@
+import { RadioGroup } from "radix-ui";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import LocaleLayout from "./layout";
 
-const renderLayout = async (locale: string) =>
+const renderLayout = async (locale: string, children: ReactNode = <main />) =>
   renderToStaticMarkup(
     await LocaleLayout({
-      children: <main />,
+      children,
       params: Promise.resolve({ locale }),
     }),
   );
@@ -20,6 +22,22 @@ describe("[locale] layout", () => {
 
     expect(markup).toContain(`<html lang="${locale}" dir="${direction}">`);
   });
+
+  // Radix goes left to right unless told otherwise, whatever `<html>` says,
+  // so its arrow keys would run backwards in Arabic.
+  it.each([
+    ["en", "ltr"],
+    ["ar", "rtl"],
+  ])(
+    "gives the menus and arrow keys in /%s the direction %s",
+    async (locale, direction) => {
+      const markup = await renderLayout(locale, <RadioGroup.Root />);
+
+      expect(markup).toMatch(
+        new RegExp(`<div role="radiogroup"[^>]* dir="${direction}"`),
+      );
+    },
+  );
 
   it("loads the current brand fonts stylesheet in <head>", async () => {
     const markup = await renderLayout("en");

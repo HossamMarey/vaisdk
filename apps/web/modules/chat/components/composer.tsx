@@ -9,6 +9,13 @@ import {
   useState,
 } from "react";
 
+import {
+  InputGroup,
+  InputGroupAddon,
+} from "@/common/components/ui/input-group";
+import { cn } from "@/common/utils/cn.util";
+
+import { FIELD_FRAME_FOCUS_CLASS } from "../constants/field-frame.const";
 import { usePromptHistory } from "../hooks/use-prompt-history";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import type { ComposerEdit } from "../types/composer-edit.interface";
@@ -34,6 +41,13 @@ interface ComposerProps {
   onSend: (text: string) => void;
   onStop: () => void;
 }
+
+const FRAME_CLASS = cn(
+  "h-auto flex-col items-stretch rounded-xl border-border bg-surface-elevated shadow-sm transition-shadow duration-150 motion-reduce:transition-none dark:bg-surface-elevated",
+  // The Send button is off while the draft is empty, which mustn't fade it all.
+  "has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:opacity-100 dark:has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated",
+  FIELD_FRAME_FOCUS_CLASS,
+);
 
 const isCoarsePointer = () =>
   typeof window !== "undefined" &&
@@ -97,7 +111,7 @@ export const Composer = ({
     return true;
   };
 
-  const handleFormClick = (event: MouseEvent<HTMLFormElement>) => {
+  const handleFrameClick = (event: MouseEvent<HTMLDivElement>) => {
     if (
       event.target instanceof Element &&
       event.target.closest("button, [data-composer-draft]")
@@ -109,58 +123,62 @@ export const Composer = ({
 
   return (
     <form
-      data-composer=""
-      // An edit stays open even when emptied, so its title and Cancel show.
-      data-empty={draft === "" && !edit ? "" : undefined}
-      onClick={handleFormClick}
-      className="rounded-xl border border-border bg-surface-elevated shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none"
       onSubmit={(event) => {
         event.preventDefault();
         handleSend();
       }}
     >
-      {/* Always there, so that its words are read out as they arrive. */}
-      <p
-        aria-live="polite"
-        className={
-          edit
-            ? "flex items-center gap-sm font-label text-label leading-label font-medium text-primary rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
-            : "sr-only"
-        }
+      <InputGroup
+        data-composer=""
+        // An edit stays open even when emptied, so its title and Cancel show.
+        data-empty={draft === "" && !edit ? "" : undefined}
+        onClick={handleFrameClick}
+        className={FRAME_CLASS}
       >
-        {edit ? (
-          <>
-            <Pencil className="size-4 shrink-0" aria-hidden="true" />
-            {edit.title}
-          </>
-        ) : null}
-      </p>
-      <DraftField
-        ref={draftRef}
-        label={label}
-        placeholder={placeholder}
-        text={draft}
-        onTextChange={handleTextChange}
-        onKeyDown={handleKeyDown}
-      />
-      <div
-        data-composer-toolbar=""
-        className="flex items-center justify-between gap-sm"
-      >
-        <div data-composer-controls="" className="min-w-0 flex-1">
-          {controls}
-        </div>
-        <ComposerButtons
-          sendLabel={sendLabel}
-          queueLabel={queueLabel}
-          stopLabel={stopLabel}
-          isAnswering={isAnswering}
-          hasText={hasText}
-          draftRef={draftRef}
-          edit={edit}
-          onStop={handleStop}
+        {/* Always there, so that its words are read out as they arrive. */}
+        <p
+          aria-live="polite"
+          className={
+            edit
+              ? "flex items-center gap-sm font-label text-label leading-label font-medium text-primary rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+              : "sr-only"
+          }
+        >
+          {edit ? (
+            <>
+              <Pencil className="size-4 shrink-0" aria-hidden="true" />
+              {edit.title}
+            </>
+          ) : null}
+        </p>
+        <DraftField
+          ref={draftRef}
+          label={label}
+          placeholder={placeholder}
+          text={draft}
+          onTextChange={handleTextChange}
+          onKeyDown={handleKeyDown}
         />
-      </div>
+        <InputGroupAddon
+          align="block-end"
+          data-composer-toolbar=""
+          className="cursor-auto justify-between gap-sm p-0 font-normal text-on-surface select-auto"
+        >
+          <div data-composer-controls="" className="min-w-0 flex-1">
+            {controls}
+          </div>
+          <ComposerButtons
+            sendLabel={sendLabel}
+            queueLabel={queueLabel}
+            stopLabel={stopLabel}
+            isAnswering={isAnswering}
+            hasText={hasText}
+            draftRef={draftRef}
+            edit={edit}
+            onStop={handleStop}
+          />
+        </InputGroupAddon>
+      </InputGroup>
     </form>
   );
 };

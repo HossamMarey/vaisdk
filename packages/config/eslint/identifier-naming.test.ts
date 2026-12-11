@@ -156,3 +156,20 @@ describe("variables and functions", () => {
     expect(await lintSource(UTIL_FILE, source)).toEqual([]);
   });
 });
+
+describe("shadcn's copies in the shared UI folder", () => {
+  // As shadcn's CLI writes them: a boolean with no prefix, in a `.tsx` file
+  // with an interface that isn't `…Props`.
+  const SOURCE =
+    "export interface ChartConfig { label: string }\nexport const menu = (inset: boolean) => String(inset);\n";
+
+  it("keep shadcn's names", async () => {
+    const filePath = "apps/web/common/components/ui/chart.tsx";
+
+    expect(await lintSource(filePath, SOURCE)).toEqual([]);
+  });
+
+  it("are the only files that may", async () => {
+    expect(await lintSource(COMPONENT_FILE, SOURCE)).toEqual([NAMING, NAMING]);
+  });
+});
