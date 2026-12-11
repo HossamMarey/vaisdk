@@ -93,6 +93,7 @@ export const BRAND_GUIDE_COPY = {
         pressed: "Pressed",
         disabled: "Disabled",
         active: "Active",
+        current: "Current",
       },
       props: {
         background: "Background",
@@ -111,6 +112,13 @@ export const BRAND_GUIDE_COPY = {
         assistantMessage:
           "Split incoming text into final blocks and one live block so only the trailing paragraph re-renders as tokens arrive.",
         composerPlaceholder: "Ask Sahm anything...",
+        queuedMessage: "Summarize the latency numbers for both parsers.",
+        findQuery: "streaming",
+        findSentenceBefore: "Fast ",
+        findSentenceMatch: "streaming",
+        findSentenceMiddle: " keeps answers smooth, and ",
+        findSentenceCurrent: "streaming",
+        findSentenceAfter: " highlights jump right to the current match.",
         popoverSectionOptional: "Optional",
         popoverSectionModels: "Models",
         popoverItemWebSearch: "Web search",
@@ -118,11 +126,18 @@ export const BRAND_GUIDE_COPY = {
         popoverItemActiveModel: "Reasoning model",
         toolCallTitle: "Web search",
         toolCallStatus: "3 sources found",
+        toolCallQuery: "streaming markdown architecture",
         sourceChipLabel: "1",
         sourceChipHost: "w3.org",
+        sourceTitle: "W3C Bidirectional Text Algorithm",
+        sourceSnippet:
+          "Guidelines for isolating mixed-direction inline text with bdi elements.",
+        sourceSecondTitle: "Unicode Technical Report #9",
+        sourceContextBefore: "Inline citations isolate numbers in both scripts",
         codeBlockLanguage: "TypeScript",
         codeBlockSnippet:
           "export const direction = locale === 'ar' ? 'rtl' : 'ltr';",
+        sheetTriggerLabel: "Open settings dialog",
         sheetTitle: "AI settings",
         sheetBody:
           "Configure your provider, model, and reasoning effort directly in this browser.",
@@ -223,6 +238,7 @@ export const BRAND_GUIDE_COPY = {
         pressed: "ضغط",
         disabled: "معطّل",
         active: "نشط",
+        current: "الحالي",
       },
       props: {
         background: "الخلفية",
@@ -241,6 +257,13 @@ export const BRAND_GUIDE_COPY = {
         assistantMessage:
           "اقسم النص الوارد إلى كتل نهائية وكتلة حية واحدة حتى يُعاد رسم الفقرة الأخيرة فقط أثناء وصول الرموز.",
         composerPlaceholder: "اسأل سهم أي شيء...",
+        queuedMessage: "لخّص أرقام زمن الاستجابة لكلا المحلّلين.",
+        findQuery: "التدفق",
+        findSentenceBefore: "يُبقي ",
+        findSentenceMatch: "التدفق",
+        findSentenceMiddle: " الإجابات سلسة، كما يبرز ",
+        findSentenceCurrent: "التدفق",
+        findSentenceAfter: " المطابقة الحالية مباشرة.",
         popoverSectionOptional: "اختياري",
         popoverSectionModels: "النماذج",
         popoverItemWebSearch: "بحث الويب",
@@ -248,11 +271,18 @@ export const BRAND_GUIDE_COPY = {
         popoverItemActiveModel: "نموذج تحليلي",
         toolCallTitle: "بحث الويب",
         toolCallStatus: "تم العثور على 3 مصادر",
+        toolCallQuery: "بنية تحليل Markdown المتدفق",
         sourceChipLabel: "1",
         sourceChipHost: "w3.org",
+        sourceTitle: "خوارزمية النص ثنائي الاتجاه من W3C",
+        sourceSnippet:
+          "إرشادات لعزل النصوص المدمجة ذات الاتجاهين باستخدام عنصر bdi.",
+        sourceSecondTitle: "التقرير التقني لـ Unicode رقم 9",
+        sourceContextBefore: "تعزل الإحالات المضمنة الأرقام في كلا الاتجاهين",
         codeBlockLanguage: "TypeScript",
         codeBlockSnippet:
           "export const direction = locale === 'ar' ? 'rtl' : 'ltr';",
+        sheetTriggerLabel: "فتح نافذة الإعدادات",
         sheetTitle: "إعدادات الذكاء الاصطناعي",
         sheetBody:
           "اضبط المزوّد والنموذج ومستوى الجهد التحليلي مباشرة داخل المتصفح.",
