@@ -5,6 +5,10 @@ import {
 } from "@google/design.md/linter";
 
 import { GENERATED_HEADER } from "./generated-header.const.ts";
+import {
+  generateTypeNamesCss,
+  generateWidthsCss,
+} from "./tailwind-names-css.util.ts";
 
 const DARK_SUFFIX = "-dark";
 
@@ -24,7 +28,7 @@ const toDarkBlock = (colors: Record<string, string>): string => {
 
 /**
  * The design.md `css-tailwind` export (a Tailwind v4 `@theme` block), followed
- * by the colors' dark values.
+ * by the colors' dark values, and what Tailwind's own type and width names mean.
  */
 export const generateThemeCss = (designSystem: DesignSystemState): string => {
   const result = new TailwindV4EmitterHandler().execute(designSystem);
@@ -39,5 +43,7 @@ export const generateThemeCss = (designSystem: DesignSystemState): string => {
     GENERATED_HEADER,
     `${serializeTailwindV4(theme).trimEnd()}\n`,
     toDarkBlock(theme.colors ?? {}),
+    generateTypeNamesCss(theme),
+    generateWidthsCss(),
   ].join("\n");
 };

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { compile } from "tailwindcss";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -388,6 +389,188 @@ describe("the Tailwind colors in dark mode", () => {
       "warning",
     ]);
   });
+});
+
+/** The CSS Tailwind builds for `classes`, with the generated theme on top. */
+const compileClasses = async (theme: string, classes: string[]) => {
+  const tailwind = (path: string) =>
+    readFileSync(
+      fileURLToPath(import.meta.resolve(`tailwindcss/${path}`)),
+      "utf8",
+    );
+  const { build } = await compile(
+    [
+      "@layer theme, base, components, utilities;",
+      `@layer theme { ${tailwind("theme.css")} }`,
+      "@layer utilities { @tailwind utilities; }",
+      theme,
+    ].join("\n"),
+  );
+
+  return build(classes);
+};
+
+/** What a utility's `property` comes to, with its CSS variables followed. */
+const valueOf = (css: string, className: string, property: string) => {
+  const rule = css.slice(css.indexOf(`.${className} {`));
+  const declared = rule.match(new RegExp(`\\s${property}: ([^;]+);`))?.[1];
+
+  const follow = (value: string): string =>
+    value.replace(/var\((--[\w-]+)\)/, (_, name) =>
+      follow(css.match(new RegExp(`\\s${name}: ([^;]+);`))?.[1] ?? name),
+    );
+
+  // `var(--tw-leading, …)` is what another utility may set; alone, its fallback.
+  return declared === undefined
+    ? undefined
+    : follow(declared.replace(/^var\(--tw-[\w-]+, (.+)\)$/, "$1"));
+};
+
+describe("Tailwind's named widths", async () => {
+  const theme = buildBrand(DESIGN_MD).files["theme.css"] ?? "";
+  // Tailwind's own, from https://tailwindcss.com/docs/max-width
+  const widths = [
+    ["xs", "20rem"],
+    ["sm", "24rem"],
+    ["md", "28rem"],
+    ["lg", "32rem"],
+    ["xl", "36rem"],
+    ["2xl", "42rem"],
+    ["3xl", "48rem"],
+  ] as const;
+  const css = await compileClasses(theme, [
+    ...widths.map(([name]) => `max-w-${name}`),
+    "max-w-message-max-width",
+    "w-sm",
+    "min-w-sm",
+    "p-sm",
+    "gap-2xl",
+  ]);
+
+  it.each(widths)("keep their usual width in max-w-%s", (name, width) => {
+    expect(valueOf(css, `max-w-${name}`, "max-width")).toBe(width);
+  });
+
+  it.each([
+    ["p-sm", "padding", "8px"],
+    ["gap-2xl", "gap", "32px"],
+    ["w-sm", "width", "8px"],
+    ["min-w-sm", "min-width", "8px"],
+    ["max-w-message-max-width", "max-width", "720px"],
+  ])("leave %s on the Brand spacing", (className, property, value) => {
+    expect(valueOf(css, className, property)).toBe(value);
+  });
+});
+
+/** What the theme sets again on an element that matches `selector`. */
+const setOn = (theme: string, selector: string) => {
+  const start = theme.indexOf(`${selector} {`);
+
+  return start < 0 ? "" : theme.slice(start, theme.indexOf("}", start));
+};
+
+describe("Tailwind's text sizes, which shadcn uses", async () => {
+  const theme = buildBrand(DESIGN_MD).files["theme.css"] ?? "";
+  const css = await compileClasses(theme, [
+    "text-xs",
+    "text-sm",
+    "text-base",
+    "text-lg",
+  ]);
+  const arabic = setOn(theme, ":where([lang]:lang(ar))");
+  const other = setOn(theme, ":where([lang]:not(:lang(ar)))");
+
+  // [utility, Brand type, size, line height, Arabic size, Arabic line height]
+  const sizes = [
+    ["text-xs", "label", "0.8125rem", "1.35", "0.875rem", "1.55"],
+    ["text-sm", "body-sm", "0.8125rem", "1.5", "0.875rem", "1.7"],
+    ["text-base", "body-md", "0.9375rem", "1.6", "1rem", "1.8"],
+    ["text-lg", "heading-md", "1.125rem", "1.35", "1.1875rem", "1.5"],
+  ] as const;
+
+  it.each(sizes)("draw %s as %s", (utility, _, size, lineHeight) => {
+    expect(valueOf(css, utility, "font-size")).toBe(size);
+    expect(valueOf(css, utility, "line-height")).toBe(lineHeight);
+  });
+
+  it.each(sizes)(
+    "draw %s as %s-ar where the nearest lang is Arabic",
+    (utility, _, _size, _lineHeight, size, lineHeight) => {
+      expect(arabic).toContain(`--${utility}: ${size};`);
+      expect(arabic).toContain(`--${utility}--line-height: ${lineHeight};`);
+    },
+  );
+
+  it.each(sizes)(
+    "draw %s as %s again where another lang sits inside Arabic",
+    (utility, _, size, lineHeight) => {
+      expect(other).toContain(`--${utility}: ${size};`);
+      expect(other).toContain(`--${utility}--line-height: ${lineHeight};`);
+    },
+  );
+
+  it("follow DESIGN.md", async () => {
+    const designMd = DESIGN_MD.replace(
+      /(\n {2}body-sm:\n.*\n {4}fontSize: ).*/,
+      "$10.7rem",
+    );
+    const built = buildBrand(designMd).files["theme.css"] ?? "";
+
+    expect(
+      valueOf(await compileClasses(built, ["text-sm"]), "text-sm", "font-size"),
+    ).toBe("0.7rem");
+  });
+});
+
+describe("Tailwind's font names, which shadcn uses", async () => {
+  const theme = buildBrand(DESIGN_MD).files["theme.css"] ?? "";
+  const css = await compileClasses(theme, [
+    "font-sans",
+    "font-heading",
+    "font-mono",
+  ]);
+
+  it.each([
+    ["font-sans", '"IBM Plex Sans"'],
+    ["font-heading", '"IBM Plex Sans"'],
+    ["font-mono", '"JetBrains Mono"'],
+  ])("draw %s in a Brand font", (utility, family) => {
+    expect(valueOf(css, utility, "font-family")).toBe(family);
+  });
+
+  it.each(["--font-sans", "--font-heading"])(
+    "give %s the Arabic font where the nearest lang is Arabic",
+    (variable) => {
+      expect(setOn(theme, ":where([lang]:lang(ar))")).toContain(
+        `${variable}: "IBM Plex Sans Arabic";`,
+      );
+    },
+  );
+});
+
+describe("a DESIGN.md without a Brand type Tailwind's names need", () => {
+  it.each(["label", "body-sm-ar", "heading-md", "code"])(
+    "does not build without typography.%s, and names it",
+    (name) => {
+      const designMd = DESIGN_MD.replace(
+        new RegExp(`\\n  ${name}:\\n(    .*\\n)+`),
+        "\n",
+      )
+        // Drop the references to it, so the missing token is the only problem.
+        .replaceAll(`"{typography.${name}}"`, '"{typography.body-lg}"');
+
+      const result = buildBrand(designMd);
+
+      expect(result.ok).toBe(false);
+      expect(result.files).toEqual({});
+      expect(result.findings).toContainEqual(
+        expect.objectContaining({
+          severity: "error",
+          path: `typography.${name}`,
+        }),
+      );
+    },
+  );
 });
 
 describe("a DESIGN.md with a broken reference", () => {
