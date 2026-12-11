@@ -9,7 +9,7 @@ import {
 } from "../constants/chat.const";
 import type { MessageScroller } from "../types/message-scroller.interface";
 import { findMessageRow } from "../utils/find-message-row.util";
-import { scrollRangeIntoView } from "../utils/scroll-range-into-view.util";
+import { scrollRangeIntoView } from "./scroll-range-into-view.service";
 
 interface RevealOptions {
   area: HTMLElement;
