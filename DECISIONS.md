@@ -334,3 +334,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `ui/shadcn-only` rejects `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>` and `<table>`, and imports from `radix-ui` or `@radix-ui/*`, in `apps/web`. It skips `common/components/ui/`, unit and browser tests (`*.test.*`, `*.e2e.ts`) and `vitest.setup.ts`. Its message names the component to use. It doesn't apply to the mobile app, and it checks JSX elements only, not `createElement("button")`.
 - **Why:** after the shadcn replacements (#67), a hand-built control is the one way the old duplication comes back. A rule named `ui/…` rather than `sahm/…` because ESLint rejects a second `sahm` plugin object.
 - **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name what to use per element.
+
+## Interface numbers use Western digits in both locales
+
+- **Decision:** the interface writes numbers with `Intl.NumberFormat` for the **UI locale**, with Western digits (0–9) in Arabic too. `INTL_LOCALES` in `apps/web/config/locales.const.ts` gives the formatter `ar-u-nu-latn` and `en-u-nu-latn`, so plural rules and separators still follow the language. Interface code formats a number with `formatNumber` or passes it to a message (`{count}`), never `Intl.NumberFormat(locale)` with the bare locale. **Answer** text is never rewritten: digits appear as the model wrote them.
+- **Why:** most Arabic tech products show 0–9, and **Answers**, code and model names already do, so one digit style keeps a page from mixing two.
+- **Alternatives:** Arabic-Indic digits (٠–٩) in Arabic; rejected, they'd sit next to Western digits in every **Answer** and model name.
+
+## `next-intl` runs without its middleware
+
+- **Decision:** `next-intl` supplies message lookup, ICU plurals and rich-text tags only. Its middleware and `getRequestConfig` plugin aren't used. `LocaleProvider` (a Client Component) puts the active catalogue in `NextIntlClientProvider`, and Server Components read messages through `getTranslator` (`createTranslator`).
+- **Why:** locale detection stays where it is, so the nonce Content-Security-Policy that `proxy.ts` sets is untouched, and `[locale]` in the address stays the one source of the **UI locale**. The middleware would add a second place that decides the locale and rewrites requests.
+- **Alternatives:** `next-intl`'s middleware and request config; rejected for the reasons above.
