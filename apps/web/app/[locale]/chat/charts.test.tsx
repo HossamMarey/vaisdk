@@ -15,6 +15,10 @@ import { STARTER_PROMPTS } from "@sahm/shared";
 import type { ScriptedAnswer } from "@sahm/shared/demo";
 
 import { createChatTestServer } from "../../api/chat/chat-test-server";
+import {
+  ChartContainer,
+  ChartTooltipContent,
+} from "@/common/components/ui/chart";
 import ChatPage from "./page";
 import { saveDemoSettings } from "./saved-settings";
 
@@ -471,5 +475,35 @@ describe("charts in an Answer", () => {
     const container = chart.closest("[data-slot='chart']");
     expect(container).not.toBeNull();
     expect(heightClasses(container!)).toEqual(["h-72"]);
+  });
+});
+
+describe("the chart tooltip", () => {
+  const renderTooltip = (label: string | number) =>
+    render(
+      <ChartContainer
+        config={{ population: { label: "Population" } }}
+        responsiveContainer={({ children }) => <div>{children}</div>}
+      >
+        <ChartTooltipContent
+          active
+          label={label}
+          payload={[{ dataKey: "population", name: "Population", value: 105 }]}
+        />
+      </ChartContainer>,
+    );
+
+  it("shows a number on the x axis as the heading, not the series name", () => {
+    const { container } = renderTooltip(1950);
+
+    expect(container.querySelector(".font-medium")?.textContent).toBe("1950");
+  });
+
+  it("shows a word on the x axis as the heading, with its series label when it names one", () => {
+    const { container } = renderTooltip("population");
+
+    expect(container.querySelector(".font-medium")?.textContent).toBe(
+      "Population",
+    );
   });
 });

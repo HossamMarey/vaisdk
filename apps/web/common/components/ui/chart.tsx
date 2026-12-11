@@ -155,7 +155,7 @@ function ChartTooltipContent({
     const key = `${labelKey ?? item?.dataKey ?? item?.name ?? "value"}`;
     const itemConfig = getPayloadConfigFromPayload(config, item, key);
     const value =
-      !labelKey && typeof label === "string"
+      !labelKey && (typeof label === "string" || typeof label === "number")
         ? (config[label]?.label ?? label)
         : itemConfig?.label;
 
