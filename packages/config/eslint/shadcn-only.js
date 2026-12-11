@@ -51,6 +51,7 @@ const shadcnOnly = {
     };
 
     return {
+      /** @param {any} node A JSX opening tag. */
       JSXOpeningElement(node) {
         const { name } = node;
         const component =
