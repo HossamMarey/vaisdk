@@ -9,7 +9,18 @@ import { PROVIDERS } from "@sahm/shared";
 import type { ProviderId } from "@sahm/shared";
 
 import { FilledCopy } from "@/common/components/features/filled-copy";
-import { Button } from "@/common/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/common/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/common/components/ui/input-group";
 import type { Locale } from "@/config/locales.const";
 
 interface ApiKeyFieldProps {
@@ -20,8 +31,8 @@ interface ApiKeyFieldProps {
   /** The saved key, masked, shown while nothing is typed. */
   maskedKey: string | undefined;
   isInvalid: boolean;
-  /** The element that says what's wrong with the key, if something is. */
-  errorId: string | undefined;
+  /** What's wrong with the key, if something is. */
+  errorMessage: string | undefined;
   onChange: (value: string) => void;
 }
 
@@ -33,32 +44,30 @@ export const ApiKeyField = ({
   value,
   maskedKey,
   isInvalid,
-  errorId,
+  errorMessage,
   onChange,
 }: ApiKeyFieldProps) => {
   const [isKeyVisible, setIsKeyVisible] = useState(false);
   const inputId = useId();
+  const errorId = useId();
   const copy = AI_SETTINGS_COPY[locale];
   const provider = PROVIDERS[providerId];
 
   return (
-    <div className="flex flex-col gap-xs">
+    <Field data-invalid={isInvalid || undefined} className="gap-xs">
       <div className="flex items-center justify-between gap-sm">
-        <label
-          htmlFor={inputId}
-          className="font-label text-label leading-label font-medium rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
-        >
+        <FieldLabel htmlFor={inputId} className="inline text-xs font-medium">
           <FilledCopy template={copy.apiKeyLabel}>
             <bdi dir="ltr" lang="en">
               {provider.name}
             </bdi>
           </FilledCopy>
-        </label>
+        </FieldLabel>
         <a
           href={provider.keyPageUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-xs font-label text-label leading-label font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+          className="inline-flex items-center gap-xs text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
         >
           <span>{copy.getKeyLabel}</span>
           <ExternalLink
@@ -67,8 +76,8 @@ export const ApiKeyField = ({
           />
         </a>
       </div>
-      <div className="flex h-9 w-full items-center rounded-md border border-border bg-surface focus-within:ring-2 focus-within:ring-primary has-aria-invalid:border-danger">
-        <input
+      <InputGroup className="h-9 rounded-md bg-surface pointer-coarse:h-auto pointer-coarse:min-h-touch-target">
+        <InputGroupInput
           ref={ref}
           id={inputId}
           type={isKeyVisible ? "text" : "password"}
@@ -81,33 +90,35 @@ export const ApiKeyField = ({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={isInvalid}
-          aria-describedby={errorId}
-          className="h-full min-w-0 flex-1 bg-transparent px-md text-body-md text-on-surface placeholder:text-on-surface-muted outline-none"
+          aria-describedby={errorMessage ? errorId : undefined}
+          className="text-base md:text-base"
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={isKeyVisible ? copy.hideKeyLabel : copy.showKeyLabel}
-          aria-pressed={isKeyVisible}
-          onClick={() => setIsKeyVisible((isVisible) => !isVisible)}
-          className="me-xs rounded-sm text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
-        >
-          {isKeyVisible ? (
-            <EyeOff className="size-lg" aria-hidden="true" />
-          ) : (
-            <Eye className="size-lg" aria-hidden="true" />
-          )}
-        </Button>
-      </div>
+        <InputGroupAddon align="inline-end" className="py-0">
+          <InputGroupButton
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={isKeyVisible ? copy.hideKeyLabel : copy.showKeyLabel}
+            aria-pressed={isKeyVisible}
+            onClick={() => setIsKeyVisible((isVisible) => !isVisible)}
+          >
+            {isKeyVisible ? (
+              <EyeOff aria-hidden="true" />
+            ) : (
+              <Eye aria-hidden="true" />
+            )}
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
       {maskedKey && value === "" ? (
-        <p className="text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar">
+        <FieldDescription>
           {copy.savedKeyLabel}:{" "}
           <bdi dir="ltr" lang="en" className="font-code">
             {maskedKey}
           </bdi>
-        </p>
+        </FieldDescription>
       ) : null}
-    </div>
+      <FieldError id={errorId}>{errorMessage}</FieldError>
+    </Field>
   );
 };

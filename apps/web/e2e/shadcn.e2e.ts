@@ -148,3 +148,52 @@ test.describe("button touch targets on a touch screen", () => {
     });
   }
 });
+
+test.describe("Model and Effort picker alignment in LTR and RTL", () => {
+  const LIVE_SETTINGS = {
+    mode: "live",
+    provider: "google",
+    apiKey: "AIzaSyTestKeyForAlignment1234",
+    model: "gemini-3.5-flash-lite",
+    effort: "medium",
+  };
+
+  for (const [locale, dir, modelName, effortName] of [
+    ["en", "ltr", /^Model:/, /^Effort:/],
+    ["ar", "rtl", /^النموذج:/, /^الجهد:/],
+  ] as const) {
+    test(`opens Model and Effort menus to the inline-end side in /${locale}/chat`, async ({
+      page,
+    }) => {
+      await saveSettings(page, LIVE_SETTINGS);
+      await page.goto(`/${locale}/chat`);
+
+      for (const triggerPattern of [modelName, effortName]) {
+        const trigger = page.getByRole("button", { name: triggerPattern });
+        const triggerBox = await trigger.boundingBox();
+        await trigger.click();
+        const menu = page.getByRole("menu");
+        await expect(menu).toBeVisible();
+        expect(triggerBox).not.toBeNull();
+
+        // Wait for the menu's open zoom-in animation to settle before measuring edges.
+        await expect
+          .poll(async () => {
+            const menuBox = await menu.boundingBox();
+            if (!menuBox) return Number.POSITIVE_INFINITY;
+            return dir === "ltr"
+              ? Math.abs(menuBox.x - triggerBox!.x)
+              : Math.abs(
+                  menuBox.x +
+                    menuBox.width -
+                    (triggerBox!.x + triggerBox!.width),
+                );
+          })
+          .toBeLessThanOrEqual(4);
+
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+      }
+    });
+  }
+});

@@ -350,4 +350,31 @@ describe("keyboard access and Arabic UI", () => {
     await user.click(screen.getByRole("menuitemradio", { name: "عالٍ" }));
     expect(screen.getByRole("button", { name: "الجهد: عالٍ" })).toBeDefined();
   });
+
+  it("operates both pickers by keyboard in Arabic on /ar/chat", async () => {
+    window.localStorage.setItem(STORAGE_KEY, savedGoogleLive());
+    const { user } = await openChat(createChatTestServer(), "ar");
+
+    const modelTrigger = screen.getByRole("button", {
+      name: "النموذج: Gemini 3.5 Flash-Lite",
+    });
+    modelTrigger.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("menu")).toBeDefined();
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+
+    expect(
+      screen.getByRole("button", { name: "النموذج: Gemini 4 Hydrogen" }),
+    ).toBeDefined();
+
+    const effortTrigger = screen.getByRole("button", {
+      name: "الجهد: متوسط",
+    });
+    effortTrigger.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("menu")).toBeDefined();
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+
+    expect(screen.getByRole("button", { name: "الجهد: عالٍ" })).toBeDefined();
+  });
 });

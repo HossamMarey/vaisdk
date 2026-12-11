@@ -1,7 +1,7 @@
 "use client";
 
 import { Info, Loader2 } from "lucide-react";
-import { type FormEvent, useId, useRef } from "react";
+import { type FormEvent, useRef } from "react";
 
 import { AI_SETTINGS_COPY } from "@sahm/i18n";
 
@@ -26,7 +26,6 @@ export const ApiKeyForm = ({
 }: ApiKeyFormProps) => {
   const form = useApiKeyForm();
   const inputRef = useRef<HTMLInputElement>(null);
-  const errorId = useId();
   const copy = AI_SETTINGS_COPY[locale];
 
   const handleSubmit = async (event: FormEvent) => {
@@ -64,21 +63,11 @@ export const ApiKeyForm = ({
         value={form.apiKey}
         maskedKey={form.maskedKey}
         isInvalid={form.errorCode === "invalid_key"}
-        errorId={form.errorCode ? errorId : undefined}
+        errorMessage={form.errorCode ? copy.errors[form.errorCode] : undefined}
         onChange={form.changeApiKey}
       />
 
-      {form.errorCode ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="text-body-sm leading-body-sm text-danger rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
-        >
-          {copy.errors[form.errorCode]}
-        </p>
-      ) : null}
-
-      <div className="flex items-start gap-sm rounded-md border border-border bg-surface-muted p-md text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar">
+      <div className="flex items-start gap-sm rounded-md border border-border bg-surface-muted p-md text-sm text-on-surface-muted">
         <Info
           aria-hidden="true"
           className="mt-xs size-lg shrink-0 text-on-surface-muted"

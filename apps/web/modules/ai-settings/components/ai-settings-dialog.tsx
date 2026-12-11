@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/common/components/ui/dialog";
@@ -75,14 +76,19 @@ export const AiSettingsDialog = ({ locale }: AiSettingsDialogProps) => {
       </IconTooltip>
       <DialogContent
         closeLabel={copy.closeLabel}
+        className="max-h-5/6 gap-md overflow-y-auto border border-border bg-surface-elevated p-xl text-base text-on-surface shadow-lg ring-0 sm:max-w-message-max-width"
         // Focus hasn't moved into the dialog yet, so this is what opened it.
         onOpenAutoFocus={() => {
           openerRef.current = document.activeElement;
         }}
         onCloseAutoFocus={returnFocus}
       >
-        <DialogTitle>{copy.title}</DialogTitle>
-        <DialogDescription>{copy.description}</DialogDescription>
+        <DialogHeader className="gap-sm">
+          <DialogTitle className="pe-2xl font-display text-lg font-semibold rtl:font-display-ar">
+            {copy.title}
+          </DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
+        </DialogHeader>
         <ApiKeyForm
           locale={locale}
           onSaved={() => setIsOpen(false)}
