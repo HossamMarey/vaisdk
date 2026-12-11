@@ -9,6 +9,9 @@ import { tokens } from "@sahm/brand/tokens";
  */
 export const cn = createCn({
   extend: {
+    theme: {
+      spacing: Object.keys(tokens.spacing),
+    },
     classGroups: {
       "font-size": [{ text: Object.keys(tokens.typography) }],
     },
