@@ -153,3 +153,12 @@ describe("misspelled suffixes", () => {
     ).toEqual([]);
   });
 });
+
+describe("shadcn's copies in the shared UI folder", () => {
+  it.each([
+    "apps/web/common/components/ui/useSidebar.tsx",
+    "apps/web/common/components/ui/hooks/sidebar.ts",
+  ])("keep shadcn's file name in %s", async (filePath) => {
+    expect(await lintSource(filePath)).toEqual([]);
+  });
+});

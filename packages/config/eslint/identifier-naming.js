@@ -1,6 +1,8 @@
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+import { SHADCN_COPIES } from "./shadcn-copies.const.js";
+
 const BOOLEAN_PREFIXES = ["is", "has", "should", "can"];
 
 const NO_I_PREFIX = { regex: "^I[A-Z]", match: false };
@@ -108,5 +110,9 @@ export default defineConfig(
   {
     files: ["{apps,packages}/**/*.const.ts"],
     rules: namingConvention([...RULES, INTERFACE, ...CONSTANTS]),
+  },
+  {
+    files: [SHADCN_COPIES],
+    rules: { "@typescript-eslint/naming-convention": "off" },
   },
 );

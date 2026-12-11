@@ -255,6 +255,40 @@ describe("the raw design value message", () => {
   });
 });
 
+describe("shadcn's copies in the shared UI folder", () => {
+  const COPY = "apps/web/common/components/ui/badge.tsx";
+
+  it.each([
+    "focus-visible:ring-[3px]",
+    "w-[calc(100%-1rem)]",
+    "[--cell-size:2rem]",
+    "bg-primary/[0.15]",
+    "max-[600px]:hidden",
+  ])("may keep %s", async (classes) => {
+    expect(await findings(string(classes), COPY)).toEqual([]);
+  });
+
+  it.each([
+    "#fff",
+    "oklch(0.5 0.17 252)",
+    "bg-[#fff]",
+    "shadow-[0_0_0_1px_rgb(0_0_0)]",
+    "shadow-[0_0_0_1px_#000]",
+    "[color:hsl(0_0%_0%)]",
+    "[&_line[stroke='#ccc']]:stroke-border",
+  ])("may not hold the raw color in %s", async (classes) => {
+    expect(await findings(string(classes), COPY)).toEqual([RULE]);
+  });
+
+  it.each([
+    "apps/web/common/components/features/badge.tsx",
+    "apps/web/common/utils/badge.util.ts",
+    "apps/web/modules/chat/components/ui/badge.tsx",
+  ])("is the only place for bracketed sizes, not %s", async (filePath) => {
+    expect(await findings(string("p-[13px]"), filePath)).toEqual([RULE]);
+  });
+});
+
 describe("raw design values outside apps", () => {
   it.each(["#fff", "rgb(0 0 0)", "hsl(0 0% 0%)", "oklch(0 0 0)"])(
     "accepts %s in a package",
