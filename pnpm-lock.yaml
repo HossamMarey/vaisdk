@@ -406,6 +406,9 @@ importers:
 
   packages/markdown:
     dependencies:
+      '@sahm/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
@@ -446,9 +449,6 @@ importers:
       '@sahm/config':
         specifier: workspace:*
         version: link:../config
-      '@sahm/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
