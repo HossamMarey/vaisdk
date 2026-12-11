@@ -6,6 +6,16 @@ import { tokens } from "@sahm/brand/tokens";
 import { MARKDOWN_COPY } from "@sahm/i18n";
 import { type ChartSpec, parseChartSpec } from "@sahm/markdown";
 
+import { Skeleton } from "@/common/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/common/components/ui/table";
 import { useLocale } from "@/common/hooks/use-locale";
 import { useReducedMotion } from "@/common/hooks/use-reduced-motion";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
@@ -13,6 +23,8 @@ import { loadRecharts, type RechartsModule } from "@/lib/recharts.lib";
 
 import type { CodeFenceProps } from "./code-block";
 import { CodeBlockView } from "./code-block-view";
+
+type ChartUiModule = typeof import("@/common/components/ui/chart");
 
 const SERIES_COLORS = [
   "var(--chart-1)",
@@ -36,20 +48,6 @@ const CHART_MARGIN = {
 const TICK_STYLE = {
   fill: "var(--muted-foreground)",
   fontSize: LABEL_SIZE,
-};
-
-const TOOLTIP_STYLE = {
-  backgroundColor: "var(--popover)",
-  borderColor: "var(--border)",
-  borderRadius: rounded.md,
-  color: "var(--popover-foreground)",
-  fontSize: LABEL_SIZE,
-};
-
-const LEGEND_STYLE = {
-  paddingTop: spacing.md,
-  fontSize: LABEL_SIZE,
-  color: "var(--foreground)",
 };
 
 const BAR_RADIUS: [number, number, number, number] = [
@@ -82,10 +80,10 @@ const ChartPlaceholder = ({
       aria-hidden="true"
       className="flex flex-1 items-end justify-around gap-sm px-sm pb-sm"
     >
-      <div className="h-1/3 w-full max-w-10 rounded-t-sm bg-surface-muted animate-pulse motion-reduce:animate-none" />
-      <div className="h-1/2 w-full max-w-10 rounded-t-sm bg-surface-muted animate-pulse motion-reduce:animate-none" />
-      <div className="h-2/3 w-full max-w-10 rounded-t-sm bg-surface-muted animate-pulse motion-reduce:animate-none" />
-      <div className="h-5/6 w-full max-w-10 rounded-t-sm bg-surface-muted animate-pulse motion-reduce:animate-none" />
+      <Skeleton className="h-1/3 w-full max-w-10 rounded-t-sm rounded-b-none bg-surface-muted" />
+      <Skeleton className="h-1/2 w-full max-w-10 rounded-t-sm rounded-b-none bg-surface-muted" />
+      <Skeleton className="h-2/3 w-full max-w-10 rounded-t-sm rounded-b-none bg-surface-muted" />
+      <Skeleton className="h-5/6 w-full max-w-10 rounded-t-sm rounded-b-none bg-surface-muted" />
     </div>
     <p className="text-center font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
       {label}
@@ -95,15 +93,16 @@ const ChartPlaceholder = ({
 
 const ChartCanvas = ({
   recharts,
+  chartUi,
   spec,
   isAnimated,
 }: {
   recharts: RechartsModule;
+  chartUi: ChartUiModule;
   spec: ChartSpec;
   isAnimated: boolean;
 }) => {
   const {
-    ResponsiveContainer,
     BarChart,
     LineChart,
     Bar,
@@ -114,6 +113,15 @@ const ChartCanvas = ({
     Tooltip,
     Legend,
   } = recharts;
+  const { ChartContainer, ChartLegendContent, ChartTooltipContent } = chartUi;
+
+  const chartConfig = useMemo(
+    () =>
+      Object.fromEntries(
+        spec.series.map((entry) => [entry.key, { label: entry.label }]),
+      ),
+    [spec.series],
+  );
 
   const axesAndChrome = (
     <>
@@ -137,55 +145,60 @@ const ChartCanvas = ({
         width={spacing["3xl"]}
       />
       <Tooltip
-        contentStyle={TOOLTIP_STYLE}
+        content={<ChartTooltipContent />}
         cursor={
           spec.type === "bar"
             ? { fill: "var(--muted)", opacity: 0.5 }
             : { stroke: "var(--border)" }
         }
       />
-      <Legend wrapperStyle={LEGEND_STYLE} />
+      <Legend content={<ChartLegendContent />} />
     </>
   );
 
   return (
-    <div dir="ltr" lang="en" aria-hidden="true" className="h-72 w-full min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
-        {spec.type === "bar" ? (
-          <BarChart data={spec.data} margin={CHART_MARGIN}>
-            {axesAndChrome}
-            {spec.series.map((entry, index) => (
-              <Bar
-                key={entry.key}
-                dataKey={entry.key}
-                name={entry.label}
-                fill={getSeriesColor(index)}
-                radius={BAR_RADIUS}
-                maxBarSize={spacing["3xl"]}
-                isAnimationActive={isAnimated}
-              />
-            ))}
-          </BarChart>
-        ) : (
-          <LineChart data={spec.data} margin={CHART_MARGIN}>
-            {axesAndChrome}
-            {spec.series.map((entry, index) => (
-              <Line
-                key={entry.key}
-                type="monotone"
-                dataKey={entry.key}
-                name={entry.label}
-                stroke={getSeriesColor(index)}
-                strokeWidth={2}
-                dot={{ r: 3, strokeWidth: 2, fill: "var(--card)" }}
-                activeDot={{ r: 5 }}
-                isAnimationActive={isAnimated}
-              />
-            ))}
-          </LineChart>
-        )}
-      </ResponsiveContainer>
-    </div>
+    <ChartContainer
+      config={chartConfig}
+      responsiveContainer={recharts.ResponsiveContainer}
+      dir="ltr"
+      lang="en"
+      aria-hidden="true"
+      className="aspect-auto h-72 w-full min-w-0"
+    >
+      {spec.type === "bar" ? (
+        <BarChart data={spec.data} margin={CHART_MARGIN}>
+          {axesAndChrome}
+          {spec.series.map((entry, index) => (
+            <Bar
+              key={entry.key}
+              dataKey={entry.key}
+              name={entry.label}
+              fill={getSeriesColor(index)}
+              radius={BAR_RADIUS}
+              maxBarSize={spacing["3xl"]}
+              isAnimationActive={isAnimated}
+            />
+          ))}
+        </BarChart>
+      ) : (
+        <LineChart data={spec.data} margin={CHART_MARGIN}>
+          {axesAndChrome}
+          {spec.series.map((entry, index) => (
+            <Line
+              key={entry.key}
+              type="monotone"
+              dataKey={entry.key}
+              name={entry.label}
+              stroke={getSeriesColor(index)}
+              strokeWidth={2}
+              dot={{ r: 3, strokeWidth: 2, fill: "var(--card)" }}
+              activeDot={{ r: 5 }}
+              isAnimationActive={isAnimated}
+            />
+          ))}
+        </LineChart>
+      )}
+    </ChartContainer>
   );
 };
 
@@ -211,22 +224,28 @@ export const ChartBlock = ({
     [code, isClosed],
   );
 
-  const [recharts, setRecharts] = useState<RechartsModule | null>(null);
+  const [chartRuntime, setChartRuntime] = useState<{
+    recharts: RechartsModule;
+    chartUi: ChartUiModule;
+  } | null>(null);
   const [hasLoadError, setHasLoadError] = useState(false);
 
   const shouldLoad = isClosed && spec !== null;
 
   useEffect(() => {
-    if (!shouldLoad || recharts) {
+    if (!shouldLoad || chartRuntime) {
       return;
     }
 
     let isCancelled = false;
 
-    void loadRecharts().then(
-      (loaded) => {
+    void Promise.all([
+      loadRecharts(),
+      import("@/common/components/ui/chart"),
+    ]).then(
+      ([recharts, chartUi]) => {
         if (!isCancelled) {
-          setRecharts(loaded);
+          setChartRuntime({ recharts, chartUi });
           setHasLoadError(false);
         }
       },
@@ -240,7 +259,7 @@ export const ChartBlock = ({
     return () => {
       isCancelled = true;
     };
-  }, [recharts, shouldLoad]);
+  }, [chartRuntime, shouldLoad]);
 
   // Cut off by Stop, invalid JSON/schema, or failed chunk load -> code view.
   if ((!isClosed && !isLive) || (isClosed && !spec) || hasLoadError) {
@@ -255,36 +274,46 @@ export const ChartBlock = ({
       // to a pixel, is cut off here and doesn't stretch the page.
       className="relative my-sm w-full max-w-full min-w-0 overflow-hidden rounded-md border border-border bg-surface-elevated p-md"
     >
-      {spec && recharts ? (
+      {spec && chartRuntime ? (
         <>
           <ChartCanvas
-            recharts={recharts}
+            recharts={chartRuntime.recharts}
+            chartUi={chartRuntime.chartUi}
             spec={spec}
             isAnimated={!isReducedMotion}
           />
-          <table className="sr-only" dir={dir} lang={locale}>
-            <caption>{copy.chartDataTableCaption}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{spec.xKey}</th>
+          <Table
+            containerProps={{ className: "sr-only" }}
+            className="sr-only"
+            dir={dir}
+            lang={locale}
+          >
+            <TableCaption>{copy.chartDataTableCaption}</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{spec.xKey}</TableHead>
                 {spec.series.map((entry) => (
-                  <th key={entry.key} scope="col">
+                  <TableHead key={entry.key} scope="col">
                     {entry.label}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {spec.data.map((row, rowIndex) => (
-                <tr key={rowIndex}>
-                  <th scope="row">{String(row[spec.xKey] ?? "")}</th>
+                <TableRow key={rowIndex}>
+                  <TableHead scope="row">
+                    {String(row[spec.xKey] ?? "")}
+                  </TableHead>
                   {spec.series.map((entry) => (
-                    <td key={entry.key}>{String(row[entry.key] ?? "")}</td>
+                    <TableCell key={entry.key}>
+                      {String(row[entry.key] ?? "")}
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </>
       ) : (
         <ChartPlaceholder

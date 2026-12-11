@@ -1,5 +1,13 @@
 import { BENCH_COPY } from "@sahm/i18n";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/common/components/ui/table";
 import { cn } from "@/common/utils/cn.util";
 import type { Locale } from "@/config/locales.const";
 
@@ -53,34 +61,52 @@ export const BenchResults = ({ locale, results }: BenchResultsProps) => {
       <h2 id="bench-results-title" className={SECTION_TITLE_CLASS}>
         {copy.resultsTitle}
       </h2>
-      <table className={TABLE_CLASS}>
-        <thead>
-          <tr>
-            <th scope="col" className={cn(CELL_CLASS, "font-semibold")}>
+      <Table className={TABLE_CLASS}>
+        <TableHeader className="[&_tr]:border-b-0 [&_tr]:hover:bg-transparent">
+          <TableRow className="border-b-0">
+            <TableHead
+              scope="col"
+              className={cn(
+                CELL_CLASS,
+                "h-auto font-semibold whitespace-normal",
+              )}
+            >
               {copy.measureColumn}
-            </th>
+            </TableHead>
             {MODES.map((mode) => (
-              <th
+              <TableHead
                 key={mode}
                 scope="col"
-                className={cn(CELL_CLASS, "font-semibold")}
+                className={cn(
+                  CELL_CLASS,
+                  "h-auto font-semibold whitespace-normal",
+                )}
               >
                 {names[mode]}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map(([label, read]) => (
-            <tr key={label}>
-              <th scope="row" className={cn(CELL_CLASS, "font-normal")}>
+            <TableRow key={label} className="border-b-0">
+              <TableHead
+                scope="row"
+                className={cn(
+                  CELL_CLASS,
+                  "h-auto font-normal whitespace-normal",
+                )}
+              >
                 {label}
-              </th>
+              </TableHead>
               {MODES.map((mode) => {
                 const result = results[mode];
 
                 return (
-                  <td key={mode} className={CELL_CLASS}>
+                  <TableCell
+                    key={mode}
+                    className={cn(CELL_CLASS, "whitespace-normal")}
+                  >
                     {result ? (
                       read(result)
                     ) : (
@@ -88,13 +114,13 @@ export const BenchResults = ({ locale, results }: BenchResultsProps) => {
                         {copy.notRunLabel}
                       </span>
                     )}
-                  </td>
+                  </TableCell>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       {isCommitTimeMissing ? (
         <p className={HINT_CLASS}>{copy.commitTimeHint}</p>
       ) : null}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { MARKDOWN_COPY } from "@sahm/i18n";
 
+import { Skeleton } from "@/common/components/ui/skeleton";
 import { useLocale } from "@/common/hooks/use-locale";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
@@ -157,15 +158,12 @@ export const MermaidBlock = ({
       lang={locale}
       className={cn(FRAME_CLASS, "flex-col items-center justify-center gap-md")}
     >
-      <div
-        aria-hidden="true"
-        className="flex items-center gap-md motion-safe:animate-pulse"
-      >
-        <span className="h-8 w-20 rounded-sm border border-border bg-surface-muted" />
-        <span className="h-px w-8 bg-border" />
-        <span className="h-8 w-24 rounded-sm border border-border bg-surface-muted" />
-        <span className="h-px w-8 bg-border" />
-        <span className="h-8 w-20 rounded-sm border border-border bg-surface-muted" />
+      <div aria-hidden="true" className="flex items-center gap-md">
+        <Skeleton className="h-8 w-20 rounded-sm border border-border bg-surface-muted" />
+        <Skeleton className="h-px w-8 rounded-none bg-border" />
+        <Skeleton className="h-8 w-24 rounded-sm border border-border bg-surface-muted" />
+        <Skeleton className="h-px w-8 rounded-none bg-border" />
+        <Skeleton className="h-8 w-20 rounded-sm border border-border bg-surface-muted" />
       </div>
       <span className="font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
         {copy.diagramLoadingLabel}

@@ -7,6 +7,12 @@ import { CODE_BLOCK_COPY } from "@sahm/i18n";
 
 import { CopyButton } from "@/common/components/features/copy-button";
 import { Button } from "@/common/components/ui/button";
+import {
+  CodeBlock as CodeBlockFrame,
+  CodeBlockActions,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "@/common/components/ui/code-block";
 import { useLocale } from "@/common/hooks/use-locale";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
@@ -41,29 +47,31 @@ export const CodeBlockView = ({
     "font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar";
 
   return (
-    <div className="min-w-0 max-w-full overflow-hidden rounded-md border border-border bg-code-bg">
-      <div
+    <CodeBlockFrame className="max-w-full rounded-md border-border bg-code-bg text-on-code dark:bg-code-bg">
+      <CodeBlockHeader
         // The header isn't part of the Message's words.
         data-find-skip=""
         dir={LOCALE_DIRECTIONS[locale]}
         lang={locale}
-        className="flex items-center justify-between gap-sm border-b border-border bg-surface-muted px-md py-xs"
+        className="justify-between gap-sm border-b border-border bg-surface-muted px-md py-xs"
       >
         {language ? (
-          <span
+          <CodeBlockTitle
             dir="ltr"
             lang="en"
-            className="truncate font-code text-label leading-label text-on-surface-muted"
+            className="font-code text-label leading-label font-normal text-on-surface-muted"
           >
             {language}
-          </span>
+          </CodeBlockTitle>
         ) : (
-          <span className={cn("truncate text-on-surface-muted", labelClass)}>
+          <CodeBlockTitle
+            className={cn("font-normal text-on-surface-muted", labelClass)}
+          >
             {copy.plainTextLabel}
-          </span>
+          </CodeBlockTitle>
         )}
 
-        <div className="flex shrink-0 items-center gap-xs">
+        <CodeBlockActions className="my-0 me-0 gap-xs">
           <Button
             type="button"
             variant="ghost"
@@ -88,8 +96,8 @@ export const CodeBlockView = ({
             copiedLabel={copy.copiedCodeAriaLabel}
             caption={{ copy: copy.copyLabel, copied: copy.copiedLabel }}
           />
-        </div>
-      </div>
+        </CodeBlockActions>
+      </CodeBlockHeader>
 
       <pre
         dir="ltr"
@@ -120,6 +128,6 @@ export const CodeBlockView = ({
             : code}
         </code>
       </pre>
-    </div>
+    </CodeBlockFrame>
   );
 };

@@ -9,6 +9,7 @@ import {
 } from "@sahm/markdown/react";
 
 import { CopyButton } from "@/common/components/features/copy-button";
+import { Table } from "@/common/components/ui/table";
 import { useLocale } from "@/common/hooks/use-locale";
 import { extractTableMarkdown } from "@/common/utils/extract-table-markdown.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
@@ -43,16 +44,18 @@ export const DataTable = ({ children, node }: DataTableProps) => {
           />
         ) : null}
       </div>
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={copy.tableRegionLabel}
-        className="w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
+      <Table
+        containerProps={{
+          tabIndex: 0,
+          role: "region",
+          "aria-label": copy.tableRegionLabel,
+          className:
+            "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset",
+        }}
+        className="border-collapse font-body-sm text-body-sm leading-body-sm text-on-surface tabular-nums rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar [&_tbody_tr:last-child_td]:border-b-0"
       >
-        <table className="w-full border-collapse font-body-sm text-body-sm leading-body-sm text-on-surface tabular-nums rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar [&_tbody_tr]:transition-colors [&_tbody_tr]:hover:bg-surface-muted/40 motion-reduce:[&_tbody_tr]:transition-none [&_tbody_tr:last-child_td]:border-b-0">
-          {children}
-        </table>
-      </div>
+        {children}
+      </Table>
     </div>
   );
 };

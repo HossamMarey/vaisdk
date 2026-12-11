@@ -452,4 +452,24 @@ describe("charts in an Answer", () => {
     expect(srTable.getAttribute("dir")).toBe("rtl");
     expect(srTable.getAttribute("lang")).toBe("ar");
   });
+
+  it("draws the chart in the space the placeholder held, so nothing below it moves", async () => {
+    const { server, ask, getAnswer, waitForEnd } = await openChat();
+    server.holdBefore((_, sentText) => sentText.includes('"1995"'));
+    const heightClasses = (element: Element) =>
+      Array.from(element.classList).filter((name) => /(^|-)h-/.test(name));
+
+    await ask(STARTER_PROMPTS.egyptPopulation);
+
+    const placeholder = await within(getAnswer()).findByRole("status");
+    expect(heightClasses(placeholder)).toEqual(["h-72"]);
+
+    server.release();
+    await waitForEnd();
+
+    const chart = await within(getAnswer()).findByTestId("recharts-bar-chart");
+    const container = chart.closest("[data-slot='chart']");
+    expect(container).not.toBeNull();
+    expect(heightClasses(container!)).toEqual(["h-72"]);
+  });
 });
