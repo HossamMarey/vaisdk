@@ -41,9 +41,9 @@ if (typeof HTMLElement !== "undefined") {
 // what it was asked for.
 vi.mock("next/font/google", () => {
   const makeLoader = (family: string) =>
-    vi.fn((options: { variable: string }) => ({
+    vi.fn(() => ({
       className: `font-${family}`,
-      variable: options.variable,
+      variable: `variable-${family}`,
       style: { fontFamily: `'__${family}_abc123'` },
     }));
 

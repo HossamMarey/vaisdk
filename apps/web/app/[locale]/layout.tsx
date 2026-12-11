@@ -4,13 +4,11 @@ import type { Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { tokens } from "@sahm/brand/tokens";
-
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
 import { DirectionProvider } from "@/common/components/ui/direction";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
-import { buildGoogleFontsUrl } from "@/common/utils/google-fonts.util";
 import { isLocale } from "@/common/utils/is-locale.util";
+import { BRAND_FONTS } from "@/config/brand-fonts.const";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import "@/common/styles/globals.css";
@@ -41,7 +39,11 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const googleFontsUrl = buildGoogleFontsUrl(tokens.typography);
+  // Each font sets its family's variable on <html>, where the Brand theme
+  // reads it, so Sahm itself serves every font the Brand tokens name.
+  const fontVariables = Object.values(BRAND_FONTS)
+    .map((font) => font.variable)
+    .join(" ");
   // Only a deployment on Vercel serves the script that counts visits. Elsewhere
   // it's an error in the console, and under `next dev` it comes from a host the
   // Content-Security-Policy blocks.
@@ -49,18 +51,11 @@ export default async function LocaleLayout({
     process.env.VERCEL === "1" && process.env.NODE_ENV === "production";
 
   return (
-    <html lang={locale} dir={LOCALE_DIRECTIONS[locale]}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        {googleFontsUrl ? (
-          <link rel="stylesheet" href={googleFontsUrl} />
-        ) : null}
-      </head>
+    <html
+      lang={locale}
+      dir={LOCALE_DIRECTIONS[locale]}
+      className={fontVariables}
+    >
       <body>
         <DirectionProvider dir={LOCALE_DIRECTIONS[locale]}>
           <TooltipProvider>

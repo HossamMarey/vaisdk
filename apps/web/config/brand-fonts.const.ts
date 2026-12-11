@@ -11,7 +11,7 @@ import {
  * family or weight in the Brand tokens is missing. Each `variable` is the one
  * the generated theme reads (`toFontFamilyVariable` in `@sahm/brand`).
  */
-const latin = IBM_Plex_Sans({
+const LATIN = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   display: "swap",
@@ -19,7 +19,7 @@ const latin = IBM_Plex_Sans({
   variable: "--font-family-ibm-plex-sans",
 });
 
-const arabic = IBM_Plex_Sans_Arabic({
+const ARABIC = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600"],
   display: "swap",
@@ -27,7 +27,7 @@ const arabic = IBM_Plex_Sans_Arabic({
   variable: "--font-family-ibm-plex-sans-arabic",
 });
 
-const mono = JetBrains_Mono({
+const MONO = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400"],
   display: "swap",
@@ -37,7 +37,7 @@ const mono = JetBrains_Mono({
 
 /** The loaded font of each Brand font family, by the family's name. */
 export const BRAND_FONTS = {
-  "IBM Plex Sans": latin,
-  "IBM Plex Sans Arabic": arabic,
-  "JetBrains Mono": mono,
+  "IBM Plex Sans": LATIN,
+  "IBM Plex Sans Arabic": ARABIC,
+  "JetBrains Mono": MONO,
 } as const;

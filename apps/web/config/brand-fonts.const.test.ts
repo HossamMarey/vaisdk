@@ -1,7 +1,7 @@
 import * as googleFonts from "next/font/google";
 import { describe, expect, it, vi } from "vitest";
 
-import { toFontFamilyVariable } from "@sahm/brand";
+import { toFontFamilyVariable } from "@sahm/brand/font-family-variable";
 import { tokens } from "@sahm/brand/tokens";
 
 import { BRAND_FONTS } from "./brand-fonts.const";
@@ -11,13 +11,14 @@ const brandFamilies = [
 ];
 
 /** What `next/font` was asked for, by the Google family name it loads. */
-const requests = new Map(
+const requests = new Map<string, unknown>([
+  ["IBM Plex Sans", vi.mocked(googleFonts.IBM_Plex_Sans).mock.calls[0]?.[0]],
   [
-    ["IBM Plex Sans", googleFonts.IBM_Plex_Sans],
-    ["IBM Plex Sans Arabic", googleFonts.IBM_Plex_Sans_Arabic],
-    ["JetBrains Mono", googleFonts.JetBrains_Mono],
-  ].map(([family, loader]) => [family, vi.mocked(loader).mock.calls[0]?.[0]]),
-);
+    "IBM Plex Sans Arabic",
+    vi.mocked(googleFonts.IBM_Plex_Sans_Arabic).mock.calls[0]?.[0],
+  ],
+  ["JetBrains Mono", vi.mocked(googleFonts.JetBrains_Mono).mock.calls[0]?.[0]],
+]);
 
 describe("the Brand fonts", () => {
   it("name the families this test knows how to check", () => {
@@ -38,8 +39,7 @@ describe("the Brand fonts", () => {
           .map((type) => String(type.fontWeight)),
       );
       const request = requests.get(family) as
-        | { weight?: string[] | string; subsets: string[] }
-        | undefined;
+        { weight?: string[] | string; subsets: string[] } | undefined;
       const served = [request?.weight ?? []].flat();
 
       // A variable font has no weight list: it serves them all.

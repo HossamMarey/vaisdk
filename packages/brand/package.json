@@ -9,7 +9,8 @@
     "./shadcn.css": "./dist/shadcn.css",
     "./tokens": "./dist/tokens.ts",
     "./tokens.json": "./dist/tokens.json",
-    "./components": "./dist/components.ts"
+    "./components": "./dist/components.ts",
+    "./font-family-variable": "./src/font-family-variable.util.ts"
   },
   "scripts": {
     "typecheck": "tsc"

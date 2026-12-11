@@ -4,6 +4,7 @@ import {
   TailwindV4EmitterHandler,
 } from "@google/design.md/linter";
 
+import { toFontFamilyVariable } from "./font-family-variable.util.ts";
 import { GENERATED_HEADER } from "./generated-header.const.ts";
 import {
   generateTypeNamesCss,
@@ -11,13 +12,6 @@ import {
 } from "./tailwind-names-css.util.ts";
 
 const DARK_SUFFIX = "-dark";
-
-/** The variable an app sets to serve a Brand font under a name of its own. */
-export const toFontFamilyVariable = (family: string): string =>
-  `--font-family-${family
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-|-$/g, "")}`;
 
 /**
  * Each `--font-*` family, as the variable an app may set, then the Brand name.
