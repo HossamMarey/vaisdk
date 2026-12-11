@@ -32,8 +32,6 @@ colors:
   syntax-number: "oklch(0.48 0.14 55)"
   syntax-function: "oklch(0.46 0.16 300)"
   syntax-type: "oklch(0.45 0.12 205)"
-  disabled-bg: "oklch(0.92 0.005 250)"
-  on-disabled: "oklch(0.50 0.01 255)"
   primary-dark: "oklch(0.68 0.15 248)"
   primary-hover-dark: "oklch(0.73 0.15 248)"
   primary-pressed-dark: "oklch(0.62 0.15 248)"
@@ -200,9 +198,6 @@ components:
   button-primary-pressed:
     backgroundColor: "{colors.primary-pressed}"
     textColor: "{colors.on-primary}"
-  button-primary-disabled:
-    backgroundColor: "{colors.disabled-bg}"
-    textColor: "{colors.on-disabled}"
   button-ghost:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -343,7 +338,7 @@ Sahm's geometry is **softly architectural**:
 
 ## Components
 
-- **Buttons (`button-primary`, `button-ghost`)**: Pill-shaped primary action (`{colors.primary}` / `{colors.on-primary}`) with distinct `-hover`, `-pressed`, and `-disabled` states. Ghost buttons sit flush on `{colors.surface}` and reveal `{colors.surface-muted}` on hover.
+- **Buttons (`button-primary`, `button-ghost`)**: Pill-shaped primary action (`{colors.primary}` / `{colors.on-primary}`) with distinct `-hover` and `-pressed` states. Ghost buttons sit flush on `{colors.surface}` and reveal `{colors.surface-muted}` on hover. Disabled buttons dim to 50% opacity so they read cleanly in both light and dark modes, and every button grows to at least `{spacing.touch-target}` on coarse pointers.
 - **Messages (`message-user`, `message-assistant`)**: User messages sit in a compact `{colors.surface-muted}` bubble aligned to inline-end; assistant answers flow directly on `{colors.surface}` without a heavy box so rich Markdown (tables, math, Mermaid, charts, code) breathes naturally. Both use `dir="auto"`. A long user message folds to `{spacing.message-fold-height}` (`11rem`) when that hides at least half of it, fading into `{colors.surface-muted}` over `{spacing.3xl}` above a `{typography.label}` toggle button (`Show full message` / `Show less`) in `{colors.on-surface-muted}` with `{colors.on-surface}` on hover, `{colors.accent}` hover tint, `{rounded.md}` corners, and a `{colors.primary}` focus ring; answers never fold. Under each user message, a ghost Edit pencil in `{colors.on-surface-muted}` sits at inline-end. It's hidden while an answer streams, and its row keeps its height so the conversation doesn't jump.
 - **Composer (`composer`)**: Elevated rounded-xl container (`{colors.surface-elevated}`) with context chips on top, the text box in the middle, and a single-row toolbar below (attachment, model selector trigger, web search toggle on inline-start; voice and circular primary send button on inline-end). While an answer streams, the send button becomes Stop; once there is text, it becomes Queue (primary, list-plus icon), with Stop beside it on inline-start as a hairline-outlined `{colors.surface-elevated}` circle. The text box is a borderless editor holding plain text: at least two lines, growing with the text to about 40% of the screen's height, then scrolling. Each line takes its own direction (`dir="auto"`) and the type for its language; an empty one follows the page. The plain box shown while the editor loads looks the same, so the swap is invisible. On a small screen (`< 640px`), an empty composer without focus collapses to a single-line row (`{spacing.composer-height}` minimum height, `{spacing.sm}` block padding, `{spacing.lg}` inline-start and `{spacing.sm}` inline-end padding) with the pickers hidden and the action button inline at the end; tapping it opens it in full. Its dock stays above the on-screen keyboard and clears the bottom safe area (`{spacing.lg}` plus the safe-area or keyboard inset). On touch screens (`pointer: coarse`), the composer's buttons and the interactive buttons above it grow to at least `{spacing.touch-target}` (`44px`).
 - **Live Markdown (in the composer)**: Markdown is styled as it's typed, to look as it will in an answer. Bold is semibold; italic is italic, and semibold without a slant in Arabic; strikethrough is struck through. Inline code sits on `{colors.code-bg}` in `{typography.code}` with `{rounded.sm}` corners, and a link's text is `{colors.primary}`, underlined. `#`, `##` and deeper headings use `{typography.heading-lg}`, `{typography.heading-md}` and `{typography.heading-sm}`, or their `-ar` siblings. A list's dash shows as a `•`, and bullets and numbers are `{colors.on-surface-muted}`. A quote has a `{colors.border}` bar on inline-start, `{spacing.lg}` of padding and `{colors.on-surface-muted}` text. A code block's lines form one `{colors.code-bg}` box with `{rounded.md}` corners and `{spacing.md}` of side padding. Markers (`**`, `#`, `>`, code fences, a link's address) show in `{colors.on-surface-muted}` only while the cursor is by them; hidden, they take no room, except that a fence's line stays as the box's top or bottom padding. Code and link addresses are LTR islands, also inside an Arabic line.

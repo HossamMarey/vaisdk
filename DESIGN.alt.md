@@ -32,8 +32,6 @@ colors:
   syntax-number: "oklch(0.46 0.13 48)"
   syntax-function: "oklch(0.45 0.13 265)"
   syntax-type: "oklch(0.44 0.11 195)"
-  disabled-bg: "oklch(0.91 0.012 75)"
-  on-disabled: "oklch(0.49 0.018 60)"
   primary-dark: "oklch(0.76 0.12 335)"
   primary-hover-dark: "oklch(0.81 0.11 335)"
   primary-pressed-dark: "oklch(0.70 0.12 335)"
@@ -200,9 +198,6 @@ components:
   button-primary-pressed:
     backgroundColor: "{colors.primary-pressed}"
     textColor: "{colors.on-primary}"
-  button-primary-disabled:
-    backgroundColor: "{colors.disabled-bg}"
-    textColor: "{colors.on-disabled}"
   button-ghost:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -327,7 +322,7 @@ Corners are **tight and precise**: `sm` (`2px`) for chips, `md` (`4px`) for butt
 
 ## Components
 
-- **Buttons (`button-primary`, `button-ghost`)**: Squared-off `{rounded.md}` buttons. The primary one has `-hover`, `-pressed` and `-disabled` states.
+- **Buttons (`button-primary`, `button-ghost`)**: Squared-off `{rounded.md}` buttons. The primary one has `-hover` and `-pressed` states; disabled buttons dim to 50% opacity.
 - **Messages (`message-user`, `message-assistant`)**: User messages sit in a sand bubble; answers flow directly on the page. A long user message folds to `{spacing.message-fold-height}` when that hides at least half of it, fading into `{colors.surface-muted}` over `{spacing.3xl}` above a `{typography.label}` toggle button (`Show full message` / `Show less`) in `{colors.on-surface-muted}` with `{rounded.md}` corners and a `{colors.primary}` focus ring; answers never fold. Each user message has a ghost Edit pencil under it, at inline-end, hidden while an answer streams.
 - **Composer, menus and sheets (`composer`, `popover-menu`, `sheet`)**: Elevated surfaces with a hairline outline. The composer's text box holds plain text, each line in its own direction, and grows to about 40% of the screen's height, then scrolls. While an answer streams, the composer's send button becomes Stop; once there is text, it becomes Queue, with an outlined Stop beside it. On a small screen, an empty unfocused composer collapses to a single-line row (`{spacing.composer-height}` minimum height) with the pickers hidden until tapped, stays above the on-screen keyboard and safe area, and enlarges its buttons and the buttons above it to at least `{spacing.touch-target}` on touch screens.
 - **Live Markdown (in the composer)**: Styled as it's typed. Bold, italic (semibold in Arabic), strikethrough, headings in the `heading-*` styles, links underlined in `{colors.primary}`, bullets and list numbers in `{colors.on-surface-muted}`, quotes behind a `{colors.border}` bar on inline-start, and code on `{colors.code-bg}`: inline with `{rounded.sm}` corners, blocks as one `{rounded.md}` box. Markers show in `{colors.on-surface-muted}` only while the cursor is by them. Code is always left to right.

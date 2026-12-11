@@ -197,7 +197,6 @@ describe("the component tokens", async () => {
       expect.arrayContaining([
         "button-primary-hover",
         "button-primary-pressed",
-        "button-primary-disabled",
       ]),
     );
   });
@@ -356,7 +355,7 @@ describe("the Tailwind colors in dark mode", () => {
       ...blockOf(theme, ".dark").matchAll(/--color-([\w-]+):/g),
     ].map(([, name]) => name);
 
-    // `disabled-bg` and `on-disabled` have no -dark token in DESIGN.md.
+    // Every color in DESIGN.md has a -dark token.
     expect(switched.sort()).toEqual([
       "accent",
       "border",

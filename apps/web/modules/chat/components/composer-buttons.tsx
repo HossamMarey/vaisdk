@@ -115,7 +115,7 @@ export const ComposerButtons = ({
         onClick={isStop ? handleStop : undefined}
         className={cn(
           BUTTON_CLASS,
-          "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-on-disabled",
+          "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
         {isStop ? (
