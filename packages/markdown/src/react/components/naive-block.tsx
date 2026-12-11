@@ -1,3 +1,5 @@
+import { getDirLang, type TextDir } from "@sahm/shared";
+
 import { repairIncomplete } from "../../utils/repair-incomplete.util";
 import { useReportBlockRender } from "../hooks/use-report-block-render";
 import { MarkdownBlockContext } from "../store/markdown-block-context";
@@ -10,6 +12,8 @@ interface NaiveBlockProps {
   blockKey: number;
   source: string;
   isLive: boolean;
+  dir: TextDir;
+  className: string | undefined;
   components: MarkdownComponents | undefined;
   onBlockRender: BlockRenderListener | undefined;
 }
@@ -19,6 +23,8 @@ export const NaiveBlock = ({
   blockKey,
   source,
   isLive,
+  dir,
+  className,
   components,
   onBlockRender,
 }: NaiveBlockProps) => {
@@ -28,7 +34,13 @@ export const NaiveBlock = ({
 
   return (
     <MarkdownBlockContext value={{ source, isLive }}>
-      <div data-markdown-block="" data-live={isLive ? "" : undefined}>
+      <div
+        data-markdown-block=""
+        data-live={isLive ? "" : undefined}
+        dir={dir}
+        lang={getDirLang(dir)}
+        className={className}
+      >
         <BlockContent tree={tree} components={components} />
       </div>
     </MarkdownBlockContext>

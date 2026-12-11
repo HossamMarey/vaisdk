@@ -1,7 +1,7 @@
+import { useTranslations } from "next-intl";
 import type { Chat } from "@ai-sdk/react";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 
-import { CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import {
@@ -9,11 +9,12 @@ import {
   MessageContent,
   MessageFooter,
 } from "@/common/components/ui/message";
-import type { Locale } from "@/config/locales.const";
+import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { getAnswerEnd } from "../utils/get-answer-end.util";
 import { getAnswerText } from "../utils/get-answer-text.util";
+import { getPartDirs } from "../utils/get-part-dirs.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
 import { AnswerEndLabel } from "./answer-end-label";
@@ -51,6 +52,20 @@ export const ConversationMessage = memo(function ConversationMessage({
     messages.find((candidate) => candidate.id === id),
   );
 
+  // An Answer starts in the direction of the Message it answers.
+  const previous = useChatSelector(chat, ({ messages }) => {
+    const index = messages.findIndex((candidate) => candidate.id === id);
+
+    return index > 0 ? messages[index - 1] : undefined;
+  });
+  const inheritedDir = useMemo(
+    () =>
+      previous?.role === "user"
+        ? getPartDirs(previous, LOCALE_DIRECTIONS[locale]).end
+        : LOCALE_DIRECTIONS[locale],
+    [previous, locale],
+  );
+
   // Gone, as when Regenerate drops an Answer, before the list has caught up.
   if (!message) {
     return null;
@@ -61,20 +76,15 @@ export const ConversationMessage = memo(function ConversationMessage({
         <MessageContent className="gap-xs">
           <MessageItem message={message} locale={locale} />
           <MessageFooter className="w-full px-0">
-            <UserMessageActions
-              chat={chat}
-              messageId={id}
-              locale={locale}
-              onEdit={onEdit}
-            />
+            <UserMessageActions chat={chat} messageId={id} onEdit={onEdit} />
           </MessageFooter>
         </MessageContent>
       </Message>
     );
   }
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
   const end = getAnswerEnd(message);
-  const endLabels = { stopped: copy.stoppedLabel, "cut-off": copy.cutOffLabel };
+  const endLabels = { stopped: t("stoppedLabel"), "cut-off": t("cutOffLabel") };
 
   return (
     <Message align="start">
@@ -83,6 +93,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           <MessageItem
             message={message}
             locale={locale}
+            inheritedDir={inheritedDir}
             onConnectAi={onConnectAi}
             isStreaming={isStreaming}
           />
@@ -90,7 +101,6 @@ export const ConversationMessage = memo(function ConversationMessage({
         {isStreaming ? null : (
           <MessageFooter className="px-0 empty:hidden">
             <AnswerActions
-              locale={locale}
               text={getAnswerText(message)}
               onRegenerate={onRegenerate}
             >

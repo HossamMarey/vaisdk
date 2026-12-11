@@ -1,13 +1,15 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Chat as AiChat } from "@ai-sdk/react";
 import { useEffect, useRef, useState } from "react";
 
-import { APP_NAME, CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
+import { LanguageSwitcher } from "@/common/components/features/language-switcher";
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
+import { useLocale } from "@/common/hooks/use-locale";
 import type { Locale } from "@/config/locales.const";
 import {
   AiSettingsDialog,
@@ -53,7 +55,9 @@ interface ChatScreenProps {
  * It follows only which Messages there are and how the latest request is going,
  * so text arriving in an Answer doesn't render it again.
  */
-const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
+const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
+  // From the provider, not the route: the switcher changes it in place.
+  const locale = useLocale();
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
@@ -198,7 +202,8 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
   const isWaiting = isAnswering && !hasVisibleAnswer;
   const shouldShowSuggestions = isEmpty && !isAnswering;
   const isDemoMode = isLoaded && settings?.mode === "demo";
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
+  const tApp = useTranslations("app");
 
   const handleSelectSuggestion = (prompt: string) => {
     // Suggestions unmount once the Conversation starts, so hand focus to the composer.
@@ -217,15 +222,16 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
       >
         <div className="mx-auto flex w-full max-w-message-max-width flex-wrap items-center justify-between gap-sm">
           <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
-            {APP_NAME[locale]}
+            {tApp("name")}
           </h1>
           {/* A phone gives the badge its own line, to keep the buttons by the title. */}
           <div className="empty:hidden max-sm:order-last max-sm:w-full sm:ms-auto">
-            <DemoModeBadge locale={locale} />
+            <DemoModeBadge />
           </div>
           <div className="flex items-center gap-sm">
-            <FindButton find={find} locale={locale} />
-            <AiSettingsDialog locale={locale} />
+            <FindButton find={find} />
+            <LanguageSwitcher />
+            <AiSettingsDialog />
           </div>
         </div>
       </header>
@@ -269,7 +275,6 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
                     <AnswerError
                       key={failureCount}
                       failure={readAnswerFailure(error)}
-                      locale={locale}
                       onRetry={isEditingSent ? undefined : handleRegenerate}
                       onAutoRetry={
                         hasAutoRetried || isEditingSent
@@ -286,7 +291,7 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
               {shouldShowSuggestions ? (
                 <StarterSuggestions
                   locale={locale}
-                  label={copy.starterSuggestionsLabel}
+                  label={t("starterSuggestionsLabel")}
                   onSelect={handleSelectSuggestion}
                 />
               ) : null}
@@ -294,7 +299,6 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           </div>
           <ScrollToBottomButton
             followScroll={followScroll}
-            locale={locale}
             onFocusLost={focusComposer}
           />
         </div>
@@ -307,7 +311,6 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           <div className="mx-auto w-full max-w-message-max-width">
             <QueuedMessages
               queue={queue}
-              locale={locale}
               canSend={!isAnswering && !isEditingSent}
               editedId={editedQueuedId}
               onSend={handleSendQueued}
@@ -316,21 +319,21 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
               onFocusLost={focusComposer}
             />
             <Composer
-              label={copy.composerLabel}
-              placeholder={copy.composerPlaceholder}
-              sendLabel={copy.sendLabel}
-              queueLabel={copy.queueLabel}
-              stopLabel={copy.stopLabel}
+              label={t("composerLabel")}
+              placeholder={t("composerPlaceholder")}
+              sendLabel={t("sendLabel")}
+              queueLabel={t("queueLabel")}
+              stopLabel={t("stopLabel")}
               isAnswering={isAnswering}
               draftRef={draftRef}
               edit={
                 editing.edit
                   ? {
                       title: isEditingSent
-                        ? copy.editingMessageLabel
-                        : copy.editingQueuedLabel,
-                      saveLabel: isEditingSent ? undefined : copy.saveEditLabel,
-                      cancelLabel: copy.cancelEditLabel,
+                        ? t("editingMessageLabel")
+                        : t("editingQueuedLabel"),
+                      saveLabel: isEditingSent ? undefined : t("saveEditLabel"),
+                      cancelLabel: t("cancelEditLabel"),
                       onCancel: editing.cancel,
                     }
                   : undefined

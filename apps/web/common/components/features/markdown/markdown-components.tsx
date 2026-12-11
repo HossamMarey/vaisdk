@@ -42,9 +42,17 @@ const CELL =
 const LIST = "space-y-xs ps-xl";
 
 /**
+ * The body typography of each Block. A Block carries its own `lang`, so these
+ * `rtl:` classes give an Arabic paragraph Arabic type inside an English Answer,
+ * and the other way round.
+ */
+export const MARKDOWN_BLOCK_CLASS =
+  "font-body-md text-body-md leading-body-md tracking-body-md rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar";
+
+/**
  * What draws an Answer's Markdown. It's one object for every Answer, so that a
  * Final block never renders again. Logical classes only: the direction is the
- * Message's.
+ * Block's.
  */
 export const MARKDOWN_COMPONENTS: MarkdownComponents = {
   h2: styled(

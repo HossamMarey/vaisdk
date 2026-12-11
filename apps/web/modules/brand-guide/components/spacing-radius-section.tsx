@@ -1,5 +1,4 @@
-import { BRAND_GUIDE_COPY } from "@sahm/i18n";
-
+import { getTranslator } from "@/common/utils/get-translator.util";
 import type { Locale } from "@/config/locales.const";
 
 import type { RadiusEntry, SpacingEntry } from "../types/brand-guide.types";
@@ -16,7 +15,7 @@ export const SpacingRadiusSection = ({
   radii,
   locale,
 }: SpacingRadiusSectionProps) => {
-  const copy = BRAND_GUIDE_COPY[locale].spacingAndRadius;
+  const t = getTranslator(locale, "brandGuide.spacingAndRadius");
   const scaleSteps = spacing.filter((entry) => !entry.isLayoutDimension);
   const layoutDimensions = spacing.filter((entry) => entry.isLayoutDimension);
 
@@ -25,12 +24,12 @@ export const SpacingRadiusSection = ({
       id="spacing-radius"
       className="scroll-mt-lg space-y-2xl md:scroll-mt-composer-height"
     >
-      <SectionHeading title={copy.heading} description={copy.description} />
+      <SectionHeading title={t("heading")} description={t("description")} />
 
       <div className="grid grid-cols-1 gap-2xl lg:grid-cols-2">
         <div className="space-y-md">
           <h3 className="border-b border-border pb-sm text-heading-sm font-semibold text-on-surface rtl:text-heading-sm-ar">
-            {copy.spacingScaleTitle}
+            {t("spacingScaleTitle")}
           </h3>
           <div className="divide-y divide-border">
             {scaleSteps.map((entry) => (
@@ -65,7 +64,7 @@ export const SpacingRadiusSection = ({
 
         <div className="space-y-md">
           <h3 className="border-b border-border pb-sm text-heading-sm font-semibold text-on-surface rtl:text-heading-sm-ar">
-            {copy.layoutDimensionsTitle}
+            {t("layoutDimensionsTitle")}
           </h3>
           <div className="divide-y divide-border">
             {layoutDimensions.map((entry) => (
@@ -101,7 +100,7 @@ export const SpacingRadiusSection = ({
         className="scroll-mt-lg space-y-md md:scroll-mt-composer-height"
       >
         <h3 className="border-b border-border pb-sm text-heading-sm font-semibold text-on-surface rtl:text-heading-sm-ar">
-          {copy.radiusScaleTitle}
+          {t("radiusScaleTitle")}
         </h3>
         <div className="grid grid-cols-2 gap-lg sm:grid-cols-3 lg:grid-cols-5">
           {radii.map((entry) => (
@@ -121,7 +120,7 @@ export const SpacingRadiusSection = ({
                 </bdi>
                 {entry.isPill ? (
                   <span className="text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar">
-                    {copy.pillLabel}
+                    {t("pillLabel")}
                   </span>
                 ) : (
                   <bdi

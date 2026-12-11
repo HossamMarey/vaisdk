@@ -1,10 +1,14 @@
-/** The app's name in each UI locale. */
-export const APP_NAME = { en: "Sahm", ar: "سهم" } as const;
+import ar from "./ar.json";
+import en from "./en.json";
 
-export { AI_SETTINGS_COPY } from "./ai-settings.const";
-export { BENCH_COPY } from "./bench.const";
-export { BRAND_GUIDE_COPY } from "./brand-guide.const";
-export { CHAT_COPY } from "./chat.const";
-export { CODE_BLOCK_COPY } from "./code-block.const";
-export { MARKDOWN_COPY } from "./markdown.const";
-export { TOOL_CALLS_COPY } from "./tool-calls.const";
+/** The shape of a message catalogue, taken from the English one. */
+export type Messages = typeof en;
+
+/**
+ * Every interface message, per UI locale. Typing the Arabic catalogue as
+ * `Messages` makes a key missing from either file fail typecheck.
+ */
+export const MESSAGES = { en, ar } as const satisfies Record<
+  "en" | "ar",
+  Messages
+>;

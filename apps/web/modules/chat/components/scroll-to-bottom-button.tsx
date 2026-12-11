@@ -1,21 +1,18 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ArrowDown } from "lucide-react";
 import type { MouseEvent } from "react";
 import { useStore } from "zustand";
 
-import { CHAT_COPY } from "@sahm/i18n";
-
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
 import { cn } from "@/common/utils/cn.util";
-import type { Locale } from "@/config/locales.const";
 
 import type { FollowScroll } from "../services/follow-scroll.service";
 
 interface ScrollToBottomButtonProps {
   followScroll: FollowScroll;
-  locale: Locale;
   /** Called when the button had keyboard focus and goes away. */
   onFocusLost: () => void;
 }
@@ -26,7 +23,6 @@ interface ScrollToBottomButtonProps {
  */
 export const ScrollToBottomButton = ({
   followScroll,
-  locale,
   onFocusLost,
 }: ScrollToBottomButtonProps) => {
   const isAway = useStore(followScroll.store, (state) => state.isAway);
@@ -38,7 +34,7 @@ export const ScrollToBottomButton = ({
   if (!isAway) {
     return null;
   }
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
   const handleClick = ({ detail }: MouseEvent) => {
     followScroll.resume({ isSmooth: true });
     // No clicks means the keyboard pressed it. A tap would open a phone's
@@ -53,7 +49,7 @@ export const ScrollToBottomButton = ({
       variant="outline"
       size="lg"
       type="button"
-      aria-label={hasNewContent ? undefined : copy.scrollToBottomLabel}
+      aria-label={hasNewContent ? undefined : t("scrollToBottomLabel")}
       onClick={handleClick}
       className={cn(
         "pointer-events-auto min-w-9 rounded-full bg-surface-elevated text-on-surface shadow-md hover:bg-surface-muted dark:bg-surface-elevated dark:hover:bg-surface-muted motion-reduce:transition-none",
@@ -62,7 +58,7 @@ export const ScrollToBottomButton = ({
       )}
     >
       <ArrowDown className="size-lg" aria-hidden="true" />
-      {hasNewContent ? copy.newContentLabel : null}
+      {hasNewContent ? t("newContentLabel") : null}
     </Button>
   );
 
@@ -71,7 +67,7 @@ export const ScrollToBottomButton = ({
       {hasNewContent ? (
         button
       ) : (
-        <IconTooltip label={copy.scrollToBottomLabel}>{button}</IconTooltip>
+        <IconTooltip label={t("scrollToBottomLabel")}>{button}</IconTooltip>
       )}
     </div>
   );

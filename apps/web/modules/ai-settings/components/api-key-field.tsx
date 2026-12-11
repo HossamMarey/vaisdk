@@ -1,14 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ExternalLink, Eye, EyeOff } from "lucide-react";
 import { useId, useState } from "react";
 import type { Ref } from "react";
 
-import { AI_SETTINGS_COPY } from "@sahm/i18n";
 import { PROVIDERS } from "@sahm/shared";
 import type { ProviderId } from "@sahm/shared";
 
-import { FilledCopy } from "@/common/components/features/filled-copy";
 import {
   Field,
   FieldDescription,
@@ -21,11 +20,8 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/common/components/ui/input-group";
-import type { Locale } from "@/config/locales.const";
-
 interface ApiKeyFieldProps {
   ref?: Ref<HTMLInputElement>;
-  locale: Locale;
   providerId: ProviderId;
   value: string;
   /** The saved key, masked, shown while nothing is typed. */
@@ -39,7 +35,6 @@ interface ApiKeyFieldProps {
 /** Where the Provider's API key is typed, hidden unless asked to show it. */
 export const ApiKeyField = ({
   ref,
-  locale,
   providerId,
   value,
   maskedKey,
@@ -50,18 +45,21 @@ export const ApiKeyField = ({
   const [isKeyVisible, setIsKeyVisible] = useState(false);
   const inputId = useId();
   const errorId = useId();
-  const copy = AI_SETTINGS_COPY[locale];
+  const t = useTranslations("aiSettings");
   const provider = PROVIDERS[providerId];
 
   return (
     <Field data-invalid={isInvalid || undefined} className="gap-xs">
       <div className="flex items-center justify-between gap-sm">
         <FieldLabel htmlFor={inputId} className="inline text-xs font-medium">
-          <FilledCopy template={copy.apiKeyLabel}>
-            <bdi dir="ltr" lang="en">
-              {provider.name}
-            </bdi>
-          </FilledCopy>
+          {t.rich("apiKeyLabel", {
+            provider: provider.name,
+            ltr: (chunks) => (
+              <bdi dir="ltr" lang="en">
+                {chunks}
+              </bdi>
+            ),
+          })}
         </FieldLabel>
         <a
           href={provider.keyPageUrl}
@@ -69,7 +67,7 @@ export const ApiKeyField = ({
           rel="noopener noreferrer"
           className="inline-flex items-center gap-xs text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
         >
-          <span>{copy.getKeyLabel}</span>
+          <span>{t("getKeyLabel")}</span>
           <ExternalLink
             aria-hidden="true"
             className="size-md rtl:-scale-x-100"
@@ -98,7 +96,7 @@ export const ApiKeyField = ({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={isKeyVisible ? copy.hideKeyLabel : copy.showKeyLabel}
+            aria-label={isKeyVisible ? t("hideKeyLabel") : t("showKeyLabel")}
             aria-pressed={isKeyVisible}
             onClick={() => setIsKeyVisible((isVisible) => !isVisible)}
           >
@@ -112,7 +110,7 @@ export const ApiKeyField = ({
       </InputGroup>
       {maskedKey && value === "" ? (
         <FieldDescription>
-          {copy.savedKeyLabel}:{" "}
+          {t("savedKeyLabel")}:{" "}
           <bdi dir="ltr" lang="en" className="font-code">
             {maskedKey}
           </bdi>

@@ -35,7 +35,8 @@ describe("NaiveMarkdown", () => {
       expect(naive.container.innerHTML).toBe(memoized.container.innerHTML);
       cleanup();
     }
-  });
+    // The naive renderer is slow on purpose, and it reads each Block twice.
+  }, 20_000);
 
   it("renders every Block again for each change", () => {
     const renders: [key: number, isLive: boolean][] = [];

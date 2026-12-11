@@ -127,8 +127,8 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## `rtl:` goes by `lang`, not `dir`
 
-- **Decision:** the web app redefines the variant as `:where(:lang(ar))`. A **Message** and the composer get a `lang` from their text's first strong letter, the one `dir="auto"` takes the direction from. Anything that sets its own `dir` sets `lang` too.
-- **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Message** included.
+- **Decision:** the web app redefines the variant as `:where(:lang(ar))`. Each **Block** of an **Answer**, and each paragraph of the composer, a user **Message**, a **Queued message** and **Reasoning**, gets its `dir` from `detectDir` and the `lang` that goes with it (`rtl` is `ar`, `ltr` is `en`). Anything that sets its own `dir` sets `lang` too.
+- **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Block** included. A **Block** carries the `rtl:` typography classes itself, so an Arabic paragraph in an English **Answer** gets Arabic type.
 - **Alternatives:** raise the browser targets so `:dir()` survives; rejected, it drops older browsers. A second `ar:` variant for typography; rejected, two variants that always agree.
 
 ## A nonce Content-Security-Policy, so pages render per request
@@ -221,11 +221,17 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** `plan.md` Phase 3 mentions Shiki's `github-light` and `github-dark` themes, but `CLAUDE.md` requires every color in `apps/*` to come from **Brand tokens** so swapping `DESIGN.md` restyles the whole app.
 - **Alternatives:** ship `github-light` and `github-dark`; rejected, code blocks would ignore a rebrand and carry hard-coded palette colors.
 
-## A Message's language is read from the drawn Markdown
+## A Block's direction is read from the drawn Markdown
 
-- **Decision:** a **Message**'s `lang` comes from the first letter of its parsed Markdown outside code and links, which `dir="auto"` passes over because they set `dir` or sit in a `<bdi>`. A **Message** whose letters are all in there is `en`. The composer and **Reasoning** are plain text and still go by their first letter.
-- **Why:** the typography has to agree with the direction the browser picks. So anything else drawn inside a **Message**, such as a button or a label, needs its own `dir`.
+- **Decision:** the `markdown` package reads each **Block**'s prose from its parsed tree: it leaves out code, a link that is only its address, and anything that sets its own `dir`, such as math. `detectDir` counts what's left, and the result is kept with the parsed **Block**. A **Citation** is a number, so it has no letters to count.
+- **Why:** the direction has to agree with what a person reads, and the parser is what decides what is code, a link or math. The tree is already parsed for drawing, so reading it costs nothing more.
 - **Alternatives:** strip code from the source with patterns; rejected, it would disagree with the parser on unsafe links, raw HTML and open fences.
+
+## A Block settles its direction on its first ten prose words
+
+- **Decision:** a **Block** is judged on its first ten prose words (`SETTLING_WORD_COUNT` in `@sahm/shared`), and only on words that are followed by a space until it is final. Until it has them it keeps the direction of the **Block** before it; once it has them, or turns final with fewer, `detectDir` decides from them and it never changes. The first **Block** of an **Answer** starts from the direction its user **Message** ends in, and the first of a user **Message** from the **UI locale**'s. Each text part of an **Answer** starts from where the part before it ended.
+- **Why:** a **Live block** that followed the majority of all its words would flip back and forth as it grows. Deciding from a fixed prefix means it changes at most once, and it gets the same direction growing as when it's drawn again from the saved text. A half-written last word or URL could change which words count, so it waits for its space.
+- **Alternatives:** the first strong letter; rejected, an Arabic paragraph that opens with "React" reads backwards. Re-deciding on every token; rejected, the direction would jump while a person reads. The tests pin the rule ("at most once, same as when drawn again"), not the number, so ten can be tuned.
 
 ## The chat screen reads the Conversation through selectors
 

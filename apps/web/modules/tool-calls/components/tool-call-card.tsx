@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -9,8 +10,6 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useSyncExternalStore } from "react";
-
-import { TOOL_CALLS_COPY } from "@sahm/i18n";
 
 import {
   Item,
@@ -34,10 +33,7 @@ import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 import { SAFE_SOURCE_URL } from "../constants/source.const";
 import type { SourceLink, ToolCallStatus } from "../types/tool-call.types";
-import {
-  extractSourceHost,
-  formatSearchedSources,
-} from "../utils/format-source-count.util";
+import { extractSourceHost } from "../utils/extract-source-host.util";
 
 interface ToolCallCardProps {
   status: ToolCallStatus;
@@ -83,18 +79,21 @@ const usePrefersReducedMotion = (): boolean => {
   return Boolean(isMotionReduced || isMediaReduced);
 };
 
-const getStatusLabel = (status: ToolCallStatus, locale: Locale): string => {
-  const copy = TOOL_CALLS_COPY[locale];
+type ToolCallsTranslator = ReturnType<typeof useTranslations<"toolCalls">>;
 
+const getStatusLabel = (
+  status: ToolCallStatus,
+  t: ToolCallsTranslator,
+): string => {
   switch (status) {
     case "pending":
-      return copy.pendingLabel;
+      return t("pendingLabel");
     case "done":
-      return copy.doneLabel;
+      return t("doneLabel");
     case "error":
-      return copy.errorLabel;
+      return t("errorLabel");
     case "stopped":
-      return copy.stoppedLabel;
+      return t("stoppedLabel");
   }
 };
 
@@ -113,7 +112,7 @@ export const ToolCallCard = ({
   const isDone = status === "done";
   const isError = status === "error";
   const isRtl = locale === "ar";
-  const copy = TOOL_CALLS_COPY[locale];
+  const t = useTranslations("toolCalls");
   const cardSources = sources ?? [];
   const canOpen = isDone && cardSources.length > 0;
 
@@ -134,7 +133,7 @@ export const ToolCallCard = ({
                 <CheckCircle2 />
               </TraceIcon>
               <TraceTitle className="font-label text-label leading-label font-medium tabular-nums text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
-                {formatSearchedSources(cardSources.length, locale)}
+                {t("searchedSources", { count: cardSources.length })}
               </TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
@@ -200,7 +199,7 @@ export const ToolCallCard = ({
     );
   }
 
-  const label = getStatusLabel(status, locale);
+  const label = getStatusLabel(status, t);
 
   return (
     <Trace
@@ -256,7 +255,7 @@ export const ToolCallCard = ({
         {isPending && query ? (
           <TraceTitle className="flex min-w-0 font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
             <span className="shrink-0 whitespace-pre">
-              {copy.pendingQueryPrefix}{" "}
+              {t("pendingQueryPrefix")}{" "}
             </span>
             {/* As below: a long query loses its end, not its start. */}
             <bdi className="min-w-0 truncate">{query}…</bdi>
@@ -279,7 +278,7 @@ export const ToolCallCard = ({
       </TraceLine>
 
       {/* Never the stream's own error text: that is technical detail. */}
-      {isError ? <p className="text-danger">{copy.errorMessage}</p> : null}
+      {isError ? <p className="text-danger">{t("errorMessage")}</p> : null}
     </Trace>
   );
 };

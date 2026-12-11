@@ -693,8 +693,14 @@ describe("chat screen in Arabic", () => {
 
     const userArticle = screen.getByRole("article", { name: "أنت" });
     const answerArticle = screen.getByRole("article", { name: "الإجابة" });
-    expect(userArticle.getAttribute("dir")).toBe("auto");
-    expect(answerArticle.getAttribute("dir")).toBe("auto");
+    // Each Block has its own direction, so the article has none.
+    expect(userArticle.getAttribute("dir")).toBeNull();
+    expect(answerArticle.getAttribute("dir")).toBeNull();
+    for (const article of [userArticle, answerArticle]) {
+      expect(
+        article.querySelector("[data-markdown-block]")?.getAttribute("dir"),
+      ).toBe("rtl");
+    }
   });
 });
 
@@ -705,12 +711,14 @@ describe("each Message's own language", () => {
     await user.type(getComposer(), "اعكس هذا النص{Enter}");
     await waitFor(() => expect(getAnswers()[0]).toContain(ARABIC_ANSWER_END));
 
-    expect(
-      screen.getByRole("article", { name: "You" }).getAttribute("lang"),
-    ).toBe("ar");
-    expect(
-      screen.getByRole("article", { name: "Answer" }).getAttribute("lang"),
-    ).toBe("ar");
+    for (const name of ["You", "Answer"]) {
+      expect(
+        screen
+          .getByRole("article", { name })
+          .querySelector("[data-markdown-block]")
+          ?.getAttribute("lang"),
+      ).toBe("ar");
+    }
   });
 
   it("marks an English Message and its Answer as English in the Arabic UI", async () => {
@@ -722,12 +730,14 @@ describe("each Message's own language", () => {
     );
     await waitFor(() => expect(getTexts("الإجابة")[0]).toContain(ANSWER_END));
 
-    expect(
-      screen.getByRole("article", { name: "أنت" }).getAttribute("lang"),
-    ).toBe("en");
-    expect(
-      screen.getByRole("article", { name: "الإجابة" }).getAttribute("lang"),
-    ).toBe("en");
+    for (const name of ["أنت", "الإجابة"]) {
+      expect(
+        screen
+          .getByRole("article", { name })
+          .querySelector("[data-markdown-block]")
+          ?.getAttribute("lang"),
+      ).toBe("en");
+    }
   });
 
   it("keeps the Tool call card and Sources of an Arabic Answer in the English UI locale", async () => {

@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
-import { DirectionProvider } from "@/common/components/ui/direction";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { isLocale } from "@/common/utils/is-locale.util";
 import { BRAND_FONTS } from "@/config/brand-fonts.const";
@@ -57,11 +56,9 @@ export default async function LocaleLayout({
       className={fontVariables}
     >
       <body>
-        <DirectionProvider dir={LOCALE_DIRECTIONS[locale]}>
-          <TooltipProvider>
-            <LocaleProvider locale={locale}>{children}</LocaleProvider>
-          </TooltipProvider>
-        </DirectionProvider>
+        <LocaleProvider locale={locale}>
+          <TooltipProvider>{children}</TooltipProvider>
+        </LocaleProvider>
         {shouldCountVisits ? <Analytics /> : null}
       </body>
     </html>
