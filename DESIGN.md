@@ -355,7 +355,7 @@ Sahm's geometry is **softly architectural**:
 ## Do's and Don'ts
 
 - **Do** read `DESIGN.md` before any UI work and use only generated tokens from `@sahm/brand`.
-- **Don't** hard-code hex/rgb/oklch colors, font families, radii, or arbitrary Tailwind spacing (like `p-[13px]`) in `apps/*`.
+- **Don't** hard-code hex/rgb/oklch colors, font families, radii, or arbitrary Tailwind spacing (like `p-[13px]`) in `apps/*`. The one exception is shadcn's copies in `apps/web/common/components/ui/`, which may use bracketed sizes; raw colors are rejected there too.
 - **Do** use logical CSS and Tailwind utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `border-s`) everywhere.
 - **Don't** use physical `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, or `text-right` classes outside direction-locked LTR islands.
 - **Do** set `dir="auto"` on messages and the composer, wrap mixed inline tokens (URLs, model names, inline code, numbers, citations) in `<bdi>`, and force `dir="ltr"` on code blocks, KaTeX math, Mermaid diagrams, and charts.

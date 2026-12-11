@@ -328,3 +328,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** in `globals.css`, the draft's size and the one-line phone composer are written outside any `@layer`.
 - **Why:** they're keyed on data attributes of shadcn's `InputGroup` and `Textarea`, whose own classes (`min-h-16`, `flex-col`, `w-full`) are utilities and would otherwise win.
 - **Alternatives:** classes where the components are used; rejected, `min-height: 2lh` and the collapsed state need bracketed values, which lint rejects outside the shared UI folder. Edit the copies; rejected, they stay close to shadcn's.
+
+## One lint rule for plain controls and Radix
+
+- **Decision:** `ui/shadcn-only` rejects `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>` and `<table>`, and imports from `radix-ui` or `@radix-ui/*`, in `apps/web`. It skips `common/components/ui/`, unit and browser tests (`*.test.*`, `*.e2e.ts`) and `vitest.setup.ts`. Its message names the component to use. It doesn't apply to the mobile app, and it checks JSX elements only, not `createElement("button")`.
+- **Why:** after the shadcn replacements (#67), a hand-built control is the one way the old duplication comes back. A rule named `ui/…` rather than `sahm/…` because ESLint rejects a second `sahm` plugin object.
+- **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name what to use per element.
