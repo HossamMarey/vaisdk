@@ -8,7 +8,7 @@ import { splitBlocks } from "./split-blocks.util";
 const processor = createProcessor();
 
 /** Elements whose text is never read together with what's around it. */
-const BREAKING_TAGS = new Set([
+export const BREAKING_TAGS = new Set([
   "blockquote",
   "h1",
   "h2",

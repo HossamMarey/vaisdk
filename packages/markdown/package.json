@@ -11,6 +11,7 @@
     "typecheck": "tsc && tsc -p src/react"
   },
   "dependencies": {
+    "@sahm/shared": "workspace:*",
     "@types/hast": "^3.0.5",
     "hast-util-to-jsx-runtime": "^2.3.7",
     "marked": "^18.4.1",
@@ -29,7 +30,6 @@
   },
   "devDependencies": {
     "@sahm/config": "workspace:*",
-    "@sahm/shared": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",

@@ -57,3 +57,10 @@ export {
   getRelativeLuminance,
   type ContrastRating,
 } from "./contrast.util";
+export {
+  detectDir,
+  getDirLang,
+  SETTLING_WORD_COUNT,
+  settleDir,
+  type TextDir,
+} from "./direction";

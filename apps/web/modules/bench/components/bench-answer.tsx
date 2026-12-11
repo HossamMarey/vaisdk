@@ -15,7 +15,10 @@ import {
   NaiveMarkdown,
 } from "@sahm/markdown/react";
 
-import { MARKDOWN_COMPONENTS } from "@/common/components/features/markdown/markdown-components";
+import {
+  MARKDOWN_BLOCK_CLASS,
+  MARKDOWN_COMPONENTS,
+} from "@/common/components/features/markdown/markdown-components";
 
 import type { BenchAnswerHandle, BenchMode } from "../types/bench.types";
 
@@ -59,15 +62,12 @@ export const BenchAnswer = ({
       aria-label={label}
       className="flex h-96 flex-col-reverse overflow-y-auto scrollbar-gutter-stable rounded-md border border-border bg-surface px-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <article
-        dir="auto"
-        lang="en"
-        className="mb-auto w-full min-w-0 shrink-0 space-y-md py-lg text-start font-body-md text-body-md leading-body-md tracking-body-md wrap-break-word text-on-surface"
-      >
+      <article className="mb-auto w-full min-w-0 shrink-0 space-y-md py-lg text-start font-body-md text-body-md leading-body-md tracking-body-md wrap-break-word text-on-surface">
         <Profiler id="bench-answer" onRender={onCommit}>
           <Renderer
             text={answer.text}
             isStreaming={answer.isStreaming}
+            blockClassName={MARKDOWN_BLOCK_CLASS}
             components={MARKDOWN_COMPONENTS}
             onBlockRender={onBlockRender}
           />

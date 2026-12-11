@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import type { Chat } from "@ai-sdk/react";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 
 import type { ChatMessage } from "@sahm/shared";
 
@@ -9,11 +9,12 @@ import {
   MessageContent,
   MessageFooter,
 } from "@/common/components/ui/message";
-import type { Locale } from "@/config/locales.const";
+import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { getAnswerEnd } from "../utils/get-answer-end.util";
 import { getAnswerText } from "../utils/get-answer-text.util";
+import { getPartDirs } from "../utils/get-part-dirs.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
 import { AnswerEndLabel } from "./answer-end-label";
@@ -51,6 +52,20 @@ export const ConversationMessage = memo(function ConversationMessage({
     messages.find((candidate) => candidate.id === id),
   );
 
+  // An Answer starts in the direction of the Message it answers.
+  const previous = useChatSelector(chat, ({ messages }) => {
+    const index = messages.findIndex((candidate) => candidate.id === id);
+
+    return index > 0 ? messages[index - 1] : undefined;
+  });
+  const inheritedDir = useMemo(
+    () =>
+      previous?.role === "user"
+        ? getPartDirs(previous, LOCALE_DIRECTIONS[locale]).end
+        : LOCALE_DIRECTIONS[locale],
+    [previous, locale],
+  );
+
   // Gone, as when Regenerate drops an Answer, before the list has caught up.
   if (!message) {
     return null;
@@ -78,6 +93,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           <MessageItem
             message={message}
             locale={locale}
+            inheritedDir={inheritedDir}
             onConnectAi={onConnectAi}
             isStreaming={isStreaming}
           />
