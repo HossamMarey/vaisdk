@@ -29,6 +29,12 @@ export interface FollowScroll {
   /** Stops following: the person moved up, or was taken somewhere else. */
   release: () => void;
   /**
+   * For something the person opens or closes, called before the page changes.
+   * Following doesn't move them while it does, and goes on afterwards only if
+   * the view is still at the bottom.
+   */
+  keepPlace: () => void;
+  /**
    * Releases, and stays released while something else moves the Conversation,
    * as find does, even to its very end. The person's own scrolling ends that.
    */
@@ -62,6 +68,8 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
   let returningTo: number | undefined;
   /** While true, reaching the bottom doesn't resume following. */
   let isHeld = false;
+  /** The frame `keepPlace` waits for, to see where the view ended up. */
+  let placeFrame: number | undefined;
 
   const showWhetherAway = () => {
     store.setState({
@@ -78,6 +86,10 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     }
   };
   const release = () => {
+    if (placeFrame !== undefined) {
+      cancelAnimationFrame(placeFrame);
+      placeFrame = undefined;
+    }
     isFollowing = false;
     returningTo = undefined;
     showWhetherAway();
@@ -85,6 +97,20 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
   const hold = () => {
     isHeld = true;
     release();
+  };
+  const keepPlace = () => {
+    if (!isFollowing) {
+      return;
+    }
+    release();
+    // By the next frame the page has changed, and nothing has painted yet.
+    placeFrame = requestAnimationFrame(() => {
+      placeFrame = undefined;
+      if (scrollArea && getDistanceFromBottom(scrollArea) <= AT_BOTTOM_PX) {
+        isFollowing = true;
+        store.setState({ isAway: false, hasNewContent: false });
+      }
+    });
   };
   const resume: FollowScroll["resume"] = ({ isSmooth = false } = {}) => {
     isHeld = false;
@@ -247,6 +273,7 @@ export const createFollowScroll = (chat: Chat<ChatMessage>): FollowScroll => {
     store,
     attach,
     release,
+    keepPlace,
     hold,
     resume,
     isFollowing: () => isFollowing,

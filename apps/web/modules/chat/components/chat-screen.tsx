@@ -99,9 +99,9 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
     return last?.role === "assistant" && hasVisiblePart(last);
   });
   const { followScroll, areaRef, contentRef } = useFollowScroll(chat);
-  // Opening or closing a fold keeps the reader's place, so stop following.
+  // Opening or closing a fold keeps the reader's place.
   useEffect(
-    () => foldStore.subscribe(followScroll.release),
+    () => foldStore.subscribe(followScroll.keepPlace),
     [foldStore, followScroll],
   );
   const draftRef = useRef<ComposerDraft>(null);
