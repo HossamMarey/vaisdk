@@ -1,3 +1,4 @@
+import { getDirLang, type TextDir } from "@sahm/shared";
 import { memo, useMemo } from "react";
 
 import { useParsedBlock } from "../hooks/use-parsed-block";
@@ -11,6 +12,8 @@ interface MarkdownBlockProps {
   blockKey: number;
   source: string;
   isLive: boolean;
+  dir: TextDir;
+  className: string | undefined;
   shouldKeepLineBreaks: boolean;
   components: MarkdownComponents | undefined;
   onBlockRender: BlockRenderListener | undefined;
@@ -21,6 +24,8 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   blockKey,
   source,
   isLive,
+  dir,
+  className,
   shouldKeepLineBreaks,
   components,
   onBlockRender,
@@ -31,7 +36,13 @@ export const MarkdownBlock = memo(function MarkdownBlock({
 
   return (
     <MarkdownBlockContext value={block}>
-      <div data-markdown-block="" data-live={isLive ? "" : undefined}>
+      <div
+        data-markdown-block=""
+        data-live={isLive ? "" : undefined}
+        dir={dir}
+        lang={getDirLang(dir)}
+        className={className}
+      >
         <BlockContent tree={tree} components={components} />
       </div>
     </MarkdownBlockContext>

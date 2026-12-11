@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PARSE_CACHE_LIMIT } from "../constants/parse-cache.const";
 import {
   clearParseCache,
-  findFirstProseLetter,
+  getBlockDirs,
   Markdown,
   type MarkdownComponents,
 } from "../index";
@@ -96,7 +96,7 @@ describe("the parse cache", () => {
     const asParsed = structuredClone(parsed);
 
     showOnce(text);
-    findFirstProseLetter(text);
+    getBlockDirs(text, { inherited: "ltr" });
 
     expect(parsed).toEqual(asParsed);
   });
