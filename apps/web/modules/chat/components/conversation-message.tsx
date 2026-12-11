@@ -66,6 +66,8 @@ export const ConversationMessage = memo(function ConversationMessage({
     [previous, locale],
   );
 
+  const t = useTranslations("chat");
+
   // Gone, as when Regenerate drops an Answer, before the list has caught up.
   if (!message) {
     return null;
@@ -82,7 +84,6 @@ export const ConversationMessage = memo(function ConversationMessage({
       </Message>
     );
   }
-  const t = useTranslations("chat");
   const end = getAnswerEnd(message);
   const endLabels = { stopped: t("stoppedLabel"), "cut-off": t("cutOffLabel") };
 

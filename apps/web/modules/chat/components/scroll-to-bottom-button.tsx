@@ -31,10 +31,11 @@ export const ScrollToBottomButton = ({
     (state) => state.hasNewContent,
   );
 
+  const t = useTranslations("chat");
+
   if (!isAway) {
     return null;
   }
-  const t = useTranslations("chat");
   const handleClick = ({ detail }: MouseEvent) => {
     followScroll.resume({ isSmooth: true });
     // No clicks means the keyboard pressed it. A tap would open a phone's

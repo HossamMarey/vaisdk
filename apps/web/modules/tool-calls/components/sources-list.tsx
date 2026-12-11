@@ -22,11 +22,11 @@ interface SourcesListProps {
 }
 
 export const SourcesList = ({ sources, locale }: SourcesListProps) => {
+  const t = useTranslations("toolCalls");
+
   if (sources.length === 0) {
     return null;
   }
-
-  const t = useTranslations("toolCalls");
 
   return (
     <section

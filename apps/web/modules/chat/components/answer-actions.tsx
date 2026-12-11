@@ -23,10 +23,11 @@ export const AnswerActions = ({
   text,
   onRegenerate,
 }: AnswerActionsProps) => {
+  const t = useTranslations("chat");
+
   if (!children && !text && !onRegenerate) {
     return null;
   }
-  const t = useTranslations("chat");
 
   return (
     <div className="flex flex-wrap items-center gap-xs">
