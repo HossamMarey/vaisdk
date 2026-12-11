@@ -5,6 +5,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { getRestingScrollTop } from "./get-resting-scroll-top.service";
+
 /** A short window, so a Conversation soon outgrows it. */
 test.use({ viewport: { width: 1280, height: 600 } });
 // Each test waits for one Scripted answer, and then streams another.
@@ -68,23 +70,6 @@ const getDistanceFromBottom = (page: Page) =>
   getScrollArea(page).evaluate(
     (area) => area.scrollHeight - area.clientHeight - area.scrollTop,
   );
-
-/** Where the view came to rest, once a scroll has finished animating. */
-const getRestingScrollTop = async (page: Page) => {
-  let last = Number.NaN;
-
-  await expect
-    .poll(
-      async () => {
-        const previous = last;
-        last = await getScrollTop(page);
-        return last === previous;
-      },
-      { intervals: [200] },
-    )
-    .toBe(true);
-  return last;
-};
 
 /** Turns the mouse wheel over the Conversation; up is negative. */
 const turnWheel = async (page: Page, deltaY: number) => {

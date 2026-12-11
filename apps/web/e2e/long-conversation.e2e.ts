@@ -5,6 +5,8 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import { getRestingScrollTop } from "./get-resting-scroll-top.service";
+
 /** Each test reads a long way through 200 Messages. */
 test.describe.configure({ timeout: 90_000 });
 
@@ -45,11 +47,15 @@ const open = async (page: Page, locale: keyof typeof LOCALES = "en") => {
   await expect.poll(() => getDistanceFromBottom(page)).toBeLessThan(2);
 };
 
-/** Turns the wheel up, as a person leaving the end would. */
+/**
+ * Turns the wheel up, as a person leaving the end would, and waits for the view
+ * to come to rest.
+ */
 const leaveTheEnd = async (page: Page) => {
   await getScrollArea(page).hover();
   await page.mouse.wheel(0, -400);
   await expect.poll(() => getDistanceFromBottom(page)).toBeGreaterThan(200);
+  await getRestingScrollTop(page);
 };
 
 const scrollTo = (page: Page, top: number) =>
