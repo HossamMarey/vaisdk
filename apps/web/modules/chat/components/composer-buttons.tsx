@@ -1,8 +1,8 @@
 import { Check, ListPlus, SendHorizontal, Square } from "lucide-react";
 import { type MouseEvent, type RefObject, useCallback, useRef } from "react";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
-import { cn } from "@/common/utils/cn.util";
 
 import { STOP_CLICK_GUARD_MS } from "../constants/chat.const";
 import type { ComposerDraft } from "../types/composer-draft.interface";
@@ -22,9 +22,6 @@ interface ComposerButtonsProps {
   edit?: ComposerEdit | undefined;
   onStop: () => void;
 }
-
-const BUTTON_CLASS =
-  "inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated pointer-coarse:size-touch-target motion-reduce:transition-none";
 
 /**
  * Send, or Stop while an Answer streams. With text typed then, it's Queue, with
@@ -85,52 +82,50 @@ export const ComposerButtons = ({
           size="lg"
           type="button"
           onClick={edit.onCancel}
-          className="rounded-full px-md font-label text-label leading-label text-on-surface-muted hover:bg-surface-muted hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+          className="rounded-full px-md font-label text-label leading-label text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
         >
           {edit.cancelLabel}
         </Button>
       ) : null}
       {isAnswering && !isStop ? (
-        <button
-          key="side-stop"
-          ref={sideStopRef}
-          type="button"
-          aria-label={stopLabel}
-          title={stopLabel}
-          onClick={handleStop}
-          className={cn(
-            BUTTON_CLASS,
-            "border border-border bg-surface-elevated text-on-surface hover:bg-surface-muted",
-          )}
-        >
-          <Square className="size-md fill-current" aria-hidden="true" />
-        </button>
+        <IconTooltip key="side-stop" label={stopLabel}>
+          <Button
+            ref={sideStopRef}
+            variant="outline"
+            size="icon-lg"
+            type="button"
+            aria-label={stopLabel}
+            onClick={handleStop}
+            className="rounded-full bg-surface-elevated text-on-surface hover:bg-surface-muted motion-reduce:transition-none dark:bg-surface-elevated dark:hover:bg-surface-muted"
+          >
+            <Square className="size-md fill-current" aria-hidden="true" />
+          </Button>
+        </IconTooltip>
       ) : null}
-      <button
-        key="main"
-        type={isStop ? "button" : "submit"}
-        aria-label={label}
-        title={label}
-        disabled={!hasText && !isStop}
-        onClick={isStop ? handleStop : undefined}
-        className={cn(
-          BUTTON_CLASS,
-          "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-not-allowed disabled:opacity-50",
-        )}
-      >
-        {isStop ? (
-          <Square className="size-md fill-current" aria-hidden="true" />
-        ) : isQueue ? (
-          <ListPlus className="size-lg rtl:-scale-x-100" aria-hidden="true" />
-        ) : isSave ? (
-          <Check className="size-lg" aria-hidden="true" />
-        ) : (
-          <SendHorizontal
-            className="size-lg rtl:-scale-x-100"
-            aria-hidden="true"
-          />
-        )}
-      </button>
+      <IconTooltip key="main" label={label}>
+        <Button
+          size="icon-lg"
+          type={isStop ? "button" : "submit"}
+          aria-label={label}
+          disabled={!hasText && !isStop}
+          onClick={isStop ? handleStop : undefined}
+          // A click on it while it's off stays on it.
+          className="rounded-full hover:bg-primary-hover active:bg-primary-pressed disabled:pointer-events-auto disabled:cursor-not-allowed motion-reduce:transition-none"
+        >
+          {isStop ? (
+            <Square className="size-md fill-current" aria-hidden="true" />
+          ) : isQueue ? (
+            <ListPlus className="size-lg rtl:-scale-x-100" aria-hidden="true" />
+          ) : isSave ? (
+            <Check className="size-lg" aria-hidden="true" />
+          ) : (
+            <SendHorizontal
+              className="size-lg rtl:-scale-x-100"
+              aria-hidden="true"
+            />
+          )}
+        </Button>
+      </IconTooltip>
     </div>
   );
 };

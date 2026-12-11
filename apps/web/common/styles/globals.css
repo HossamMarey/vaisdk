@@ -39,16 +39,6 @@
     @apply relative;
   }
 
-  /*
-   * The composer's draft, in the plain box or the editor: at least two lines,
-   * growing with its text to about 40% of the screen's height, then scrolling.
-   */
-  [data-composer-draft] {
-    @apply field-sizing-content overflow-y-auto;
-    min-height: 2lh;
-    max-height: 40dvh;
-  }
-
   [data-chat-header] {
     padding-top: calc(var(--spacing-md) + env(safe-area-inset-top, 0px));
   }
@@ -62,52 +52,6 @@
 
   [data-composer] {
     @apply flex min-h-composer-height flex-col gap-sm p-lg;
-  }
-
-  /*
-   * On a small screen, an empty unfocused composer stays one line with its
-   * pickers hidden until tapped.
-   */
-  @media (width < 40rem) {
-    [data-composer][data-empty]:not(:focus-within):not(
-        :has([aria-expanded="true"])
-      ) {
-      flex-direction: row;
-      align-items: center;
-      padding-block: var(--spacing-sm);
-      padding-inline-start: var(--spacing-lg);
-      padding-inline-end: var(--spacing-sm);
-    }
-
-    [data-composer][data-empty]:not(:focus-within):not(
-        :has([aria-expanded="true"])
-      )
-      [data-composer-field] {
-      flex: 1 1 0%;
-    }
-
-    [data-composer][data-empty]:not(:focus-within):not(
-        :has([aria-expanded="true"])
-      )
-      [data-composer-draft] {
-      min-height: 1lh;
-      max-height: 1lh;
-      overflow: hidden;
-    }
-
-    [data-composer][data-empty]:not(:focus-within):not(
-        :has([aria-expanded="true"])
-      )
-      [data-composer-toolbar] {
-      flex-shrink: 0;
-    }
-
-    [data-composer][data-empty]:not(:focus-within):not(
-        :has([aria-expanded="true"])
-      )
-      [data-composer-controls] {
-      display: none;
-    }
   }
 
   /*
@@ -155,5 +99,69 @@
   /* A tooltip never holds interactive controls, so its popper wrapper must not block clicks underneath. */
   [data-radix-popper-content-wrapper]:has(> [data-slot="tooltip-content"]) {
     pointer-events: none;
+  }
+}
+
+/*
+ * The composer's layout, outside the layers so that it beats the classes
+ * shadcn's `InputGroup` and `Textarea` come with.
+ */
+
+/*
+ * The composer's draft, in the plain box or the editor: at least two lines,
+ * growing with its text to about 40% of the screen's height, then scrolling.
+ */
+[data-composer-draft] {
+  @apply field-sizing-content overflow-y-auto;
+  min-height: 2lh;
+  max-height: 40dvh;
+  /* The ring is the composer's. The plain box has none, as the editor has none. */
+  box-shadow: none;
+}
+
+/*
+ * On a small screen, an empty unfocused composer stays one line with its
+ * pickers hidden until tapped.
+ */
+@media (width < 40rem) {
+  [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    ) {
+    flex-direction: row;
+    align-items: center;
+    padding-block: var(--spacing-sm);
+    padding-inline-start: var(--spacing-lg);
+    padding-inline-end: var(--spacing-sm);
+  }
+
+  [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    )
+    [data-composer-field] {
+    flex: 1 1 0%;
+  }
+
+  [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    )
+    [data-composer-draft] {
+    min-height: 1lh;
+    max-height: 1lh;
+    overflow: hidden;
+  }
+
+  [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    )
+    [data-composer-toolbar] {
+    flex-shrink: 0;
+    width: auto;
+  }
+
+  [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    )
+    [data-composer-controls] {
+    display: none;
   }
 }

@@ -123,6 +123,79 @@ describe("the composer's buttons", () => {
     await waitFor(() => expect(queryButtons()).toEqual(["Send"]));
   });
 
+  it("keeps the main button one element, with its focus, through Send, Stop, Queue and Save", async () => {
+    const chat = await openChat();
+    chat.server.holdBefore((_, sentText) => sentText.includes("discriminant"));
+    await chat.user.type(getComposer(), "First quadratic question");
+    const main = screen.getByRole("button", { name: "Send" });
+
+    await chat.user.click(main);
+
+    await waitFor(() => expect(getAnswers().at(-1)).toContain("discriminant"));
+    expect(screen.getByRole("button", { name: "Stop" })).toBe(main);
+
+    await chat.user.type(getComposer(), "Second quadratic question");
+    expect(screen.getByRole("button", { name: "Queue" })).toBe(main);
+
+    await chat.user.click(main);
+    expect(screen.getByRole("button", { name: "Stop" })).toBe(main);
+    expect(document.activeElement).toBe(main);
+
+    await chat.user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBe(main);
+
+    main.focus();
+    chat.server.release();
+
+    await waitFor(() => expect(getAnswers().at(-1)).toContain(ANSWER_END));
+    expect(screen.getByRole("button", { name: "Save" })).toBe(main);
+    expect(document.activeElement).toBe(main);
+  });
+
+  it("doesn't send when a double-click on Stop lands on what took its place", async () => {
+    const chat = await openChat();
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question");
+
+    await chat.user.click(screen.getByRole("button", { name: "Stop" }));
+    await chat.user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(getComposer().value).toBe("Second quadratic question");
+    expect(chat.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("names each icon button in a tooltip instead of a title", async () => {
+    const chat = await openChat();
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question");
+
+    for (const name of ["Stop", "Queue"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.getAttribute("title")).toBeNull();
+
+      await chat.user.hover(button);
+
+      await waitFor(() =>
+        expect(screen.getByRole("tooltip").textContent).toBe(name),
+      );
+      await chat.user.unhover(button);
+      await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    }
+  });
+
+  it("keeps focus on the Stop beside Queue while its tooltip opens", async () => {
+    const chat = await openChat();
+    await askAndHold(chat);
+    await chat.user.type(getComposer(), "Second quadratic question");
+
+    await chat.user.tab();
+
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeDefined());
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Stop" }),
+    );
+  });
+
   it("moves focus to the composer when the Answer ends and takes Stop away from under it", async () => {
     const chat = await openChat();
     await askAndHold(chat);

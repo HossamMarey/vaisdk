@@ -6,9 +6,17 @@ import { useStore } from "zustand";
 
 import { CHAT_COPY } from "@sahm/i18n";
 
+import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/common/components/ui/input-group";
+import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
+import { FIELD_FRAME_FOCUS_CLASS } from "../constants/field-frame.const";
 import type { Find } from "../services/find.service";
 import { getTextLang } from "../utils/get-text-lang.util";
 import { isImeKey } from "../utils/is-ime-key.util";
@@ -18,8 +26,14 @@ interface FindBarProps {
   locale: Locale;
 }
 
+const BOX_CLASS = cn(
+  "h-auto flex-1 rounded-md border-border bg-surface motion-reduce:transition-none dark:bg-surface",
+  "has-[>[data-align=inline-end]]:[&>input]:pe-sm has-[>[data-align=inline-start]]:[&>input]:ps-sm",
+  FIELD_FRAME_FOCUS_CLASS,
+);
+
 const BUTTON_CLASS =
-  "rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface pointer-coarse:min-h-touch-target pointer-coarse:min-w-touch-target motion-reduce:transition-none";
+  "rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none";
 
 /** The bar that finds text in the Conversation, while it's open. */
 export const FindBar = ({ find, locale }: FindBarProps) => {
@@ -64,12 +78,11 @@ export const FindBar = ({ find, locale }: FindBarProps) => {
       className="shrink-0 border-b border-border bg-surface-elevated px-lg py-sm sm:px-xl"
     >
       <div className="mx-auto flex w-full max-w-message-max-width items-center gap-xs">
-        <div className="flex min-w-0 flex-1 items-center gap-sm rounded-md border border-border bg-surface px-sm focus-within:border-primary focus-within:ring-3 focus-within:ring-accent">
-          <Search
-            className="size-lg shrink-0 text-on-surface-muted"
-            aria-hidden="true"
-          />
-          <input
+        <InputGroup className={BOX_CLASS}>
+          <InputGroupAddon>
+            <Search className="size-lg" aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
             ref={inputRef}
             type="text"
             inputMode="search"
@@ -83,52 +96,57 @@ export const FindBar = ({ find, locale }: FindBarProps) => {
             value={query}
             onChange={(event) => find.setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            className="h-9 w-full min-w-0 bg-transparent text-body-md leading-body-md text-on-surface outline-none placeholder:text-on-surface-muted pointer-coarse:h-touch-target rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar"
+            className="h-9 text-on-surface placeholder:text-on-surface-muted md:text-base pointer-coarse:h-touch-target rtl:font-body-md-ar"
           />
-          {/* Always there, so that the count is read out as it changes. */}
-          <p
-            role="status"
-            aria-atomic="true"
-            className="shrink-0 font-label text-label leading-label text-on-surface-muted tabular-nums empty:hidden rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+          <InputGroupAddon align="inline-end" className="font-normal">
+            {/* Always there, so that the count is read out as it changes. */}
+            <p
+              role="status"
+              aria-atomic="true"
+              className="shrink-0 font-label text-label leading-label text-on-surface-muted tabular-nums empty:hidden rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+            >
+              {count}
+            </p>
+          </InputGroupAddon>
+        </InputGroup>
+        <IconTooltip label={copy.findPreviousLabel}>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            type="button"
+            aria-label={copy.findPreviousLabel}
+            disabled={matchCount === 0}
+            onClick={() => find.step(-1)}
+            className={BUTTON_CLASS}
           >
-            {count}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          type="button"
-          aria-label={copy.findPreviousLabel}
-          title={copy.findPreviousLabel}
-          disabled={matchCount === 0}
-          onClick={() => find.step(-1)}
-          className={BUTTON_CLASS}
-        >
-          <ChevronUp className="size-lg" aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          type="button"
-          aria-label={copy.findNextLabel}
-          title={copy.findNextLabel}
-          disabled={matchCount === 0}
-          onClick={() => find.step(1)}
-          className={BUTTON_CLASS}
-        >
-          <ChevronDown className="size-lg" aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          type="button"
-          aria-label={copy.findCloseLabel}
-          title={copy.findCloseLabel}
-          onClick={find.close}
-          className={BUTTON_CLASS}
-        >
-          <X className="size-lg" aria-hidden="true" />
-        </Button>
+            <ChevronUp className="size-lg" aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+        <IconTooltip label={copy.findNextLabel}>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            type="button"
+            aria-label={copy.findNextLabel}
+            disabled={matchCount === 0}
+            onClick={() => find.step(1)}
+            className={BUTTON_CLASS}
+          >
+            <ChevronDown className="size-lg" aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+        <IconTooltip label={copy.findCloseLabel}>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            type="button"
+            aria-label={copy.findCloseLabel}
+            onClick={find.close}
+            className={BUTTON_CLASS}
+          >
+            <X className="size-lg" aria-hidden="true" />
+          </Button>
+        </IconTooltip>
       </div>
     </div>
   );
