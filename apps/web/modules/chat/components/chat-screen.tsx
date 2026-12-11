@@ -218,8 +218,11 @@ const Chat = ({ locale, initialMessages = [] }: ChatScreenProps) => {
           <h1 className="font-display text-heading-md leading-heading-md font-semibold tracking-heading-md text-on-surface rtl:font-display-ar rtl:text-heading-md-ar rtl:leading-heading-md-ar rtl:tracking-heading-md-ar">
             {APP_NAME[locale]}
           </h1>
-          <div className="flex flex-wrap items-center justify-end gap-sm">
+          {/* A phone gives the badge its own line, to keep the buttons by the title. */}
+          <div className="empty:hidden max-sm:order-last max-sm:w-full sm:ms-auto">
             <DemoModeBadge locale={locale} />
+          </div>
+          <div className="flex items-center gap-sm">
             <FindButton find={find} locale={locale} />
             <AiSettingsDialog locale={locale} />
           </div>

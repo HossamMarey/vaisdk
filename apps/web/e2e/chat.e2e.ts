@@ -1,5 +1,5 @@
 /** The chat in the built app, in a real browser and in Demo mode. */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 const LOCALES = {
   en: {
@@ -9,6 +9,9 @@ const LOCALES = {
     answer: "Answer",
     answerEnding: "So the solutions are",
     regenerate: "Regenerate",
+    connect: "Connect a real AI",
+    find: "Find in conversation",
+    settings: "AI settings",
   },
   ar: {
     tryDemo: "جرّب الوضع التجريبي",
@@ -16,6 +19,9 @@ const LOCALES = {
     answer: "الإجابة",
     answerEnding: "التفاصيل في توثيق MDN.",
     regenerate: "إعادة التوليد",
+    connect: "اربط ذكاءً اصطناعيًا حقيقيًا",
+    find: "البحث في المحادثة",
+    settings: "إعدادات الذكاء الاصطناعي",
   },
 };
 
@@ -38,3 +44,33 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
     ).toBeVisible();
   });
 }
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  const getMiddle = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+
+    return box.y + box.height / 2;
+  };
+
+  for (const [locale, copy] of Object.entries(LOCALES)) {
+    test(`keeps find and settings on the title's line in /${locale}/chat`, async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}/chat`);
+      await page.getByRole("button", { name: copy.tryDemo }).click();
+      // It arrives with Demo mode, and is the wide part of the header.
+      await expect(
+        page.getByRole("button", { name: copy.connect }),
+      ).toBeVisible();
+      const title = await getMiddle(page.getByRole("heading", { level: 1 }));
+
+      for (const name of [copy.find, copy.settings]) {
+        const button = await getMiddle(page.getByRole("button", { name }));
+
+        expect(Math.abs(button - title), name).toBeLessThan(8);
+      }
+    });
+  }
+});
