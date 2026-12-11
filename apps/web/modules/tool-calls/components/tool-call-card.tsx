@@ -4,20 +4,31 @@ import {
   AlertCircle,
   ArrowUpRight,
   CheckCircle2,
-  ChevronDown,
   CircleSlash,
   Search,
 } from "lucide-react";
-import {
-  AnimatePresence,
-  MotionConfig,
-  motion,
-  useReducedMotion,
-} from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useId, useSyncExternalStore } from "react";
 
 import { TOOL_CALLS_COPY } from "@sahm/i18n";
 
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/common/components/ui/item";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/common/components/ui/trace";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
@@ -40,8 +51,6 @@ interface ToolCallCardProps {
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const SHIMMER_DURATION_S = 1.6;
-const EXPAND_DURATION_S = 0.18;
-const EXPAND_EASE = [0.22, 1, 0.36, 1] as const;
 
 const subscribeReducedMotion = (onChange: () => void) => {
   if (
@@ -98,7 +107,6 @@ export const ToolCallCard = ({
   onToggle,
 }: ToolCallCardProps) => {
   const triggerId = useId();
-  const listId = useId();
   const shouldReduceMotion = usePrefersReducedMotion();
 
   const isPending = status === "pending";
@@ -108,119 +116,99 @@ export const ToolCallCard = ({
   const copy = TOOL_CALLS_COPY[locale];
   const cardSources = sources ?? [];
   const canOpen = isDone && cardSources.length > 0;
-  const expandTransition = shouldReduceMotion
-    ? { duration: 0 }
-    : { duration: EXPAND_DURATION_S, ease: EXPAND_EASE };
 
   if (canOpen) {
     return (
-      <MotionConfig reducedMotion="user">
-        <div
-          lang={locale}
-          dir={LOCALE_DIRECTIONS[locale]}
+      <Trace lang={locale} dir={LOCALE_DIRECTIONS[locale]} className="gap-0">
+        <TraceCollapsible
+          open={isOpen}
+          onOpenChange={() => onToggle()}
           className="rounded-md border border-border bg-surface-muted text-start font-body-sm text-body-sm leading-body-sm text-on-surface rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
         >
-          <button
+          <TraceCollapsibleTrigger
             id={triggerId}
-            type="button"
-            aria-expanded={isOpen}
-            aria-controls={isOpen ? listId : undefined}
-            onClick={onToggle}
-            className="flex w-full cursor-pointer items-center gap-sm rounded-md px-md py-sm text-start transition-colors duration-150 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
+            className="w-full justify-between gap-sm rounded-md px-md py-sm text-start hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface pointer-coarse:min-h-touch-target"
           >
-            <CheckCircle2
-              aria-hidden="true"
-              className="size-4 shrink-0 text-success"
-            />
-            <span className="min-w-0 truncate font-label text-label leading-label font-medium tabular-nums text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
-              {formatSearchedSources(cardSources.length, locale)}
-            </span>
-            <motion.span
-              aria-hidden="true"
-              className="ms-auto inline-flex shrink-0 text-on-surface-muted"
-              animate={{ rotate: isOpen ? 180 : 0 }}
-              transition={expandTransition}
-            >
-              <ChevronDown className="size-4" />
-            </motion.span>
-          </button>
+            <TraceLine className="min-w-0 flex-1 gap-sm text-on-surface">
+              <TraceIcon className="text-success">
+                <CheckCircle2 />
+              </TraceIcon>
+              <TraceTitle className="font-label text-label leading-label font-medium tabular-nums text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+                {formatSearchedSources(cardSources.length, locale)}
+              </TraceTitle>
+            </TraceLine>
+          </TraceCollapsibleTrigger>
 
-          <AnimatePresence initial={false}>
-            {isOpen ? (
-              <motion.div
-                id={listId}
-                initial={shouldReduceMotion ? false : { height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={
-                  shouldReduceMotion
-                    ? { opacity: 0 }
-                    : { height: 0, opacity: 0 }
-                }
-                transition={expandTransition}
-                className="overflow-hidden"
-              >
-                <ul
-                  aria-labelledby={triggerId}
-                  className="divide-y divide-border border-t border-border"
-                >
-                  {cardSources.map((source) => {
-                    const isSafeUrl = SAFE_SOURCE_URL.test(source.url);
-                    const content = (
-                      <>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-label text-label leading-label font-medium text-on-surface group-hover:text-primary rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
-                            <bdi>{source.title}</bdi>
-                          </span>
-                          <span className="block truncate font-body-sm text-body-sm leading-body-sm text-on-surface-muted">
-                            <bdi>{extractSourceHost(source.url)}</bdi>
-                          </span>
-                        </span>
-                        {isSafeUrl ? (
+          <TraceCollapsibleContent className="m-0 border-s-0 border-t border-border p-0">
+            <ItemGroup asChild className="gap-0 divide-y divide-border">
+              <ul aria-labelledby={triggerId}>
+                {cardSources.map((source) => {
+                  const isSafeUrl = SAFE_SOURCE_URL.test(source.url);
+                  const content = (
+                    <>
+                      <ItemContent className="min-w-0 gap-0">
+                        <ItemTitle className="block w-full truncate font-label text-label leading-label font-medium text-on-surface group-hover/item:text-primary rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+                          <bdi>{source.title}</bdi>
+                        </ItemTitle>
+                        <ItemDescription className="line-clamp-1 truncate font-body-sm text-body-sm leading-body-sm text-on-surface-muted">
+                          <bdi>{extractSourceHost(source.url)}</bdi>
+                        </ItemDescription>
+                      </ItemContent>
+                      {isSafeUrl ? (
+                        <ItemActions className="shrink-0">
                           <ArrowUpRight
                             aria-hidden="true"
-                            className="size-3.5 shrink-0 text-on-surface-muted transition-colors duration-150 group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
+                            className="size-3.5 shrink-0 text-on-surface-muted transition-colors duration-150 group-hover/item:text-primary motion-reduce:transition-none rtl:-scale-x-100"
                           />
-                        ) : null}
-                      </>
-                    );
+                        </ItemActions>
+                      ) : null}
+                    </>
+                  );
 
-                    return (
-                      <li key={source.id} className="min-w-0">
-                        {isSafeUrl ? (
+                  return (
+                    <li key={source.id} className="min-w-0">
+                      {isSafeUrl ? (
+                        <Item
+                          asChild
+                          size="xs"
+                          className="flex-nowrap gap-sm rounded-none border-0 px-md py-sm hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset motion-reduce:transition-none"
+                        >
                           <a
                             href={source.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="group flex items-center gap-sm px-md py-sm transition-colors duration-150 hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
                           >
                             {content}
                           </a>
-                        ) : (
-                          <div className="flex items-center gap-sm px-md py-sm">
-                            {content}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-        </div>
-      </MotionConfig>
+                        </Item>
+                      ) : (
+                        <Item
+                          size="xs"
+                          className="flex-nowrap gap-sm rounded-none border-0 px-md py-sm"
+                        >
+                          {content}
+                        </Item>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </ItemGroup>
+          </TraceCollapsibleContent>
+        </TraceCollapsible>
+      </Trace>
     );
   }
 
   const label = getStatusLabel(status, locale);
 
   return (
-    <div
+    <Trace
       lang={locale}
       dir={LOCALE_DIRECTIONS[locale]}
       aria-busy={isPending || undefined}
       className={cn(
-        "relative overflow-hidden rounded-md border bg-surface-muted px-md py-sm text-start font-body-sm text-body-sm leading-body-sm text-on-surface rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar",
+        "relative gap-xs overflow-hidden rounded-md border bg-surface-muted px-md py-sm text-start font-body-sm text-body-sm leading-body-sm text-on-surface rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar",
         isError ? "border-danger/40" : "border-border",
       )}
     >
@@ -239,39 +227,45 @@ export const ToolCallCard = ({
         />
       ) : null}
 
-      <div className="relative flex items-center gap-sm">
-        {isPending ? (
-          <Search aria-hidden="true" className="size-4 shrink-0 text-primary" />
-        ) : isDone ? (
-          <CheckCircle2
-            aria-hidden="true"
-            className="size-4 shrink-0 text-success"
-          />
-        ) : isError ? (
-          <AlertCircle
-            aria-hidden="true"
-            className="size-4 shrink-0 text-danger"
-          />
-        ) : (
-          <CircleSlash
-            aria-hidden="true"
-            className="size-4 shrink-0 text-on-surface-muted"
-          />
-        )}
+      <TraceLine
+        {...(isError ? { status: "error" as const } : {})}
+        className="relative w-full gap-sm text-on-surface"
+      >
+        <TraceIcon
+          className={
+            isPending
+              ? "text-primary"
+              : isDone
+                ? "text-success"
+                : isError
+                  ? "text-danger"
+                  : "text-on-surface-muted"
+          }
+        >
+          {isPending ? (
+            <Search />
+          ) : isDone ? (
+            <CheckCircle2 />
+          ) : isError ? (
+            <AlertCircle />
+          ) : (
+            <CircleSlash />
+          )}
+        </TraceIcon>
 
         {isPending && query ? (
-          <span className="flex min-w-0 font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+          <TraceTitle className="flex min-w-0 font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
             <span className="shrink-0 whitespace-pre">
               {copy.pendingQueryPrefix}{" "}
             </span>
             {/* As below: a long query loses its end, not its start. */}
             <bdi className="min-w-0 truncate">{query}…</bdi>
-          </span>
+          </TraceTitle>
         ) : (
           <>
-            <span className="shrink-0 font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+            <TraceTitle className="shrink-0 font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
               {label}
-            </span>
+            </TraceTitle>
 
             {!isDone && query ? (
               // The truncating box takes the query's own direction, so a long one
@@ -282,12 +276,10 @@ export const ToolCallCard = ({
             ) : null}
           </>
         )}
-      </div>
+      </TraceLine>
 
       {/* Never the stream's own error text: that is technical detail. */}
-      {isError ? (
-        <p className="mt-xs text-danger">{copy.errorMessage}</p>
-      ) : null}
-    </div>
+      {isError ? <p className="text-danger">{copy.errorMessage}</p> : null}
+    </Trace>
   );
 };

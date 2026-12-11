@@ -1,9 +1,16 @@
 "use client";
 
-import { Brain, ChevronDown, Loader2 } from "lucide-react";
-import { useId } from "react";
+import { Brain, Loader2 } from "lucide-react";
 
-import { cn } from "@/common/utils/cn.util";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/common/components/ui/trace";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 import { useOpenDetail } from "../hooks/use-open-detail";
@@ -30,53 +37,47 @@ export const ReasoningBlock = ({
   isThinking,
 }: ReasoningBlockProps) => {
   const { isOpen, toggle } = useOpenDetail(id);
-  const contentId = useId();
 
   return (
-    <div
+    <Trace
       lang={locale}
       dir={LOCALE_DIRECTIONS[locale]}
       aria-busy={isThinking || undefined}
-      className="rounded-md border border-border bg-surface-muted text-start font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
+      className="gap-0"
     >
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? contentId : undefined}
-        onClick={toggle}
-        className="flex w-full cursor-pointer items-center gap-sm rounded-md px-md py-sm font-label text-label leading-label font-medium text-on-surface transition-colors duration-150 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
+      <TraceCollapsible
+        open={isOpen}
+        onOpenChange={() => toggle()}
+        className="rounded-md border border-border bg-surface-muted text-start font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
       >
-        {isThinking ? (
-          <Loader2
-            aria-hidden="true"
-            className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none"
-          />
-        ) : (
-          <Brain
-            aria-hidden="true"
-            className="size-4 shrink-0 text-on-surface-muted"
-          />
-        )}
-        <span>{label}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            "ms-auto size-4 shrink-0 text-on-surface-muted transition-transform duration-150 motion-reduce:transition-none",
-            isOpen && "rotate-180",
-          )}
-        />
-      </button>
-      {isOpen ? (
-        // The Reasoning has its own language, which may not be the UI locale's.
-        <p
-          id={contentId}
-          dir="auto"
-          lang={getTextLang(text)}
-          className="whitespace-pre-wrap border-t border-border px-md py-sm text-start"
-        >
-          {text.trim()}
-        </p>
-      ) : null}
-    </div>
+        <TraceCollapsibleTrigger className="w-full justify-between gap-sm rounded-md px-md py-sm font-label text-label leading-label font-medium text-on-surface hover:bg-accent/50 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface pointer-coarse:min-h-touch-target rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+          <TraceLine
+            {...(isThinking ? { status: "running" as const } : {})}
+            className="min-w-0 flex-1 gap-sm text-on-surface"
+          >
+            <TraceIcon
+              className={isThinking ? "text-primary" : "text-on-surface-muted"}
+            >
+              {isThinking ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Brain />
+              )}
+            </TraceIcon>
+            <TraceTitle>{label}</TraceTitle>
+          </TraceLine>
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent className="m-0 border-s-0 border-t border-border px-md py-sm text-on-surface-muted">
+          {/* The Reasoning has its own language, which may not be the UI locale's. */}
+          <p
+            dir="auto"
+            lang={getTextLang(text)}
+            className="whitespace-pre-wrap text-start"
+          >
+            {text.trim()}
+          </p>
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
   );
 };
