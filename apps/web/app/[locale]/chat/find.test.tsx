@@ -417,4 +417,35 @@ describe("opening and closing find", () => {
     ).toBeDefined();
     expect(screen.getByRole("button", { name: "إغلاق البحث" })).toBeDefined();
   });
+
+  it("closes an open tooltip on Escape without closing the find bar", async () => {
+    const user = openChat();
+    await openFind(user);
+
+    await user.hover(screen.getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeDefined());
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    expect(queryBox()).not.toBeNull();
+
+    await user.keyboard("{Escape}");
+    expect(queryBox()).toBeNull();
+  });
+
+  it("does not open a button's tooltip when closing find moves focus back to it", async () => {
+    const user = openChat();
+    const findButton = screen.getByRole("button", {
+      name: "Find in conversation",
+    });
+
+    expect(findButton.getAttribute("title")).toBeNull();
+
+    await openFind(user);
+    await user.keyboard("{Escape}");
+
+    expect(queryBox()).toBeNull();
+    expect(document.activeElement).toBe(findButton);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
 });
