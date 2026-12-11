@@ -21,6 +21,7 @@ import { TOOL_CALLS_COPY } from "@sahm/i18n";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
+import { SAFE_SOURCE_URL } from "../constants/source.const";
 import type { SourceLink, ToolCallStatus } from "../types/tool-call.types";
 import {
   extractSourceHost,
@@ -37,7 +38,6 @@ interface ToolCallCardProps {
   onToggle: () => void;
 }
 
-const SAFE_SOURCE_URL = /^(?:https?|mailto):/i;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const SHIMMER_DURATION_S = 1.6;
 const EXPAND_DURATION_S = 0.18;
