@@ -1,6 +1,6 @@
 import type { Element, Root, RootContent } from "hast";
 
-import { BREAKING_TAGS } from "./breaking-tags.const";
+import { BREAKING_TAGS } from "./get-readable-text.util";
 
 /** The elements that hold no prose: code, and the address a link is drawn as. */
 const NOT_PROSE = new Set(["code", "pre"]);

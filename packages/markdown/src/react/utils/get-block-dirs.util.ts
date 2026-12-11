@@ -1,4 +1,5 @@
 import type { Root } from "hast";
+
 import { settleDir, type TextDir } from "@sahm/shared";
 
 import { readProseText } from "../../utils/read-prose-text.util";

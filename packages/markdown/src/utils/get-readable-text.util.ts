@@ -1,12 +1,34 @@
 import type { Element, Root, RootContent } from "hast";
 
-import { BREAKING_TAGS } from "./breaking-tags.const";
 import { createProcessor } from "./create-processor.util";
 import { repairIncomplete } from "./repair-incomplete.util";
 import { splitBlocks } from "./split-blocks.util";
 
 /** The renderer's own reading of Markdown, short of drawing math. */
 const processor = createProcessor();
+
+/** Elements whose text is never read together with what's around it. */
+export const BREAKING_TAGS = new Set([
+  "blockquote",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "li",
+  "ol",
+  "p",
+  "pre",
+  "table",
+  "tbody",
+  "td",
+  "th",
+  "thead",
+  "tr",
+  "ul",
+]);
 
 /** Code fences that are drawn as pictures, and math, which is drawn too. */
 const DRAWN_LANGUAGES = new Set([

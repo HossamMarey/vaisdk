@@ -1,5 +1,6 @@
-import { getDirLang, type TextDir } from "@sahm/shared";
 import { memo, useMemo } from "react";
+
+import { getDirLang, type TextDir } from "@sahm/shared";
 
 import { useParsedBlock } from "../hooks/use-parsed-block";
 import { useReportBlockRender } from "../hooks/use-report-block-render";

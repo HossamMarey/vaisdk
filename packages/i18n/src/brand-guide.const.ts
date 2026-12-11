@@ -62,9 +62,9 @@ export const BRAND_GUIDE_COPY = {
         "body-lg-ar":
           "يعرض سهم الإجابات مباشرة على الصفحة لتبقى النصوص والجداول والمعادلات واضحة أثناء التدفق الفوري.",
         "body-md":
-          "Each paragraph sets its own text direction from the first strong character, keeping mixed Arabic and English sentences natural.",
+          "Each paragraph takes the text direction most of its first words have, so an Arabic sentence that opens with an English term still reads naturally.",
         "body-md-ar":
-          "تحدد كل فقرة اتجاهها تلقائياً من أول حرف قوي، مما يحافظ على سلاسة الجمل العربية والإنجليزية معاً.",
+          "تأخذ كل فقرة الاتجاه الذي تنتمي إليه معظم كلماتها الأولى، فتبقى الجملة العربية التي تبدأ بمصطلح إنجليزي سلسة في قراءتها.",
         "body-sm":
           "Secondary metadata, tool-call summaries, and menu descriptions stay legible at compact proportions.",
         "body-sm-ar":
@@ -207,9 +207,9 @@ export const BRAND_GUIDE_COPY = {
         "body-lg-ar":
           "يعرض سهم الإجابات مباشرة على الصفحة لتبقى النصوص والجداول والمعادلات واضحة أثناء التدفق الفوري.",
         "body-md":
-          "Each paragraph sets its own text direction from the first strong character, keeping mixed Arabic and English sentences natural.",
+          "Each paragraph takes the text direction most of its first words have, so an Arabic sentence that opens with an English term still reads naturally.",
         "body-md-ar":
-          "تحدد كل فقرة اتجاهها تلقائياً من أول حرف قوي، مما يحافظ على سلاسة الجمل العربية والإنجليزية معاً.",
+          "تأخذ كل فقرة الاتجاه الذي تنتمي إليه معظم كلماتها الأولى، فتبقى الجملة العربية التي تبدأ بمصطلح إنجليزي سلسة في قراءتها.",
         "body-sm":
           "Secondary metadata, tool-call summaries, and menu descriptions stay legible at compact proportions.",
         "body-sm-ar":

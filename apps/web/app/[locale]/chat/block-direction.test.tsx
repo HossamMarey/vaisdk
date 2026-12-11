@@ -4,9 +4,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createChatTestServer } from "../../api/chat/chat-test-server";
-import { MessageItem } from "@/modules/chat/components/message-item";
+import { Markdown } from "@sahm/markdown/react";
 
+import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
 import { saveDemoSettings } from "./saved-settings";
 
@@ -184,13 +184,4 @@ describe("an Answer's Blocks", () => {
 });
 
 /** The same Answer drawn from its saved text, as when a Conversation returns. */
-const DrawnAgain = ({ text }: { text: string }) => (
-  <MessageItem
-    message={{
-      id: "saved",
-      role: "assistant",
-      parts: [{ type: "text", text }],
-    }}
-    locale="en"
-  />
-);
+const DrawnAgain = ({ text }: { text: string }) => <Markdown text={text} />;

@@ -1,5 +1,6 @@
-import type { TextDir } from "@sahm/shared";
 import { useMemo } from "react";
+
+import type { TextDir } from "@sahm/shared";
 
 import { splitBlocks } from "../../utils/split-blocks.util";
 import type { BlockRenderListener } from "../types/block-render-listener.types";
