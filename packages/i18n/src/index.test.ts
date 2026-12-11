@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
-import { APP_NAME } from "./index";
+import { MESSAGES } from "./index";
 
 it("names the app in both UI locales", () => {
-  expect(APP_NAME).toEqual({ en: "Sahm", ar: "سهم" });
+  expect(MESSAGES.en.app.name).toBe("Sahm");
+  expect(MESSAGES.ar.app.name).toBe("سهم");
 });
