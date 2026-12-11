@@ -316,3 +316,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `apps/web/tsconfig.json` points the module name `cn` at `common/utils/cn.util`.
 - **Why:** the shadcn CLI writes `import { cn } from "cn"`, and the bare package reads `text-body-sm` as a color and drops it.
 - **Alternatives:** change the import in every copy; rejected, it comes back with every update and nothing looks broken until a class goes missing.
+
+## Visits are counted only on Vercel
+
+- **Decision:** the `[locale]` layout draws Vercel's `<Analytics />` only in a production build with `VERCEL=1`, which Vercel sets on its deployments. It sends page views and nothing else. The browser tests start a second server with `VERCEL=1` and stand in for Vercel's script.
+- **Why:** only Vercel serves the script. Anywhere else it's a 404 in the console, and under `next dev` the package loads it from a host the Content-Security-Policy blocks. On Vercel it comes from Sahm's own address, so the policy stays as it is.
+- **Alternatives:** draw it everywhere, as Vercel's guide does; rejected, every local and CI page would log an error.
