@@ -73,4 +73,39 @@ test.describe("on a phone", () => {
       }
     });
   }
+
+  test("cuts a long search query short at its end, in /ar/chat", async ({
+    page,
+  }) => {
+    await page.goto("/ar/chat");
+    await page.getByRole("button", { name: LOCALES.ar.tryDemo }).click();
+
+    await page
+      .getByRole("button", {
+        name: "ابحث عن أحدث مميزات React 19 ولخصها مع المصادر",
+      })
+      .click();
+
+    // Read the moment the card appears: the search is soon over. The query is
+    // English, so it reads from the left even on a right-to-left page.
+    const start = await page.waitForFunction(() => {
+      const card = document.querySelector("[aria-busy='true']");
+      const query = card?.querySelector("bdi")?.firstChild;
+
+      if (!card || !query) {
+        return null;
+      }
+      const range = document.createRange();
+      range.setStart(query, 0);
+      range.setEnd(query, 1);
+
+      return {
+        letter: range.getBoundingClientRect().left,
+        card: card.getBoundingClientRect().left,
+      };
+    });
+    const { letter, card } = (await start.jsonValue())!;
+
+    expect(letter).toBeGreaterThanOrEqual(card);
+  });
 });

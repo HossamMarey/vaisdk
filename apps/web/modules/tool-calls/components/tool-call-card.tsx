@@ -260,9 +260,12 @@ export const ToolCallCard = ({
         )}
 
         {isPending && query ? (
-          <span className="min-w-0 truncate font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
-            {copy.pendingQueryPrefix} <bdi>{query}</bdi>
-            {"…"}
+          <span className="flex min-w-0 font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
+            <span className="shrink-0 whitespace-pre">
+              {copy.pendingQueryPrefix}{" "}
+            </span>
+            {/* As below: a long query loses its end, not its start. */}
+            <bdi className="min-w-0 truncate">{query}…</bdi>
           </span>
         ) : (
           <>
