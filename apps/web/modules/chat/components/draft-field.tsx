@@ -56,10 +56,6 @@ export const DraftField = ({
   const uiDir = LOCALE_DIRECTIONS[useLocale()];
   const uiDirRef = useRef(uiDir);
   uiDirRef.current = uiDir;
-  // The plain box has one direction: its first line's, as the editor will give it.
-  const [boxDir = uiDir] = getLineDirs(readTextProse(text), {
-    inherited: uiDir,
-  });
 
   // What was typed before React started reached the box, but not `onTextChange`.
   const reportEarlyText = useEffectEvent(() => {
@@ -93,6 +89,12 @@ export const DraftField = ({
     onTextChange,
     onKeyDown: handleKeyDown,
   });
+
+  // The plain box has one direction: its first line's, as the editor will give
+  // it. Once the editor is in, the box is gone and there's nothing to read.
+  const [boxDir = uiDir] = editor
+    ? []
+    : getLineDirs(readTextProse(text), { inherited: uiDir });
 
   // A language switch changes the direction lines start from, with no edit.
   useLayoutEffect(() => editor?.redraw(), [editor, uiDir]);
