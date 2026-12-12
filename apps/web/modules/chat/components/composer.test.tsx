@@ -102,6 +102,32 @@ describe("the composer", () => {
     expect(telling).toBe(silent);
   });
 
+  it("says where the caret is in the plain box, as it moves", async () => {
+    // jsdom lays nothing out: here each character is 10 wide in a box of 100.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const before = this.previousSibling?.textContent ?? "";
+
+        return this.hasAttribute("data-caret-marker")
+          ? new DOMRect(before.length * 10, 0, 0, 20)
+          : new DOMRect(0, 0, 100, 20);
+      },
+    );
+    const signals = createMascotSignals();
+    const user = userEvent.setup();
+    render(<TooltipProvider>{composer(signals)}</TooltipProvider>);
+
+    await user.type(screen.getByRole("textbox", { name: "Message" }), "Hoopoe");
+    expect(signals.read().caretX).toBe(0.6);
+
+    await user.keyboard("{Home}");
+    expect(signals.read().caretX).toBe(0);
+
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(signals.read().caretX).toBe(0.2);
+    vi.restoreAllMocks();
+  });
+
   it("says it has focus if the person was there before React was", async () => {
     const signals = createMascotSignals();
     const ui = <TooltipProvider>{composer(signals)}</TooltipProvider>;

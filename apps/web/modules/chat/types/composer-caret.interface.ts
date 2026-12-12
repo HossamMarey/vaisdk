@@ -5,8 +5,8 @@ export interface ComposerCaret {
   /** The Text direction of its line. */
   direction: TextDir;
   /**
-   * How far it is across the draft, from 0 at the left to 1. Unset when it
-   * isn't measured, as in the plain box.
+   * How far it is across the draft, from 0 at the left to 1. Unset when nothing
+   * is laid out to measure.
    */
-  x?: number;
+  x?: number | undefined;
 }

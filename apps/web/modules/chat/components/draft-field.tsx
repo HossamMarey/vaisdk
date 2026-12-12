@@ -16,11 +16,13 @@ import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import { useComposerEditor } from "../hooks/use-composer-editor";
+import { measureBoxCaret } from "../services/measure-box-caret.service";
 import type { ComposerCaret } from "../types/composer-caret.interface";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getLineDirs } from "../utils/get-line-dirs.util";
 import { indexLines } from "../utils/index-lines.util";
 import { isImeKey } from "../utils/is-ime-key.util";
+import { readBoxSelection } from "../utils/read-box-selection.util";
 import { readTextProse } from "../utils/read-text-prose.util";
 
 interface DraftFieldProps {
@@ -115,9 +117,13 @@ export const DraftField = ({
 
     if (box) {
       const dirs = getLineDirs(readTextProse(box.value), { inherited: uiDir });
-      const line = indexLines(box.value).lineAt(box.selectionStart);
+      const { head } = readBoxSelection(box);
+      const line = indexLines(box.value).lineAt(head);
 
-      onCaretChange({ direction: dirs[line] ?? uiDir });
+      onCaretChange({
+        direction: dirs[line] ?? uiDir,
+        x: measureBoxCaret(box, head),
+      });
     }
   };
   const reportChangedBox = useEffectEvent(reportBoxCaret);

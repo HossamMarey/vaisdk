@@ -6,6 +6,7 @@ import type {
   ComposerEditorOptions,
 } from "../services/composer-editor.service";
 import { loadComposerEditor } from "../services/load-composer-editor.service";
+import { readBoxSelection } from "../utils/read-box-selection.util";
 
 interface UseComposerEditorOptions extends Omit<
   ComposerEditorOptions,
@@ -25,16 +26,6 @@ export interface UseComposerEditorResult {
   /** Unset until the editor has taken the plain box's place. */
   editor: ComposerEditor | undefined;
 }
-
-/** What is selected in the plain box. */
-const readSelection = ({
-  selectionStart,
-  selectionEnd,
-  selectionDirection,
-}: HTMLTextAreaElement) =>
-  selectionDirection === "backward"
-    ? { anchor: selectionEnd, head: selectionStart }
-    : { anchor: selectionStart, head: selectionEnd };
 
 /**
  * Loads the editor after the first paint, and puts it in the plain box's place,
@@ -93,7 +84,7 @@ export const useComposerEditor = ({
         ...getBoxOptions(),
         element,
         text: textarea.value,
-        selection: readSelection(textarea),
+        selection: readBoxSelection(textarea),
         onTextChange: (text) => handleTextChange(text),
         onKeyDown: (event) => handleKeyDown(event),
         onTyping: () => handleTyping(),
