@@ -23,7 +23,7 @@ beforeEach(() => {
   const noRects = () => [] as unknown as DOMRectList;
   Range.prototype.getClientRects = noRects;
   Range.prototype.getBoundingClientRect = () => new DOMRect();
-  Text.prototype.getClientRects = noRects;
+  Object.assign(Text.prototype, { getClientRects: noRects });
   document.elementFromPoint = () => null;
 });
 

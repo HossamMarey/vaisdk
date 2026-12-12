@@ -346,70 +346,76 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       expect(sent).toBe(copy.early);
     });
 
-    test("looks the same before and after the editor takes the plain box's place", async ({
-      page,
-    }) => {
-      const editor = await holdEditor(page);
-      const composer = await openChat(page, locale, copy);
+    for (const [kind, lines] of [
+      ["in the page's language", copy.plain],
+      // The same in either UI: an English line, then words too few to leave it.
+      ["in Latin script", ["one two three", "two", "three"]],
+    ] as const) {
+      test(`looks the same before and after the editor takes the plain box's place, with lines ${kind}`, async ({
+        page,
+      }) => {
+        const editor = await holdEditor(page);
+        const composer = await openChat(page, locale, copy);
 
-      /** What can be seen of the draft and of the composer around it. */
-      const readLook = () =>
-        composer.evaluate((box) => {
-          const pick = (element: Element, properties: string[]) => {
-            const style = getComputedStyle(element);
+        /** What can be seen of the draft and of the composer around it. */
+        const readLook = () =>
+          composer.evaluate((box) => {
+            const pick = (element: Element, properties: string[]) => {
+              const style = getComputedStyle(element);
 
-            return Object.fromEntries(
-              properties.map((name) => [name, style.getPropertyValue(name)]),
-            );
-          };
-          const draw = (element: Element, properties: string[]) => {
-            const { x, y, width, height } = element.getBoundingClientRect();
+              return Object.fromEntries(
+                properties.map((name) => [name, style.getPropertyValue(name)]),
+              );
+            };
+            const draw = (element: Element, properties: string[]) => {
+              const { x, y, width, height } = element.getBoundingClientRect();
+
+              return {
+                box: [x, y, width, height].map(Math.round),
+                ...pick(element, properties),
+              };
+            };
 
             return {
-              box: [x, y, width, height].map(Math.round),
-              ...pick(element, properties),
+              // The editor draws each line of the text in an element of its own.
+              text: pick(box.querySelector("p") ?? box, [
+                "font-family",
+                "font-size",
+                "line-height",
+                "color",
+                "direction",
+              ]),
+              draft: draw(box, [
+                "background-color",
+                "padding",
+                "border-width",
+                "outline-style",
+                "box-shadow",
+              ]),
+              composer: draw(box.closest("[data-composer]")!, [
+                "background-color",
+                "border-color",
+                "box-shadow",
+                "opacity",
+                "padding",
+              ]),
             };
-          };
+          });
 
-          return {
-            // The editor draws each line of the text in an element of its own.
-            text: pick(box.querySelector("p") ?? box, [
-              "font-family",
-              "font-size",
-              "line-height",
-              "color",
-            ]),
-            draft: draw(box, [
-              "background-color",
-              "padding",
-              "border-width",
-              "outline-style",
-              "box-shadow",
-            ]),
-            composer: draw(box.closest("[data-composer]")!, [
-              "background-color",
-              "border-color",
-              "box-shadow",
-              "opacity",
-              "padding",
-            ]),
-          };
-        });
+        await composer.click();
+        await typeLines(page, [...lines]);
+        // The focus ring fades in.
+        await page.waitForTimeout(500);
+        const before = await readLook();
+        await expect(composer).not.toHaveAttribute("contenteditable", "true");
 
-      await composer.click();
-      // In the page's own language: the plain box has one direction for all of it.
-      await typeLines(page, copy.plain);
-      // The focus ring fades in.
-      await page.waitForTimeout(500);
-      const before = await readLook();
-      await expect(composer).not.toHaveAttribute("contenteditable", "true");
+        editor.release();
 
-      editor.release();
-
-      await expect(composer).toHaveAttribute("contenteditable", "true");
-      await page.waitForTimeout(500);
-      expect(await readLook()).toEqual(before);
-    });
+        await expect(composer).toHaveAttribute("contenteditable", "true");
+        await page.waitForTimeout(500);
+        expect(await readLook()).toEqual(before);
+      });
+    }
 
     test("isn't faded by its Send button being off while it's empty", async ({
       page,
