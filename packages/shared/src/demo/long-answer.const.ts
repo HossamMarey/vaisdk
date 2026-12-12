@@ -222,7 +222,7 @@ A bilingual chat has a twist: the interface may be in Arabic while one answer is
 <p dir="ltr" lang="en">Hello! How can I help you today?</p>
 \`\`\`
 
-The browser's own \`dir="auto"\` looks only at the first letter that has a clear direction, so the Arabic sentence above, which opens with "React", would read left to right. Count words instead: take the direction most of the paragraph's first words have, and let a tie go to the first letter. Code, math and diagrams are the exception: they always read left to right, even in the middle of an Arabic answer.
+The browser's own \`dir="auto"\` looks only at the first letter that has a clear direction, so the Arabic sentence above, which opens with "React", would read left to right. Sahm counts words instead: a paragraph takes the direction most of its first words have, and a tie goes to the first letter, so that same sentence reads right to left. Sahm sets \`dir\` and \`lang\` on each paragraph itself. Code, math and diagrams are the exception: they always read left to right, even in the middle of an Arabic answer.
 
 \`\`\`css
 pre,

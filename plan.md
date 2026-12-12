@@ -568,10 +568,10 @@ Acceptance
 
 Tests
 - `detectDir` unit tests (Arabic, English, mixed, Arabic that opens with an English term, starting with a number or punctuation, no letters).
-- Playwright screenshot of the same conversation in `/ar` and `/en`.
+- Playwright screenshots of the same conversation in `/ar` and `/en`, in both browsers (saved to `apps/web/e2e-screenshots/`, not committed).
 
 Acceptance
-- Switching language flips the layout with no broken spacing; scripted answer #3 (mixed) renders correctly in both UI directions.
+- Switching language flips the layout with no broken spacing; the mixed Scripted answers ("React 19 features" and "reverse mixed text") render correctly in both UI directions.
 - An Arabic paragraph that opens with an English term reads right to left, in an Answer and in the composer, and no Block flips back and forth while it streams.
 
 ---
