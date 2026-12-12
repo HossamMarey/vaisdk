@@ -153,6 +153,113 @@ describe("raw motion values in styles and `motion` props", () => {
     expect(await findings(`${source}\n`)).toEqual([RULE]);
   });
 
+  /** `declarations`, then a transition that takes its `duration` from them. */
+  const behind = (declarations: string, use: string) =>
+    `declare const motionTokens: any;\ndeclare const key: "fast";\ndeclare const index: number;\n${declarations}\nexport const Dot = () => <motion.div transition={{ ${use} }} />;\n`;
+
+  it.each([
+    [
+      "an object member",
+      "const timings = { fast: 0.3 };",
+      "duration: timings.fast",
+    ],
+    [
+      "a nested member",
+      "const timings = { in: { fast: 0.3 } };",
+      "duration: timings.in.fast",
+    ],
+    [
+      "a member of an `as const` object",
+      "const timings = { fast: 0.3 } as const;",
+      "duration: timings.fast",
+    ],
+    [
+      "a member named by a string",
+      'const timings = { "fast": 0.3 };',
+      'duration: timings["fast"]',
+    ],
+    [
+      "a member picked at run time",
+      "const timings = { fast: 0.3 };",
+      "duration: timings[key]",
+    ],
+    [
+      "a member from a spread",
+      "const base = { fast: 0.3 };\nconst timings = { ...base };",
+      "duration: timings.fast",
+    ],
+    ["an array item", "const delays = [0, 0.3];", "delay: delays[1]"],
+    [
+      "a destructured member",
+      "const timings = { fast: 0.3 };\nconst { fast } = timings;",
+      "duration: fast",
+    ],
+    ["an alias", "const slow = 0.3;\nconst fast = slow;", "duration: fast"],
+    ["a `let` never set again", "let fast = 0.3;", "duration: fast"],
+    [
+      "a stagger times a member",
+      "const timings = { step: 0.1 };",
+      "delay: index * timings.step",
+    ],
+    [
+      "a CSS time built from a member",
+      "const timings = { fast: 0.3 };",
+      "transitionDuration: `${timings.fast}s`",
+    ],
+  ])("rejects a raw value behind %s", async (_, declarations, use) => {
+    expect(await findings(behind(declarations, use))).toEqual([RULE]);
+  });
+
+  it("rejects a raw default of a parameter", async () => {
+    const source =
+      "export const fade = (duration = 0.3) => ({ opacity: 1, duration });\n";
+
+    expect(await findings(source)).toEqual([RULE]);
+  });
+
+  it("rejects a raw spring behind a member", async () => {
+    const source =
+      "const spring = { stiff: 500 };\nexport const transition = { stiffness: spring.stiff };\n";
+
+    expect(await findings(source)).toEqual([RULE]);
+  });
+
+  it.each([
+    [
+      "a token kept in an object",
+      "const timings = { fast: motionTokens.durations.micro };",
+      "duration: timings.fast",
+    ],
+    [
+      "a destructured token",
+      "const { stagger } = motionTokens.durations;",
+      "delay: stagger * 2",
+    ],
+    [
+      "zero in an object",
+      "const timings = { none: 0 };",
+      "delay: timings.none",
+    ],
+    [
+      "a member that is not there",
+      "const timings = { fast: 0.3 };",
+      "duration: timings.other",
+    ],
+    ["a `let` set again", "let fast = 0;\nfast = index;", "duration: fast"],
+    [
+      "names that go in a circle",
+      "const a: number = b;\nconst b: number = a;",
+      "duration: a",
+    ],
+    [
+      "a CSS time built from a token",
+      "const timings = { fast: motionTokens.durations.micro };",
+      "transitionDuration: `${timings.fast}s`",
+    ],
+  ])("accepts %s", async (_, declarations, use) => {
+    expect(await findings(behind(declarations, use))).toEqual([]);
+  });
+
   it.each([
     "duration: motionTokens.durations.enter",
     "ease: motionTokens.easings.enter",

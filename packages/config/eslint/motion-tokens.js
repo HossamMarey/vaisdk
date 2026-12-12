@@ -1,6 +1,7 @@
 import { defineConfig } from "eslint/config";
 
 import { splitClass } from "./split-class.js";
+import { createStaticValues, keyName, MAX_DEPTH } from "./static-values.js";
 
 /** Stands in for `${…}`, so a class split by one is still seen. */
 const INTERPOLATION = "${}";
@@ -74,6 +75,9 @@ const STYLE_KEYS = {
   animationEasing: "easing",
 };
 
+/** A time unit right after a `${…}` in a template literal. */
+const UNIT = /^m?s(?![a-z0-9-])/i;
+
 /** JSX props that set an animation, as Recharts has them. */
 const JSX_PROPS = ["animationDuration", "animationBegin", "animationEasing"];
 
@@ -126,40 +130,41 @@ const tokensOnly = {
       context.report({ node, messageId: kind, data: { value } });
     };
 
-    /**
-     * What a `const` was given, so naming a raw value doesn't hide it.
-     * @param {any} node
-     */
-    const resolve = (node) => {
-      if (node.type !== "Identifier") return node;
-
-      /** @type {import("eslint").Scope.Scope | null} */
-      let scope = sourceCode.getScope(node);
-      while (scope && !scope.set.has(node.name)) scope = scope.upper;
-      /** @type {any} */
-      const definition = scope?.set.get(node.name)?.defs[0];
-
-      return definition?.parent?.kind === "const" &&
-        definition.node.id.type === "Identifier"
-        ? definition.node.init
-        : node;
-    };
+    const valuesOf = createStaticValues(sourceCode);
 
     /**
      * The kind of raw value `node` is, for a place that takes `expected`, or
      * `undefined` when it comes from a token or can't be told.
      * @param {any} node
      * @param {string} expected
+     * @param {number} [depth]
      * @returns {string | undefined}
      */
-    const rawKind = (node, expected) => {
-      const value = resolve(node);
-      if (!value) return undefined;
+    const rawKind = (node, expected, depth = 0) =>
+      depth > MAX_DEPTH
+        ? undefined
+        : valuesOf(node)
+            .map((value) => kindOf(value, expected, depth + 1))
+            .find(Boolean);
+
+    /**
+     * @param {any} value An expression that no name stands in front of.
+     * @param {string} expected
+     * @param {number} depth
+     * @returns {string | undefined}
+     */
+    const kindOf = (value, expected, depth) => {
+      /** @param {any[]} nodes */
+      const firstRaw = (nodes, as = expected) =>
+        nodes.map((node) => node && rawKind(node, as, depth)).find(Boolean);
 
       switch (value.type) {
         case "Literal":
           if (typeof value.value === "string") {
-            return rawStringKind(value.value, expected);
+            // `checkString` reports some where they are written.
+            return isReportedString(value.value)
+              ? undefined
+              : rawStringKind(value.value, expected);
           }
           // Zero is no motion.
           return typeof value.value === "number" &&
@@ -168,33 +173,32 @@ const tokensOnly = {
             ? expected
             : undefined;
         case "UnaryExpression":
-          return rawKind(value.argument, expected);
+          return firstRaw([value.argument]);
         case "ConditionalExpression":
-          return (
-            rawKind(value.consequent, expected) ??
-            rawKind(value.alternate, expected)
-          );
+          return firstRaw([value.consequent, value.alternate]);
         case "LogicalExpression":
-          return (
-            rawKind(value.left, expected) ?? rawKind(value.right, expected)
-          );
+          return firstRaw([value.left, value.right]);
         case "BinaryExpression": {
           // `index * 0.1` is a raw stagger; `stagger * index` is a token.
           const sides = [value.left, value.right];
-          const hasToken = sides.some(
-            (side) => side.type === "MemberExpression",
+          const hasToken = sides.some((side) =>
+            valuesOf(side).some((found) => found.type === "MemberExpression"),
           );
-          return hasToken
-            ? undefined
-            : sides.map((side) => rawKind(side, expected)).find(Boolean);
+          return hasToken ? undefined : firstRaw(sides);
         }
         case "ArrayExpression":
-          return value.elements
-            .map(
-              (/** @type {any} */ element) =>
-                element && rawKind(element, expected),
-            )
-            .find(Boolean);
+          return firstRaw(value.elements);
+        case "TemplateLiteral":
+          // `${timings.fast}s` is a time; other `${…}` can't be told.
+          return expected === "easing"
+            ? undefined
+            : firstRaw(
+                value.expressions.filter(
+                  (/** @type {any} */ _, /** @type {number} */ index) =>
+                    UNIT.test(value.quasis[index + 1].value.raw),
+                ),
+                "duration",
+              );
         default:
           return undefined;
       }
@@ -207,10 +211,6 @@ const tokensOnly = {
      */
     const checkValue = (node, value, expected) => {
       if (!expected) return;
-
-      // A string that `checkString` reports is not reported twice.
-      const written = value.type === "Literal" ? value.value : undefined;
-      if (typeof written === "string" && isReportedString(written)) return;
 
       const kind = rawKind(value, expected);
       if (kind) report(node, kind);
@@ -236,10 +236,6 @@ const tokensOnly = {
         report(node, "easing", text);
       }
     };
-
-    /** @param {any} node An object key or a member property. */
-    const keyName = (node) =>
-      node.type === "Identifier" ? node.name : String(node.value);
 
     return {
       Literal(node) {

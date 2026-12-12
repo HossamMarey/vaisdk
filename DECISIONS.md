@@ -397,13 +397,13 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## What lint counts as a raw motion value
 
-- **Decision:** `motion/tokens-only` is its own rule, on `apps/*` outside tests. It rejects `duration-*` and `delay-*` with a number or brackets, `ease-in`, `ease-out`, `ease-in-out` and bracketed easings, `cubic-bezier()` with numbers written in it, and raw values under the keys of a `motion` transition (`duration`, `delay`, `ease`, `stiffness`, `damping`, `mass` and the like) or of a CSS transition or animation, including one named by a `const` in the same file. Zero, `ease-linear` and `"linear"` pass.
+- **Decision:** `motion/tokens-only` is its own rule, on `apps/*` outside tests. It rejects `duration-*` and `delay-*` with a number or brackets, `ease-in`, `ease-out`, `ease-in-out` and bracketed easings, `cubic-bezier()` with numbers written in it, and raw values under the keys of a `motion` transition (`duration`, `delay`, `ease`, `stiffness`, `damping`, `mass` and the like) or of a CSS transition or animation, including one the same file first gives a name, puts in an object or array, or destructures. Zero, `ease-linear` and `"linear"` pass.
 - **Why:** zero is no motion and a constant rate is what a loop needs, so neither is a brand choice. Keys are matched in any object, since a transition is often a constant far from the element that takes it. Hover and tooltip delays (`openDelay`, `delayDuration`) and timers are not motion.
 - **Alternatives:** check only JSX motion props; rejected, moving the object into a constant would get around it. A raw `delay` that is not motion needs a disable comment that says why.
 
 ## What the raw motion check misses
 
-- **Decision:** accept that a raw value imported from another file passes, as does one in a `.css` file, and that timing built into a library stays the library's: `animate-spin`, `animate-pulse`, the default curve of `animate-in` and Recharts' own animation.
+- **Decision:** accept that a raw value imported from another file or returned by a function passes, as does one in a `.css` file, and that timing built into a library stays the library's: `animate-spin`, `animate-pulse`, the default curve of `animate-in` and Recharts' own animation.
 - **Why:** the rule reads one file at a time and only JavaScript and TypeScript, like the raw design value check. No app writes those library timings.
 - **Alternatives:** Stylelint or `@eslint/css` for stylesheets; can be added if raw values slip through review.
 
