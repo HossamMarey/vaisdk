@@ -118,6 +118,7 @@ test.describe("the same Conversation in both languages", () => {
     const answers = getAnswers(page);
     await expect(answers).toHaveCount(3);
     const composerEnglish = await getBox(getComposer(page));
+    const fonts: Record<string, string[]> = {};
 
     for (const locale of ["en", "ar"] as const) {
       if (locale === "ar") {
@@ -143,9 +144,18 @@ test.describe("the same Conversation in both languages", () => {
       );
 
       // Each Answer's first Block, in the direction of its own words.
-      await expectDir(answers.nth(0).locator(BLOCK).first(), "rtl");
-      await expectDir(getBlock(answers.nth(1), "Intl.Segmenter"), "rtl");
-      await expectDir(getBlock(answers.nth(2), "So the solutions are"), "ltr");
+      const arabicBlock = answers.nth(0).locator(BLOCK).first();
+      const mixedBlock = getBlock(answers.nth(1), "Intl.Segmenter");
+      const englishBlock = getBlock(answers.nth(2), "So the solutions are");
+      await expectDir(arabicBlock, "rtl");
+      await expectDir(mixedBlock, "rtl");
+      await expectDir(englishBlock, "ltr");
+      // Its type follows its own words too, not the language of the page.
+      fonts[locale] = await Promise.all(
+        [arabicBlock, mixedBlock, englishBlock].map((block) =>
+          block.evaluate((node) => getComputedStyle(node).fontFamily),
+        ),
+      );
       // Code stays left to right, in either UI direction.
       await expect(answers.nth(1).locator("pre").first()).toHaveCSS(
         "direction",
@@ -167,6 +177,10 @@ test.describe("the same Conversation in both languages", () => {
         });
       }
     }
+
+    // Each Block has the same type in both languages, and Arabic differs from Latin.
+    expect(fonts.ar).toEqual(fonts.en);
+    expect(fonts.en[0]).not.toBe(fonts.en[2]);
 
     // The composer's width is the same in both: only its sides are swapped.
     const composerArabic = await getBox(getComposer(page));
