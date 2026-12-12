@@ -18,7 +18,11 @@ import {
   ModelEffortPickers,
   useAiSettings,
 } from "@/modules/ai-settings";
-import { createMascotSignals, type MascotSignals } from "@/modules/mascot";
+import {
+  createMascotSignals,
+  Mascot,
+  type MascotSignals,
+} from "@/modules/mascot";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { useFind } from "../hooks/use-find";
@@ -251,7 +255,8 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
           <div
             ref={areaRef}
             data-scroll-area=""
-            className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl"
+            // The bottom keeps the last lines clear of the Mascot.
+            className="flex-1 overflow-y-auto px-lg pt-xl pb-3xl scrollbar-gutter-both sm:px-xl"
             // No scroll anchoring of the browser's: the virtualised list keeps
             // the reader's place, and both would move it twice.
             style={{ overflowAnchor: "none" }}
@@ -335,6 +340,12 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
               isAnswering={isAnswering}
               draftRef={draftRef}
               mascot={mascot}
+              topEdge={
+                <Mascot
+                  signals={mascot}
+                  className="absolute end-lg bottom-full"
+                />
+              }
               edit={
                 editing.edit
                   ? {

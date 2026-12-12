@@ -37,6 +37,8 @@ interface ComposerProps {
   draftRef: RefObject<ComposerDraft | null>;
   /** Told of focus, typing and the caret, never of the text. */
   mascot: MascotSignals;
+  /** Drawn over the frame, which it's placed against. */
+  topEdge?: ReactNode;
   /** Set while the composer holds something being edited. */
   edit?: ComposerEdit | undefined;
   /** Optional controls shown on the inline-start side of the composer toolbar. */
@@ -68,6 +70,7 @@ export const Composer = ({
   isAnswering,
   draftRef,
   mascot,
+  topEdge,
   edit,
   controls,
   getPrompts,
@@ -158,6 +161,8 @@ export const Composer = ({
         onClick={handleFrameClick}
         className={FRAME_CLASS}
       >
+        {/* The same element each time, so typing doesn't render it again. */}
+        {topEdge}
         {/* Always there, so that its words are read out as they arrive. */}
         <p
           aria-live="polite"

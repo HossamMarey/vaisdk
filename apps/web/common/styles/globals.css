@@ -120,8 +120,17 @@
 }
 
 /*
+ * The Mascot stands on the composer's top edge. Above it, the Queued messages
+ * make room, so it covers none of their buttons.
+ */
+[data-queued-messages] + form [data-composer]:has([data-mascot]) {
+  /* The whole height: the queue's own bottom margin collapses into this one. */
+  margin-top: var(--spacing-mascot-size);
+}
+
+/*
  * On a small screen, an empty unfocused composer stays one line with its
- * pickers hidden until tapped.
+ * pickers hidden until tapped, and the Mascot is out of the way.
  */
 @media (width < 40rem) {
   [data-composer][data-empty]:not(:focus-within):not(
@@ -163,5 +172,20 @@
     )
     [data-composer-controls] {
     display: none;
+  }
+
+  [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    )
+    [data-mascot] {
+    display: none;
+  }
+
+  [data-queued-messages]
+    + form
+    [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    ) {
+    margin-top: 0;
   }
 }

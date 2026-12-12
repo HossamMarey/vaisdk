@@ -8,7 +8,11 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/common/components/ui/tooltip";
-import { createMascotSignals, type MascotSignals } from "@/modules/mascot";
+import {
+  createMascotSignals,
+  Mascot,
+  type MascotSignals,
+} from "@/modules/mascot";
 
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { Composer } from "./composer";
@@ -54,6 +58,7 @@ const composer = (signals: MascotSignals) => (
     isAnswering={false}
     draftRef={createRef<ComposerDraft>()}
     mascot={signals}
+    topEdge={<Mascot signals={signals} />}
     getPrompts={() => []}
     onSend={() => {}}
     onStop={() => {}}
@@ -62,8 +67,8 @@ const composer = (signals: MascotSignals) => (
 
 /**
  * How often the composer renders while the person types, pauses, moves the
- * caret and leaves. Much of that changes no draft, so a composer that listened
- * to the channel would render for it.
+ * caret and leaves, with the Mascot on its top edge. Much of that changes no
+ * draft, so a composer that listened to the channel would render for it.
  */
 const countRenders = async (signals: MascotSignals) => {
   const user = userEvent.setup();
