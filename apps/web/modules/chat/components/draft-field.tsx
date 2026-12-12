@@ -8,13 +8,18 @@ import {
   useRef,
 } from "react";
 
+import { getDirLang } from "@sahm/shared";
+
+import { useLocale } from "@/common/hooks/use-locale";
 import { InputGroupTextarea } from "@/common/components/ui/input-group";
 import { cn } from "@/common/utils/cn.util";
+import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import { useComposerEditor } from "../hooks/use-composer-editor";
 import type { ComposerDraft } from "../types/composer-draft.interface";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { getLineDirs } from "../utils/get-line-dirs.util";
 import { isImeKey } from "../utils/is-ime-key.util";
+import { readTextProse } from "../utils/read-text-prose.util";
 
 interface DraftFieldProps {
   ref: Ref<ComposerDraft>;
@@ -47,6 +52,10 @@ export const DraftField = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const isComposingRef = useRef(false);
+  // The first line, and an empty one, go the way the page does.
+  const uiDir = LOCALE_DIRECTIONS[useLocale()];
+  const uiDirRef = useRef(uiDir);
+  uiDirRef.current = uiDir;
 
   // What was typed before React started reached the box, but not `onTextChange`.
   const reportEarlyText = useEffectEvent(() => {
@@ -76,9 +85,19 @@ export const DraftField = ({
       class: cn(BOX_CLASS, TEXT_CLASS, "whitespace-break-spaces"),
     },
     paragraphClass: TEXT_CLASS,
+    getInheritedDir: () => uiDirRef.current,
     onTextChange,
     onKeyDown: handleKeyDown,
   });
+
+  // The plain box has one direction: its first line's, as the editor will give
+  // it. Once the editor is in, the box is gone and there's nothing to read.
+  const [boxDir = uiDir] = editor
+    ? []
+    : getLineDirs(readTextProse(text), { inherited: uiDir });
+
+  // A language switch changes the direction lines start from, with no edit.
+  useLayoutEffect(() => editor?.redraw(), [editor, uiDir]);
 
   useImperativeHandle(
     ref,
@@ -116,8 +135,8 @@ export const DraftField = ({
           data-composer-draft=""
           aria-label={label}
           placeholder={placeholder}
-          dir={text === "" ? undefined : "auto"}
-          lang={getTextLang(text)}
+          dir={boxDir}
+          lang={getDirLang(boxDir)}
           rows={2}
           value={text}
           onChange={(event) => onTextChange(event.target.value)}

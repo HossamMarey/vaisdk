@@ -1,15 +1,11 @@
+import { useTranslations } from "next-intl";
 import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-
-import { CHAT_COPY } from "@sahm/i18n";
 
 import { CopyButton } from "@/common/components/features/copy-button";
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
-import type { Locale } from "@/config/locales.const";
-
 interface AnswerActionsProps {
-  locale: Locale;
   /** Shown first, such as the label of an Answer that ended early. */
   children?: ReactNode;
   /** The Answer's text. Copy is left out when there is none. */
@@ -23,15 +19,15 @@ interface AnswerActionsProps {
  * person can do with it.
  */
 export const AnswerActions = ({
-  locale,
   children,
   text,
   onRegenerate,
 }: AnswerActionsProps) => {
+  const t = useTranslations("chat");
+
   if (!children && !text && !onRegenerate) {
     return null;
   }
-  const copy = CHAT_COPY[locale];
 
   return (
     <div className="flex flex-wrap items-center gap-xs">
@@ -39,17 +35,17 @@ export const AnswerActions = ({
       {text ? (
         <CopyButton
           text={text}
-          copyLabel={copy.copyLabel}
-          copiedLabel={copy.copiedLabel}
+          copyLabel={t("copyLabel")}
+          copiedLabel={t("copiedLabel")}
         />
       ) : null}
       {onRegenerate ? (
-        <IconTooltip label={copy.regenerateLabel}>
+        <IconTooltip label={t("regenerateLabel")}>
           <Button
             variant="ghost"
             size="icon-lg"
             type="button"
-            aria-label={copy.regenerateLabel}
+            aria-label={t("regenerateLabel")}
             onClick={onRegenerate}
             className="rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none"
           >

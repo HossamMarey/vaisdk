@@ -1,8 +1,8 @@
+import { useTranslations } from "next-intl";
 import type { Chat } from "@ai-sdk/react";
 import type { ReactNode, Ref } from "react";
 import { useShallow } from "zustand/react/shallow";
 
-import { CHAT_COPY } from "@sahm/i18n";
 import type { ChatMessage } from "@sahm/shared";
 
 import type { Locale } from "@/config/locales.const";
@@ -55,7 +55,7 @@ export const MessageList = ({
   onEdit,
   children,
 }: MessageListProps) => {
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
   // An Answer that has only just started has nothing to show yet.
   const messageIds = useChatSelector(
     chat,
@@ -78,10 +78,10 @@ export const MessageList = ({
     return (
       <div className="my-auto flex flex-col items-start gap-sm py-2xl">
         <h2 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg text-on-surface rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar">
-          {copy.welcomeTitle}
+          {t("welcomeTitle")}
         </h2>
         <p className="text-body-md leading-body-md text-on-surface-muted rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar">
-          {copy.welcomeSubtitle}
+          {t("welcomeSubtitle")}
         </p>
       </div>
     );
@@ -112,7 +112,7 @@ export const MessageList = ({
         />
       ) : null}
       {onRegenerate && !latestAnswerId ? (
-        <AnswerActions locale={locale} onRegenerate={onRegenerate} />
+        <AnswerActions onRegenerate={onRegenerate} />
       ) : null}
       {isWaiting ? (
         <div
@@ -125,7 +125,7 @@ export const MessageList = ({
             <span className="size-1.5 animate-pulse rounded-full bg-primary/60 motion-reduce:animate-none" />
             <span className="size-1.5 animate-pulse rounded-full bg-primary/35 motion-reduce:animate-none" />
           </span>
-          <span>{copy.waitingLabel}</span>
+          <span>{t("waitingLabel")}</span>
         </div>
       ) : null}
       {children}

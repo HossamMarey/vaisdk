@@ -532,7 +532,7 @@ describe("the queue in Arabic", () => {
     await user.click(
       screen.getByRole("button", { name: "إضافة إلى الانتظار" }),
     );
-    await user.type(composer(), "Hello{Enter}");
+    await user.type(composer(), "Hello to you{Enter}");
 
     const queue = screen.getByRole("list", { name: "رسائل في الانتظار" });
     expect(screen.getByText("التالي")).toBeDefined();
@@ -540,14 +540,14 @@ describe("the queue in Arabic", () => {
       within(queue).getAllByRole("button", { name: "إزالة" }),
     ).toHaveLength(2);
     expect(
-      ["مرحبا", "Hello"].map((text) => {
+      ["مرحبا", "Hello to you"].map((text) => {
         const line = within(queue).getByText(text);
 
         return [line.getAttribute("dir"), line.getAttribute("lang")];
       }),
     ).toEqual([
-      ["auto", "ar"],
-      ["auto", "en"],
+      ["rtl", "ar"],
+      ["ltr", "en"],
     ]);
 
     await user.click(screen.getByRole("button", { name: "إيقاف" }));

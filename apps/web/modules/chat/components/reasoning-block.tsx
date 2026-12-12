@@ -14,7 +14,7 @@ import {
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
 import { useOpenDetail } from "../hooks/use-open-detail";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { DirectedLines } from "./directed-lines";
 
 interface ReasoningBlockProps {
   /** Names this block among all those in the Conversation. */
@@ -69,12 +69,11 @@ export const ReasoningBlock = ({
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent className="m-0 border-s-0 border-t border-border px-md py-sm text-on-surface-muted">
           {/* The Reasoning has its own language, which may not be the UI locale's. */}
-          <p
-            dir="auto"
-            lang={getTextLang(text)}
-            className="whitespace-pre-wrap text-start"
-          >
-            {text.trim()}
+          <p className="whitespace-pre-wrap">
+            <DirectedLines
+              text={text.trim()}
+              inheritedDir={LOCALE_DIRECTIONS[locale]}
+            />
           </p>
         </TraceCollapsibleContent>
       </TraceCollapsible>

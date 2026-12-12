@@ -10,6 +10,7 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@sahm/config": "workspace:*"
   }
 }

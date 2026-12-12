@@ -20,7 +20,7 @@
     @apply bg-background text-foreground font-body-md antialiased;
   }
 
-  [dir="rtl"] body {
+  body:lang(ar) {
     @apply font-body-md-ar;
   }
 

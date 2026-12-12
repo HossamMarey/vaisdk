@@ -1,8 +1,12 @@
-import { AI_SETTINGS_COPY, CHAT_COPY } from "@sahm/i18n";
-import { Markdown, type MarkdownComponents } from "@sahm/markdown/react";
-import type { ChatMessage } from "@sahm/shared";
+import { useTranslations } from "next-intl";
 
-import { MARKDOWN_COMPONENTS } from "@/common/components/features/markdown/markdown-components";
+import { Markdown, type MarkdownComponents } from "@sahm/markdown/react";
+import type { ChatMessage, TextDir } from "@sahm/shared";
+
+import {
+  MARKDOWN_BLOCK_CLASS,
+  MARKDOWN_COMPONENTS,
+} from "@/common/components/features/markdown/markdown-components";
 import { Bubble, BubbleContent } from "@/common/components/ui/bubble";
 import { Button } from "@/common/components/ui/button";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
@@ -15,15 +19,21 @@ import {
 } from "@/modules/tool-calls";
 
 import { collectSources } from "../utils/collect-sources.util";
-import { getMessageLang } from "../utils/get-message-lang.util";
+import { getPartDirs } from "../utils/get-part-dirs.util";
 import { isVisiblePart } from "../utils/has-visible-part.util";
 import { ChatToolCall } from "./chat-tool-call";
 import { FoldableUserMessage } from "./foldable-user-message";
 import { ReasoningBlock } from "./reasoning-block";
+import { UserParagraph } from "./user-paragraph";
 
 interface MessageItemProps {
   message: ChatMessage;
   locale: Locale;
+  /**
+   * The direction before this Message: the Message an Answer answers ends in it.
+   * Left out, it's the **UI locale**'s.
+   */
+  inheritedDir?: TextDir;
   /** Offered on a sample Answer's note, when there's a way to connect one. */
   onConnectAi?: (() => void) | undefined;
   isStreaming?: boolean;
@@ -48,16 +58,24 @@ const ANSWER_MARKDOWN_COMPONENTS: MarkdownComponents = {
   "citation-marker": SourceChip,
 };
 
+const USER_MARKDOWN_COMPONENTS: MarkdownComponents = {
+  ...MARKDOWN_COMPONENTS,
+  p: UserParagraph,
+};
+
 /** One Message, its parts in the order they arrived. */
 export const MessageItem = ({
   message,
   locale,
+  inheritedDir = LOCALE_DIRECTIONS[locale],
   onConnectAi,
   isStreaming = false,
 }: MessageItemProps) => {
   const isUser = message.role === "user";
   const sources = isUser ? [] : collectSources(message);
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
+  const tAi = useTranslations("aiSettings");
+  const { before } = getPartDirs(message, inheritedDir, isStreaming);
 
   const parts = message.parts.map((part, index) => {
     if (part.type === "text") {
@@ -69,7 +87,11 @@ export const MessageItem = ({
           isStreaming={isStreaming && index === message.parts.length - 1}
           // The person's own lines stay as they typed them.
           shouldKeepLineBreaks={isUser}
-          components={isUser ? MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS}
+          inheritedDir={before[index] ?? inheritedDir}
+          blockClassName={MARKDOWN_BLOCK_CLASS}
+          components={
+            isUser ? USER_MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS
+          }
         />
       );
 
@@ -94,7 +116,7 @@ export const MessageItem = ({
           id={`${message.id}:reasoning-${index}`}
           text={part.text}
           locale={locale}
-          label={copy.reasoningLabel}
+          label={t("reasoningLabel")}
           isThinking={isThinking}
         />
       );
@@ -135,12 +157,7 @@ export const MessageItem = ({
           asChild
           className="space-y-md rounded-lg border-0 p-lg text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
         >
-          <article
-            dir="auto"
-            // Picks the typography; `dir="auto"` alone can't be styled in every browser.
-            lang={getMessageLang(message, isStreaming)}
-            aria-label={copy.userMessageLabel}
-          >
+          <article aria-label={t("userMessageLabel")}>
             <FoldableUserMessage messageId={message.id} locale={locale}>
               {parts}
             </FoldableUserMessage>
@@ -152,10 +169,7 @@ export const MessageItem = ({
 
   return (
     <article
-      dir="auto"
-      // Picks the typography; `dir="auto"` alone can't be styled in every browser.
-      lang={getMessageLang(message, isStreaming)}
-      aria-label={copy.answerLabel}
+      aria-label={t("answerLabel")}
       className="w-full min-w-0 space-y-md bg-surface py-sm wrap-break-word text-start font-body-md text-body-md leading-body-md tracking-body-md text-on-surface rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar"
     >
       {message.metadata?.isSampleAnswer && (
@@ -166,7 +180,7 @@ export const MessageItem = ({
           className="flex flex-wrap items-baseline gap-x-sm gap-y-xs"
         >
           <p className="font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar">
-            {copy.demoNote}
+            {t("demoNote")}
           </p>
           {onConnectAi ? (
             <Button
@@ -176,7 +190,7 @@ export const MessageItem = ({
               onClick={onConnectAi}
               className="h-auto p-0 font-label text-label leading-label rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
             >
-              {AI_SETTINGS_COPY[locale].connectAiLabel}
+              {tAi("connectAiLabel")}
             </Button>
           ) : null}
         </div>

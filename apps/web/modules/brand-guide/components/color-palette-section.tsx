@@ -1,6 +1,9 @@
-import { BRAND_GUIDE_COPY } from "@sahm/i18n";
 import { formatContrastRatio, getContrastRating } from "@sahm/shared";
 
+import {
+  getTranslator,
+  type Translator,
+} from "@/common/utils/get-translator.util";
 import type { Locale } from "@/config/locales.const";
 
 import type {
@@ -92,10 +95,10 @@ const ColorSwatchTile = ({
 
 interface ColorSwatchRowProps {
   entry: ColorSwatchEntry;
-  copy: (typeof BRAND_GUIDE_COPY)[Locale]["colors"];
+  t: Translator<"brandGuide.colors">;
 }
 
-const ColorSwatchRow = ({ entry, copy }: ColorSwatchRowProps) => (
+const ColorSwatchRow = ({ entry, t }: ColorSwatchRowProps) => (
   <article className="flex flex-col gap-md border-b border-border py-lg">
     <div className="flex flex-wrap items-baseline justify-between gap-sm">
       <bdi
@@ -106,7 +109,7 @@ const ColorSwatchRow = ({ entry, copy }: ColorSwatchRowProps) => (
       </bdi>
       {entry.pairedTokenName ? (
         <span className="text-body-sm text-on-surface-muted">
-          {copy.pairedWithPrefix}{" "}
+          {t("pairedWithPrefix")}{" "}
           <bdi dir="ltr" className="font-code text-on-surface">
             {entry.pairedTokenName}
           </bdi>
@@ -119,9 +122,9 @@ const ColorSwatchRow = ({ entry, copy }: ColorSwatchRowProps) => (
         pairHex={entry.lightPairHex}
         labelHex={entry.lightLabelHex}
         contrast={entry.lightContrast}
-        schemeLabel={copy.lightLabel}
-        noDarkVariantLabel={copy.noDarkVariant}
-        specimenLetters={copy.specimenLetters}
+        schemeLabel={t("lightLabel")}
+        noDarkVariantLabel={t("noDarkVariant")}
+        specimenLetters={t("specimenLetters")}
         isTextToken={entry.isTextToken}
         isBorderToken={entry.isBorderToken}
       />
@@ -130,9 +133,9 @@ const ColorSwatchRow = ({ entry, copy }: ColorSwatchRowProps) => (
         pairHex={entry.darkPairHex}
         labelHex={entry.darkLabelHex}
         contrast={entry.darkContrast}
-        schemeLabel={copy.darkLabel}
-        noDarkVariantLabel={copy.noDarkVariant}
-        specimenLetters={copy.specimenLetters}
+        schemeLabel={t("darkLabel")}
+        noDarkVariantLabel={t("noDarkVariant")}
+        specimenLetters={t("specimenLetters")}
         isTextToken={entry.isTextToken}
         isBorderToken={entry.isBorderToken}
       />
@@ -149,24 +152,24 @@ export const ColorPaletteSection = ({
   groups,
   locale,
 }: ColorPaletteSectionProps) => {
-  const copy = BRAND_GUIDE_COPY[locale].colors;
+  const t = getTranslator(locale, "brandGuide.colors");
 
   return (
     <section
       id="colors"
       className="scroll-mt-lg space-y-xl md:scroll-mt-composer-height"
     >
-      <SectionHeading title={copy.heading} description={copy.description} />
+      <SectionHeading title={t("heading")} description={t("description")} />
 
       <div className="space-y-2xl">
         {groups.map((group) => (
           <div key={group.id} className="space-y-sm">
             <h3 className="border-b border-border pb-sm text-heading-sm font-semibold text-on-surface rtl:text-heading-sm-ar">
-              {copy.groups[group.id]}
+              {t(`groups.${group.id}`)}
             </h3>
             <div className="grid grid-cols-1 gap-x-xl md:grid-cols-2">
               {group.items.map((entry) => (
-                <ColorSwatchRow key={entry.name} entry={entry} copy={copy} />
+                <ColorSwatchRow key={entry.name} entry={entry} t={t} />
               ))}
             </div>
           </div>

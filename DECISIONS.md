@@ -97,7 +97,7 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## Tests beyond the spec's two seams
 
-- **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the Google Fonts, brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
+- **Decision:** keep the unit tests that sit outside the lint gate and the brand build function, although spec #1 says there are exactly two test seams. They cover the CI scripts for `DESIGN.md` (lint and diff summary), the contrast utility, and in the web app the brand guide token and `cn` utilities and the `[locale]` layout and page. The placeholder tests in `markdown`, `shared` and `i18n` are ones the spec asks for.
 - **Why:** this is logic with its own edge cases that neither seam reaches.
 - **Alternatives:** delete them to match the spec; rejected, it loses coverage and gains nothing.
 
@@ -127,8 +127,8 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## `rtl:` goes by `lang`, not `dir`
 
-- **Decision:** the web app redefines the variant as `:where(:lang(ar))`. A **Message** and the composer get a `lang` from their text's first strong letter, the one `dir="auto"` takes the direction from. Anything that sets its own `dir` sets `lang` too.
-- **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Message** included.
+- **Decision:** the web app redefines the variant as `:where(:lang(ar))`. Each **Block** of an **Answer**, and each paragraph of the composer, a user **Message**, a **Queued message** and **Reasoning**, gets its `dir` from `detectDir` and the `lang` that goes with it (`rtl` is `ar`, `ltr` is `en`). Anything that sets its own `dir` sets `lang` too.
+- **Why:** the build rewrites Tailwind's `:dir(rtl)` into a list of `:lang()` selectors for older browsers, so `dir="auto"` never switched the typography. Its `[dir=rtl] *` fallback also matches everything in the Arabic UI, an English **Block** included. A **Block** carries the `rtl:` typography classes itself, so an Arabic paragraph in an English **Answer** gets Arabic type.
 - **Alternatives:** raise the browser targets so `:dir()` survives; rejected, it drops older browsers. A second `ar:` variant for typography; rejected, two variants that always agree.
 
 ## A nonce Content-Security-Policy, so pages render per request
@@ -139,7 +139,7 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## What the Content-Security-Policy leaves open
 
-- **Decision:** inline styles are allowed, and styles and fonts may also come from Google Fonts. Next.js's built-in 404 for an unmatched path (such as `/en/nothing`) stays static, so its scripts are blocked and only its HTML shows.
+- **Decision:** inline styles are allowed; styles and fonts come from Sahm only (see "Fonts load through `next/font`"). Next.js's built-in 404 for an unmatched path (such as `/en/nothing`) stays static, so its scripts are blocked and only its HTML shows.
 - **Why:** the brand page uses `style` attributes, and Radix adds `<style>` tags for dialogs and menus. Styles can't read the **API key**. The 404 needs no script.
 - **Alternatives:** a nonce for styles too; rejected, it blocks `style` attributes. A custom `global-not-found`; rejected, experimental, for a page that already reads correctly.
 
@@ -221,11 +221,23 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** `plan.md` Phase 3 mentions Shiki's `github-light` and `github-dark` themes, but `CLAUDE.md` requires every color in `apps/*` to come from **Brand tokens** so swapping `DESIGN.md` restyles the whole app.
 - **Alternatives:** ship `github-light` and `github-dark`; rejected, code blocks would ignore a rebrand and carry hard-coded palette colors.
 
-## A Message's language is read from the drawn Markdown
+## A Block's direction is read from the drawn Markdown
 
-- **Decision:** a **Message**'s `lang` comes from the first letter of its parsed Markdown outside code and links, which `dir="auto"` passes over because they set `dir` or sit in a `<bdi>`. A **Message** whose letters are all in there is `en`. The composer and **Reasoning** are plain text and still go by their first letter.
-- **Why:** the typography has to agree with the direction the browser picks. So anything else drawn inside a **Message**, such as a button or a label, needs its own `dir`.
+- **Decision:** the `markdown` package reads each **Block**'s prose from its parsed tree: it leaves out code, a link that is only its address, and anything that sets its own `dir`, such as math. `detectDir` counts what's left, and the result is kept with the parsed **Block**. A **Citation** is a number, so it has no letters to count.
+- **Why:** the direction has to agree with what a person reads, and the parser is what decides what is code, a link or math. The tree is already parsed for drawing, so reading it costs nothing more.
 - **Alternatives:** strip code from the source with patterns; rejected, it would disagree with the parser on unsafe links, raw HTML and open fences.
+
+## A Block of an Answer settles its direction on its first ten prose words
+
+- **Decision:** a **Block** is judged on its first ten prose words (`SETTLING_WORD_COUNT` in `@sahm/shared`), and only on words that are followed by a space until it is final. Until it has them it keeps the direction of the **Block** before it; once it has them, or turns final with fewer, `detectDir` decides from them and it never changes. The first **Block** of an **Answer** starts from the direction its user **Message** ends in. A user **Message** goes by its lines instead (see the next entry). Each text part of an **Answer** starts from where the part before it ended.
+- **Why:** a **Live block** that followed the majority of all its words would flip back and forth as it grows. Deciding from a fixed prefix means it changes at most once, and it gets the same direction growing as when it's drawn again from the saved text. A half-written last word or URL could change which words count, so it waits for its space.
+- **Alternatives:** the first strong letter; rejected, an Arabic paragraph that opens with "React" reads backwards. Re-deciding on every token; rejected, the direction would jump while a person reads. The tests pin the rule ("at most once, same as when drawn again"), not the number, so ten can be tuned.
+
+## A line a person types is decided by the first words that make it clear
+
+- **Decision:** each line of the composer, a user **Message**, a **Queued message** and **Reasoning** goes by `settleLineDir` in `@sahm/shared`, not by the ten words of a **Block**. It's right to left as soon as its Arabic words outnumber the others (an Arabic first word is enough), and left to right once it has three others (`LATIN_LEAD_WORD_COUNT`) that outnumber the Arabic. Until then it keeps the direction of the line before it, the first one the **UI locale**'s. Once decided it stays, whether the cursor is on it or not. Code and addresses aren't counted. The composer's plain box, which has one direction, takes its first line's.
+- **Why:** what a person sees as they press Enter has to be what the sent and the **Queued message** show, and again when drawn from saved text, so the direction can only depend on the text. The line being typed may change once, so it can't follow the majority as it goes: "React هو مكتبة" would turn twice in the Arabic UI. Under the ten-word rule a short Arabic line read left to right while typed in the English UI and right to left once sent. The cost: a line of one or two English words after an Arabic one, or in the Arabic UI, stays right to left, and a line that opens in Arabic stays right to left even if the rest is English.
+- **Alternatives:** judge the line under the cursor differently from the rest; rejected, it's the line that gets sent. Save each line's direction with the **Message**; rejected, it wouldn't come back from the text alone. Two English words instead of three; rejected, an Arabic line often opens with a two-word name such as "Next.js".
 
 ## The chat screen reads the Conversation through selectors
 
@@ -334,3 +346,27 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `ui/shadcn-only` rejects `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>` and `<table>`, and imports from `radix-ui` or `@radix-ui/*`, in `apps/web`. It skips `common/components/ui/`, unit and browser tests (`*.test.*`, `*.e2e.ts`) and `vitest.setup.ts`. Its message names the component to use. It doesn't apply to the mobile app, and it checks JSX elements only, not `createElement("button")`.
 - **Why:** after the shadcn replacements (#67), a hand-built control is the one way the old duplication comes back. A rule named `ui/…` rather than `sahm/…` because ESLint rejects a second `sahm` plugin object.
 - **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name what to use per element.
+
+## Interface numbers use Western digits in both locales
+
+- **Decision:** the interface writes numbers with `Intl.NumberFormat` for the **UI locale**, with Western digits (0–9) in Arabic too. `INTL_LOCALES` in `apps/web/config/locales.const.ts` gives the formatter `ar-u-nu-latn` and `en-u-nu-latn`, so plural rules and separators still follow the language. Interface code formats a number with `formatNumber` or passes it to a message (`{count}`), never `Intl.NumberFormat(locale)` with the bare locale. **Answer** text is never rewritten: digits appear as the model wrote them.
+- **Why:** most Arabic tech products show 0–9, and **Answers**, code and model names already do, so one digit style keeps a page from mixing two.
+- **Alternatives:** Arabic-Indic digits (٠–٩) in Arabic; rejected, they'd sit next to Western digits in every **Answer** and model name.
+
+## `next-intl` runs without its middleware
+
+- **Decision:** `next-intl` supplies message lookup, ICU plurals and rich-text tags only. Its middleware and `getRequestConfig` plugin aren't used. `LocaleProvider` (a Client Component) puts the active catalogue in `NextIntlClientProvider`, and Server Components read messages through `getTranslator` (`createTranslator`).
+- **Why:** locale detection stays where it is, so the nonce Content-Security-Policy that `proxy.ts` sets is untouched, and `[locale]` in the address stays the one source of the **UI locale**. The middleware would add a second place that decides the locale and rewrites requests.
+- **Alternatives:** `next-intl`'s middleware and request config; rejected for the reasons above.
+
+## One lint rule for physical direction classes
+
+- **Decision:** `rtl/logical-classes` rejects `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`, `border-l`/`border-r`, `rounded-l`/`rounded-r` and the four corners (`tl`, `tr`, `bl`, `br`), `scroll-m`/`scroll-p` with `l` or `r`, and `float-`/`clear-` with `left` or `right`, in `apps/web`, with any variant prefix, `-` sign or `!`. Its message names the logical class (`md:-ml-2` → `md:-ms-2`). It checks every string and template, as `sahm/no-raw-design-values` does. It skips unit and browser tests only: the shadcn copies in `common/components/ui/` are covered too, because none of them needs a physical class today. An LTR island that really needs one adds a disable comment that says why. It doesn't apply to the mobile app.
+- **Why:** one physical class breaks the Arabic layout and nothing else notices (Phase 5, #79). A separate plugin name (`rtl/…`), because `ui/` already belongs to the `ui/shadcn-only` plugin object and ESLint rejects a second object under one name.
+- **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name the logical class per match. Letting the shadcn copies through; rejected, they are already logical, so an exception would only hide a regression. Directional icons (send, arrows, chevrons) are not linted: a test checks that they carry `rtl:-scale-x-100` and the others don't.
+
+## Fonts load through `next/font`
+
+- **Decision:** the families named in `typography` of `DESIGN.md` (Latin, Arabic and mono) load through `next/font/google` in `apps/web/config/brand-fonts.const.ts`, which Next.js downloads at build time and serves from Sahm's own address. Each loader sets a `--font-family-<name>` variable on `<html>`, and the generated `theme.css` reads every `--font-*` family through that variable, with the Brand name as its fallback. The Google Fonts `<link>` tags and the two Google hosts in the Content-Security-Policy are gone. A test fails when a family or weight in the Brand tokens has no loader. The body takes the Arabic font by `body:lang(ar)`, not by `[dir="rtl"]`.
+- **Why:** no request to a third party, so no extra hosts in the policy and no font arriving after the first paint. `next/font` preloads the files and writes a fallback fitted to each font's size, which the variable brings in, so a late font doesn't move the text. The variable keeps the Brand name in `DESIGN.md` and the generated CSS the one source of the family, with no second font list in the app.
+- **Alternatives:** keep the `<link>` tags; rejected, they cost two hosts in the policy and a visible swap. Write the `next/font` family names into the CSS by hand; rejected, a rebrand would then change `DESIGN.md` and the CSS separately.

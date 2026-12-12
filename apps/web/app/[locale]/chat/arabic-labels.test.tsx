@@ -17,6 +17,8 @@ const COMPARISON_PROMPT =
 /** Names that are the same in every language. */
 const PROPER_NAMES = [
   "API",
+  // The language switcher names the other language in that language.
+  "English",
   ...Object.values(PROVIDERS).flatMap(({ name, models }) => [
     name,
     ...models.map((model) => model.name),

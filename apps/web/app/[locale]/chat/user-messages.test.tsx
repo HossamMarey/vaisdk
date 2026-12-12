@@ -105,7 +105,8 @@ describe("a formatted user Message", () => {
     await send("One\nTwo");
 
     expect(getMessage().querySelectorAll("p")).toHaveLength(1);
-    expect(getMessage().querySelectorAll("br")).toHaveLength(1);
+    // Each line is drawn on its own, in the direction its words have.
+    expect(getMessage().querySelectorAll("p [data-line]")).toHaveLength(2);
     expect(getAnswer().querySelector("br")).toBeNull();
   });
 
@@ -131,48 +132,26 @@ describe("a formatted user Message", () => {
   });
 });
 
-/**
- * The first letter `dir="auto"` goes by: it passes over `<bdi>` and whatever
- * sets its own direction (the HTML standard's rule, which jsdom doesn't run).
- */
-const findDirectionLetter = (element: Element): string | undefined => {
-  for (const node of element.childNodes) {
-    if (node instanceof Element) {
-      if (node.tagName === "BDI" || node.hasAttribute("dir")) {
-        continue;
-      }
-      const letter = findDirectionLetter(node);
+/** The Block of the prose, which is drawn in a paragraph. */
+const getProseBlock = (article: Element) =>
+  article.querySelector("p")?.closest("[data-markdown-block]");
 
-      if (letter) {
-        return letter;
-      }
-    } else {
-      const letter = /\p{L}/u.exec(node.textContent ?? "")?.[0];
-
-      if (letter) {
-        return letter;
-      }
-    }
-  }
-
-  return undefined;
-};
-
-describe("a Message's direction and language", () => {
+describe("a Block's direction and language", () => {
   /** Each begins with code and a link in the other script. */
   const MESSAGES = {
     ar: "```ts\nconst total = 0;\n```\n\n`total` في [React](https://react.dev) لا يتغير.",
     en: "```py\n# المجموع\ntotal = 0\n```\n\n`المجموع` in [الدليل](https://react.dev) stays zero.",
   };
+  const DIRECTIONS = { ar: "rtl", en: "ltr" } as const;
 
   it.each([
-    ["ar", "en", /\p{Script=Arabic}/u],
-    ["ar", "ar", /\p{Script=Arabic}/u],
-    ["en", "en", /\p{Script=Latin}/u],
-    ["en", "ar", /\p{Script=Latin}/u],
+    ["ar", "en"],
+    ["ar", "ar"],
+    ["en", "en"],
+    ["en", "ar"],
   ] as const)(
     "come from the prose of an %s Message that begins with code, in the %s UI",
-    async (language, locale, script) => {
+    async (language, locale) => {
       const { send, getMessage, getAnswer } = await openChat(
         locale,
         MESSAGES[language],
@@ -181,10 +160,12 @@ describe("a Message's direction and language", () => {
       await send(MESSAGES[language]);
 
       for (const article of [getMessage(), getAnswer()]) {
-        expect(article.getAttribute("dir")).toBe("auto");
-        expect(article.getAttribute("lang")).toBe(language);
-        // The typography agrees with the direction the browser picks.
-        expect(findDirectionLetter(article)).toMatch(script);
+        // The article has no direction of its own: each Block does.
+        expect(article.getAttribute("dir")).toBeNull();
+        expect(getProseBlock(article)?.getAttribute("dir")).toBe(
+          DIRECTIONS[language],
+        );
+        expect(getProseBlock(article)?.getAttribute("lang")).toBe(language);
         for (const code of article.querySelectorAll("pre, p code")) {
           expect(code.getAttribute("dir")).toBe("ltr");
           expect(code.getAttribute("lang")).toBe("en");
@@ -193,15 +174,23 @@ describe("a Message's direction and language", () => {
     },
   );
 
-  it.each(["en", "ar"] as const)(
-    "run left to right when a Message is only code, in the %s UI",
-    async (locale) => {
+  it.each([
+    ["en", "ltr"],
+    ["ar", "rtl"],
+  ] as const)(
+    "follow the %s UI when a Message is only code",
+    async (locale, dir) => {
       const { send, getMessage } = await openChat(locale);
 
       await send("```\nسهم\n```");
 
-      expect(findDirectionLetter(getMessage())).toBeUndefined();
-      expect(getMessage().getAttribute("lang")).toBe("en");
+      const block = getMessage().querySelector("[data-markdown-block]");
+
+      expect(block?.getAttribute("dir")).toBe(dir);
+      expect(block?.getAttribute("lang")).toBe(locale);
+      expect(getMessage().querySelector("pre")?.getAttribute("dir")).toBe(
+        "ltr",
+      );
     },
   );
 });
@@ -220,16 +209,16 @@ describe("what a Message draws besides its text", () => {
   /** A code block's header, a Citation marker and a table, before any prose. */
   const MESSAGES = {
     ar: "```\ntotal = 0\n```\n\n[1]\n\n| الاسم | العدد |\n| --- | --- |\n| أ | 1 |",
-    en: "```\nسهم\n```\n\n[1]\n\n| Name | Count |\n| --- | --- |\n| a | 1 |",
+    en: "```\nسهم\n```\n\n[1]\n\n| Name of item | Count |\n| --- | --- |\n| a | 1 |",
   };
 
-  // The UI locale, the other language the Message is in, and its script.
+  // The UI locale, and the other language the Message is in.
   it.each([
-    ["ar", "en", /\p{Script=Latin}/u],
-    ["en", "ar", /\p{Script=Arabic}/u],
+    ["ar", "en"],
+    ["en", "ar"],
   ] as const)(
     "leaves its direction alone, with labels in the %s UI around an %s Message",
-    async (locale, language, script) => {
+    async (locale, language) => {
       const { user, send, getMessage, getAnswer } = await openChat(
         locale,
         MESSAGES[language],
@@ -252,8 +241,13 @@ describe("what a Message draws besides its text", () => {
           await user.click(within(article).getByRole("button", { name }));
         }
 
-        expect(article.getAttribute("lang")).toBe(language);
-        expect(findDirectionLetter(article)).toMatch(script);
+        // The labels in the buttons are in the UI's language, not the Block's.
+        expect(
+          article
+            .querySelector("table")
+            ?.closest("[lang]")
+            ?.getAttribute("lang"),
+        ).toBe(language);
       }
     },
   );

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { tokens } from "@sahm/brand/tokens";
+
 import LocaleLayout from "./layout";
 
 const renderLayout = async (locale: string, children: ReactNode = <main />) =>
@@ -20,7 +22,9 @@ describe("[locale] layout", () => {
   ])('sets lang="%s" and dir="%s" on <html>', async (locale, direction) => {
     const markup = await renderLayout(locale);
 
-    expect(markup).toContain(`<html lang="${locale}" dir="${direction}">`);
+    expect(markup).toMatch(
+      new RegExp(`<html lang="${locale}" dir="${direction}"[ >]`),
+    );
   });
 
   // Radix goes left to right unless told otherwise, whatever `<html>` says,
@@ -39,10 +43,28 @@ describe("[locale] layout", () => {
     },
   );
 
-  it("loads the current brand fonts stylesheet in <head>", async () => {
+  // `next/font` serves the fonts from Sahm, and sets each family's variable on
+  // <html>, where the Brand theme reads it.
+  it.each(["en", "ar"])(
+    "sets each Brand font's variable on <html> in /%s",
+    async (locale) => {
+      const markup = await renderLayout(locale);
+      const classes = markup.match(/<html [^>]*class="([^"]*)"/)?.[1] ?? "";
+
+      for (const family of new Set(
+        Object.values(tokens.typography).map((type) => type.fontFamily),
+      )) {
+        expect(classes).toContain(`variable-${family.replaceAll(" ", "_")}`);
+      }
+    },
+  );
+
+  it("asks for no font from a Google host", async () => {
     const markup = await renderLayout("en");
 
-    expect(markup).toContain("https://fonts.googleapis.com/css2?family=");
+    expect(markup).not.toContain("fonts.googleapis.com");
+    expect(markup).not.toContain("fonts.gstatic.com");
+    expect(markup).not.toContain('rel="stylesheet"');
   });
 
   it.each(["fr", "EN", "toString"])(

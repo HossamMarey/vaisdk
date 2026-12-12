@@ -185,6 +185,29 @@ describe("Tool call card", () => {
   });
 
   it.each([
+    [0, "Searched the web"],
+    [1, "Searched 1 source"],
+    [2, "Searched 2 sources"],
+    [3, "Searched 3 sources"],
+    [11, "Searched 11 sources"],
+    [100, "Searched 100 sources"],
+  ])("reads right for %d sources in English", async (count, expectedLabel) => {
+    const sources = Array.from({ length: count }, (_, index) => ({
+      title: `Source ${index + 1}`,
+      url: `https://example.com/${index + 1}`,
+      snippet: "Snippet.",
+    }));
+    const answer = makeSearchAnswer("test", sources);
+    const { user } = await openChat("en", {
+      chooseAnswer: () => ({ answer, isExactMatch: true }),
+    });
+
+    await ask(user, "en", "Search test");
+
+    expect(await screen.findByText(expectedLabel)).toBeTruthy();
+  });
+
+  it.each([
     [1, "تم البحث في مصدر واحد"],
     [2, "تم البحث في مصدرين"],
     [3, "تم البحث في 3 مصادر"],

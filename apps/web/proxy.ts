@@ -11,8 +11,8 @@ const buildPolicy = (nonce: string) => {
     `script-src 'self' 'nonce-${nonce}'${devEval}`,
     // No nonce here: it would switch 'unsafe-inline' off, and with it `style`
     // attributes and the <style> tags that dialog and menu libraries add.
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "object-src 'none'",

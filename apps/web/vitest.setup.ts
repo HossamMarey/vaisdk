@@ -35,3 +35,21 @@ if (typeof HTMLElement !== "undefined") {
     });
   }
 }
+
+// `next/font/google` is compiled away by Next.js, which downloads the font and
+// serves it from Sahm. Elsewhere it throws, so each loader here just records
+// what it was asked for.
+vi.mock("next/font/google", () => {
+  const makeLoader = (family: string) =>
+    vi.fn(() => ({
+      className: `font-${family}`,
+      variable: `variable-${family}`,
+      style: { fontFamily: `'__${family}_abc123'` },
+    }));
+
+  return {
+    IBM_Plex_Sans: makeLoader("IBM_Plex_Sans"),
+    IBM_Plex_Sans_Arabic: makeLoader("IBM_Plex_Sans_Arabic"),
+    JetBrains_Mono: makeLoader("JetBrains_Mono"),
+  };
+});

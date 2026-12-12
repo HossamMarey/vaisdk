@@ -1,9 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { WrapText } from "lucide-react";
 import { Fragment, useState } from "react";
-
-import { CODE_BLOCK_COPY } from "@sahm/i18n";
 
 import { CopyButton } from "@/common/components/features/copy-button";
 import { Button } from "@/common/components/ui/button";
@@ -36,7 +35,7 @@ export const CodeBlockView = ({
   highlightedLines,
 }: CodeBlockViewProps) => {
   const locale = useLocale();
-  const copy = CODE_BLOCK_COPY[locale];
+  const t = useTranslations("codeBlock");
   const [isWrapped, setIsWrapped] = useState(false);
 
   const handleToggleWrap = () => {
@@ -67,7 +66,7 @@ export const CodeBlockView = ({
           <CodeBlockTitle
             className={cn("font-normal text-on-surface-muted", labelClass)}
           >
-            {copy.plainTextLabel}
+            {t("plainTextLabel")}
           </CodeBlockTitle>
         )}
 
@@ -77,7 +76,7 @@ export const CodeBlockView = ({
             variant="ghost"
             size="sm"
             aria-pressed={isWrapped}
-            aria-label={copy.wrapLinesAriaLabel}
+            aria-label={t("wrapLinesAriaLabel")}
             onClick={handleToggleWrap}
             className={cn(
               "rounded-md transition-colors duration-150 motion-reduce:transition-none",
@@ -87,14 +86,14 @@ export const CodeBlockView = ({
             )}
           >
             <WrapText className="size-md shrink-0" aria-hidden="true" />
-            <span className={labelClass}>{copy.wrapLabel}</span>
+            <span className={labelClass}>{t("wrapLabel")}</span>
           </Button>
 
           <CopyButton
             text={code}
-            copyLabel={copy.copyCodeAriaLabel}
-            copiedLabel={copy.copiedCodeAriaLabel}
-            caption={{ copy: copy.copyLabel, copied: copy.copiedLabel }}
+            copyLabel={t("copyCodeAriaLabel")}
+            copiedLabel={t("copiedCodeAriaLabel")}
+            caption={{ copy: t("copyLabel"), copied: t("copiedLabel") }}
           />
         </CodeBlockActions>
       </CodeBlockHeader>
@@ -103,7 +102,7 @@ export const CodeBlockView = ({
         dir="ltr"
         lang="en"
         tabIndex={0}
-        aria-label={copy.codeRegionAriaLabel}
+        aria-label={t("codeRegionAriaLabel")}
         className={cn(
           "overflow-x-auto p-lg text-start font-code text-code leading-code text-on-code focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           isWrapped ? "whitespace-pre-wrap wrap-break-word" : "whitespace-pre",

@@ -1,10 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Pencil, SendHorizontal, X } from "lucide-react";
 import { useId } from "react";
 import { useStore } from "zustand";
-
-import { CHAT_COPY } from "@sahm/i18n";
 
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
@@ -14,15 +13,15 @@ import {
   ItemContent,
   ItemGroup,
 } from "@/common/components/ui/item";
+import { useLocale } from "@/common/hooks/use-locale";
 import { cn } from "@/common/utils/cn.util";
-import type { Locale } from "@/config/locales.const";
+import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import type { MessageQueueStore } from "../store/message-queue-store";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { DirectedLines } from "./directed-lines";
 
 interface QueuedMessagesProps {
   queue: MessageQueueStore;
-  locale: Locale;
   /**
    * False while the queue has something to wait for, such as a streaming
    * Answer, so its Send button is hidden.
@@ -41,7 +40,6 @@ interface QueuedMessagesProps {
 /** The Queued messages, waiting above the composer in the order they'll go. */
 export const QueuedMessages = ({
   queue,
-  locale,
   canSend,
   editedId,
   onSend,
@@ -52,7 +50,8 @@ export const QueuedMessages = ({
   const messages = useStore(queue, (state) => state.messages);
   const isPaused = useStore(queue, (state) => state.isPaused);
   const idPrefix = useId();
-  const copy = CHAT_COPY[locale];
+  const t = useTranslations("chat");
+  const locale = useLocale();
 
   if (messages.length === 0) {
     return null;
@@ -73,7 +72,7 @@ export const QueuedMessages = ({
           id={`${idPrefix}-title`}
           className="font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
         >
-          {isPaused ? copy.queuePausedLabel : copy.queueWaitingLabel}
+          {isPaused ? t("queuePausedLabel") : t("queueWaitingLabel")}
         </p>
         {/* The first one can't go while it's being changed. */}
         {canSend && messages[0]?.id !== editedId ? (
@@ -88,12 +87,12 @@ export const QueuedMessages = ({
               className="size-lg rtl:-scale-x-100"
               aria-hidden="true"
             />
-            {copy.sendQueuedLabel}
+            {t("sendQueuedLabel")}
           </Button>
         ) : null}
       </div>
       <ItemGroup asChild className="max-h-48 gap-xs overflow-y-auto">
-        <ol aria-label={copy.queuedMessagesLabel}>
+        <ol aria-label={t("queuedMessagesLabel")}>
           {messages.map(({ id, text }) => (
             <Item
               key={id}
@@ -110,20 +109,21 @@ export const QueuedMessages = ({
                 <ItemContent className="min-w-0">
                   <p
                     id={`${idPrefix}-${id}`}
-                    dir="auto"
-                    lang={getTextLang(text)}
                     className="line-clamp-2 text-start font-body-sm text-body-sm leading-body-sm whitespace-pre-wrap text-on-surface wrap-break-word rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
                   >
-                    {text}
+                    <DirectedLines
+                      text={text}
+                      inheritedDir={LOCALE_DIRECTIONS[locale]}
+                    />
                   </p>
                 </ItemContent>
                 <ItemActions className="shrink-0 gap-0">
-                  <IconTooltip label={copy.editLabel}>
+                  <IconTooltip label={t("editLabel")}>
                     <Button
                       variant="ghost"
                       size="icon-lg"
                       type="button"
-                      aria-label={copy.editLabel}
+                      aria-label={t("editLabel")}
                       aria-describedby={`${idPrefix}-${id}`}
                       onClick={() => onEdit(id)}
                       className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
@@ -131,12 +131,12 @@ export const QueuedMessages = ({
                       <Pencil className="size-lg" aria-hidden="true" />
                     </Button>
                   </IconTooltip>
-                  <IconTooltip label={copy.removeQueuedLabel}>
+                  <IconTooltip label={t("removeQueuedLabel")}>
                     <Button
                       variant="ghost"
                       size="icon-lg"
                       type="button"
-                      aria-label={copy.removeQueuedLabel}
+                      aria-label={t("removeQueuedLabel")}
                       aria-describedby={`${idPrefix}-${id}`}
                       onClick={() => handleRemove(id)}
                       className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
