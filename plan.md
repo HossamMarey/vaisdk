@@ -581,10 +581,10 @@ Acceptance
 Spec: #100. Why: ADR 0011.
 
 - **Motion tokens.** `DESIGN.md` gets a Motion section (micro about 150ms, enter 250–400ms, hero up to about 900ms, plus easings and springs, and when each applies). It replaces the `<= 200ms` rule. `pnpm brand:build` emits the tokens for web and React Native. A lint rule rejects raw durations and easings in `apps/*`.
-- **One library.** `motion` only. No GSAP, no smooth-scroll library, no WebGL.
+- **One UI motion library.** `motion` is the only library for UI motion; Rive is allowed for the Mascot only. No GSAP, no smooth-scroll library, no WebGL.
 - **Arabic motion rules.** Split text by word, never by letter. Staggers and slides start from inline-start and mirror in RTL. Never animate `letter-spacing` on Arabic.
 - **`alive-ui` skill** in `.claude/skills/`, in our own words: the quality bar (reduced motion renders final states, a complete first frame, additive pointer effects, cleanup), the rejected patterns, the Arabic rules and a direction brief. The UI agent reads it with `DESIGN.md`.
-- **Mascot** (a hoopoe carrying an arrow), built in Rive. It sits on the composer's top edge at inline-end, about 56px, and reacts to: idle and sleep, focus, typing (eyes follow the caret at the typing pace), writing direction, a pause, send (shoots the arrow), a pending Tool call (looks around), a streaming Answer (reads and nods), an error or Stop (a little sad) and a UI locale switch (flies to the other side). It reads signals only, never the text. Contract first: its state-machine inputs are specced and the code runs on a placeholder until the real `.riv` is drawn. On by default, with a settings toggle, a still pose under reduced motion, `aria-hidden`, and hidden while the phone composer is collapsed.
+- **Mascot** (a hoopoe carrying an arrow), built in Rive. It sits on the composer's top edge at inline-end, about 56px, and reacts to: idle and sleep, focus, typing (eyes follow the caret at the typing pace), writing direction, a pause, send (shoots the arrow), a pending Tool call (looks around), a streaming Answer (reads and nods), an error or Stop (a little sad) and a UI locale switch (flies to the other side). It reads signals only, never the text. Contract first: its state-machine inputs are specced and the code runs on a placeholder (a `motion` stand-in with the same contract) until the real `.riv` is drawn. The placeholder may live on the integration branch but is replaced before the phase merges to `master`. On by default, with a settings toggle, a still pose under reduced motion, `aria-hidden`, and hidden while the phone composer is collapsed.
 - **Hero.** In an empty Conversation the hoopoe is large above the greeting, and the Starter suggestions reveal one by one. On the first send it flies down to the composer.
 - **Prototype first.** The signature moments (hero, language switch, send turning into Stop, streaming caret, Mascot reactions) are prototyped and chosen before they're built.
 - No sound on the web.
@@ -596,7 +596,7 @@ Tests
 - Unit tests for the motion lint rule.
 
 Acceptance
-- The empty Conversation opens with the hero entrance, and the Mascot reacts to every state listed above (placeholder art until the `.riv` ticket, replaced before deploy).
+- The empty Conversation opens with the hero entrance, and the Mascot reacts to every state listed above (placeholder art until the Rive swap ticket, which lands before the phase merges to `master`).
 - Reduced motion shows final states with no animation.
 - Lighthouse performance on `/en/chat` and `/ar/chat` doesn't drop below its score before this phase.
 
