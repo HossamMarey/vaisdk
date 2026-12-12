@@ -16,27 +16,34 @@ Delegate all hands-on work, including debugging, to subagents, each started with
 
 Communication to and from subagents should be sparse. Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.
 
-**Implementer subagents** should be run in the background where possible for maximum concurrency.
+**Implementer subagents** should be run in the background where possible for maximum concurrency, but keep the machine's check budget: at most two subagents running full suites (`pnpm test`, a build or Playwright) at once, and only one `pnpm test:browser`, which you schedule. Contention makes tests time out, and every timeout costs a rerun. Checks follow the tiers in `CLAUDE.md` (**Checks**).
 
 ## Steps
 
 1. Read the spec and tickets to understand the task graph.
 
-2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
+2. Write a **phase brief** (`brief.md`) in the notes directory: the sections of `plan.md`, `DESIGN.md`, `DECISIONS.md` and the ADRs that this spec touches, each as a pointer with one line on why. Subagents read the brief and `CLAUDE.md`, then only the docs it points at, rather than every doc in the repo.
 
-3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+3. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
 
-4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
+4. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 7 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+
+5. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `tdd` to build the ticket;
-   - merges the integration branch tip into its own branch before reporting done
+   - runs the implementer checks from `CLAUDE.md`, not the full browser suite;
+   - merges the integration branch tip into its own branch before reporting done, and reports anything it left open.
 
-5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**.
+6. Once an **implementer subagent** completes, close its ticket's gaps before merging:
+   - Every item it left open that touches its ticket's acceptance criteria or the spec goes back to the same implementer (continue its thread) to fix now. Only work outside the ticket becomes a new ticket. Nothing waits for the final review.
+   - Run a **ticket review**: one critique subagent checks that ticket's diff against its acceptance criteria and the spec lines it covers. Its findings also go back to the same implementer.
 
-6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
+7. Merge the reviewed work to the integration branch with a **merger subagent**, which runs the merger checks from `CLAUDE.md`. After the last merge of a wave, run `pnpm test:browser` once on the integration branch.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**.
+8. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+9. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. The ticket reviews have covered each ticket, so point it at what they can't see: how the tickets fit together, and the spec as a whole. Fix all issues raised by the code review in a single fresh **implementer subagent**, then run `pnpm test:browser` once.
 
-9. Clean up all **implementer subagent** worktrees.
+10. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+
+11. Clean up all **implementer subagent** worktrees.
