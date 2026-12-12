@@ -15,10 +15,25 @@ A bilingual (Arabic/English) AI chat demo whose answers stream in as rich Markdo
 Root scripts, created in Phase 1:
 
 - `pnpm dev`: run the web app
-- `pnpm typecheck`, `pnpm lint`, `pnpm test`: all three pass before every commit
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`: type, lint and unit checks; see **Checks** for when each runs
 - `pnpm test:browser`: build the web app and run its Playwright tests (`apps/web/e2e/`) in Chromium and WebKit; once per machine, first `pnpm --filter @sahm/web exec playwright install chromium webkit`
 - `pnpm gen:module <name>`: start every new feature Module
 - `pnpm brand:build`: regenerate brand tokens after editing `DESIGN.md`
+
+## Checks
+
+Run the smallest check that proves the change. The full suites run once per merge, not once per commit.
+
+| Who | When | Runs |
+| --- | --- | --- |
+| Implementer | before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest related --run <changed files>` |
+| Implementer | once, before reporting done | `pnpm test`, plus each e2e spec the ticket adds or changes: `pnpm build`, then `pnpm --filter @sahm/web exec playwright test e2e/<name>.e2e.ts` |
+| Merger | after each merge | `pnpm typecheck` and `pnpm lint` when the merged tree equals the tested branch (`git diff --stat <branch> HEAD` is empty); otherwise also `pnpm test` |
+| Integration branch | after the last merge of a wave, and after the review fixes | `pnpm test:browser` |
+
+- **One browser suite at a time.** Only one `pnpm test:browser` runs on the machine at once; parallel suites slow every page until tests time out, and two `next build`s in one worktree corrupt `.next`. Implementers run only their own specs; the orchestrator schedules the full suite.
+- **Flaky tests.** A test that fails and then passes with no change is flaky. Rerun that test alone, name it in your report, and file an issue for it. Clear a flake by rerunning the one test, never the whole suite.
+- **Static checks first.** When a class of bug slips past the checks, add a lint rule or a type for it in the same PR, or file an issue when it needs a new dependency.
 
 ## Hard rules
 
