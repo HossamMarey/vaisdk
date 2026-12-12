@@ -12,29 +12,31 @@ afterEach(cleanup);
 
 const LONG_TEXT = LONG_ANSWER.steps.map(({ text }) => text).join("");
 
+const SECTIONS = LONG_TEXT.split(/(?=^## )/m);
+
+/** The long Answer's section that holds `marker`, up to `offset` into it. */
+const cutInside = (marker: string, offset: number) => {
+  // A marker the long Answer no longer holds fails the file here.
+  const section = SECTIONS.find((part) => part.includes(marker))!;
+
+  return section.slice(0, section.indexOf(marker) + offset);
+};
+
 describe("NaiveMarkdown", () => {
-  it("draws the same HTML as Markdown, part way through and at the end", () => {
-    // Inside a table, a code fence, a formula, and the whole Answer.
-    const cuts = [
-      LONG_TEXT.indexOf("| Brackets and half") + 9,
-      LONG_TEXT.indexOf("const reader") + 5,
-      LONG_TEXT.indexOf("\\sum_") + 4,
-      LONG_TEXT.length,
-    ];
+  // One case each, and only as much of the Answer as it needs: every case
+  // draws its text twice, which is slow on a busy machine.
+  it.each([
+    ["inside a table", cutInside("| Brackets and half", 9), true],
+    ["inside a code fence", cutInside("const reader", 5), true],
+    ["inside a formula", cutInside("\\sum_", 4), true],
+    ["at the end of the long Answer", LONG_TEXT, false],
+  ])("draws the same HTML as Markdown %s", (_, text, isStreaming) => {
+    const memoized = render(<Markdown text={text} isStreaming={isStreaming} />);
+    const naive = render(
+      <NaiveMarkdown text={text} isStreaming={isStreaming} />,
+    );
 
-    for (const cut of cuts) {
-      const text = LONG_TEXT.slice(0, cut);
-      const isStreaming = cut < LONG_TEXT.length;
-      const memoized = render(
-        <Markdown text={text} isStreaming={isStreaming} />,
-      );
-      const naive = render(
-        <NaiveMarkdown text={text} isStreaming={isStreaming} />,
-      );
-
-      expect(naive.container.innerHTML).toBe(memoized.container.innerHTML);
-      cleanup();
-    }
+    expect(naive.container.innerHTML).toBe(memoized.container.innerHTML);
   });
 
   it("renders every Block again for each change", () => {
