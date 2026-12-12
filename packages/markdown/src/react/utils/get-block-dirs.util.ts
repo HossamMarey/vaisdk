@@ -17,20 +17,6 @@ interface GetBlockDirsOptions {
   isCached?: boolean;
 }
 
-/** Each Final block's prose, with its tree: it's worked out once per parse. */
-const proseOfTree = new WeakMap<Root, string[]>();
-
-const readProse = (tree: Root): string[] => {
-  let prose = proseOfTree.get(tree);
-
-  if (prose === undefined) {
-    prose = readProseLines(tree);
-    proseOfTree.set(tree, prose);
-  }
-
-  return prose;
-};
-
 interface BlockDir {
   dir: TextDir;
   /** The direction it ends in, which what follows it starts from. */
@@ -51,6 +37,47 @@ const settleTypedLines = (lines: string[], before: TextDir): BlockDir => {
   );
 
   return { dir, end };
+};
+
+const settleBlock = (
+  tree: Root,
+  before: TextDir,
+  isLive: boolean,
+  shouldKeepLineBreaks: boolean,
+): BlockDir => {
+  const lines = readProseLines(tree);
+
+  if (shouldKeepLineBreaks) {
+    return settleTypedLines(lines, before);
+  }
+  const { dir } = settleDir(lines.join(" "), {
+    fallback: before,
+    isFinal: !isLive,
+  });
+
+  return { dir, end: dir };
+};
+
+/**
+ * Each Final block's direction, kept with its tree for as long as the parse
+ * cache keeps that, so it's worked out once. It depends on the direction before
+ * the Block too.
+ */
+const dirsOfTree = new WeakMap<Root, Partial<Record<TextDir, BlockDir>>>();
+
+const readFinalBlockDir = (
+  tree: Root,
+  before: TextDir,
+  shouldKeepLineBreaks: boolean,
+): BlockDir => {
+  const known = dirsOfTree.get(tree) ?? {};
+  const settled =
+    known[before] ?? settleBlock(tree, before, false, shouldKeepLineBreaks);
+
+  known[before] = settled;
+  dirsOfTree.set(tree, known);
+
+  return settled;
 };
 
 /**
@@ -89,19 +116,12 @@ export const getBlockDirs = (
     if (isCached && !isLive) {
       keepParsedBlock(tree, markdown, shouldKeepLineBreaks);
     }
-    const prose = isCached ? readProse(tree) : readProseLines(tree);
-    let settled: BlockDir;
+    // Not for the Live block: a Final block of the same text shares its tree.
+    const settled =
+      isCached && !isLive
+        ? readFinalBlockDir(tree, before, shouldKeepLineBreaks)
+        : settleBlock(tree, before, isLive, shouldKeepLineBreaks);
 
-    if (shouldKeepLineBreaks) {
-      settled = settleTypedLines(prose, before);
-    } else {
-      const { dir } = settleDir(prose.join(" "), {
-        fallback: before,
-        isFinal: !isLive,
-      });
-
-      settled = { dir, end: dir };
-    }
     dirs.push(settled.dir);
     before = settled.end;
   }
