@@ -184,6 +184,30 @@ spacing:
   touch-target: 44px
   sidebar-width: 280px
   popover-width: 260px
+motion:
+  durations:
+    micro: 120ms
+    enter: 250ms
+    hero: 700ms
+    stagger: 40ms
+    loop: 1200ms
+  easings:
+    standard: "cubic-bezier(0.2, 0, 0, 1)"
+    enter: "cubic-bezier(0.16, 1, 0.3, 1)"
+    exit: "cubic-bezier(0.7, 0, 0.84, 0)"
+  springs:
+    snappy:
+      stiffness: 700
+      damping: 46
+      mass: 1
+    gentle:
+      stiffness: 300
+      damping: 32
+      mass: 1
+    flight:
+      stiffness: 130
+      damping: 18
+      mass: 1
 components:
   button-primary:
     backgroundColor: "{colors.primary}"

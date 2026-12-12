@@ -400,3 +400,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `createMascotSignals` in `modules/mascot` holds the Mascot's inputs and tells subscribers each change and each trigger (`send`, `flip`). The composer calls it from its event handlers, the composer's editor reports the caret and each edit, and a subscription to the `Chat` publishes the Conversation's state. The inputs are specced in `docs/mascot-contract.md`. A person has paused after 1s without an edit, and `typingPace` is the edits in the last 1.5s against 8 a second. `send` fires when the person sends, queued or not, and not when a Queued message goes by itself. The plain box doesn't say where its caret is, so `caretX` is measured there in a hidden copy of the box with a mark at the caret.
 - **Why:** none of it may render the composer (ADR 0011), and `send` and `flip` are events, which a store of values has no place for. Nothing it's told is text.
 - **Alternatives:** a zustand vanilla store, as the chat's other stores are; rejected, the triggers would need counters that every subscriber compares. Refs passed to the Mascot; rejected, nothing would say when they change.
+
+## What lint counts as a raw motion value
+
+- **Decision:** `motion/tokens-only` is its own rule, on `apps/*` outside tests. It rejects `duration-*` and `delay-*` with a number or brackets, `ease-in`, `ease-out`, `ease-in-out` and bracketed easings, `cubic-bezier()` with numbers written in it, and raw values under the keys of a `motion` transition (`duration`, `delay`, `ease`, `stiffness`, `damping`, `mass` and the like) or of a CSS transition or animation, including one the same file first gives a name, puts in an object or array, or destructures. Zero, `ease-linear` and `"linear"` pass.
+- **Why:** zero is no motion and a constant rate is what a loop needs, so neither is a brand choice. Keys are matched in any object, since a transition is often a constant far from the element that takes it. Hover and tooltip delays (`openDelay`, `delayDuration`) and timers are not motion.
+- **Alternatives:** check only JSX motion props; rejected, moving the object into a constant would get around it. A raw `delay` that is not motion needs a disable comment that says why.
+
+## What the raw motion check misses
+
+- **Decision:** accept that a raw value imported from another file or returned by a function passes, as does one in a `.css` file, and that timing built into a library stays the library's: `animate-spin`, `animate-pulse`, the default curve of `animate-in` and Recharts' own animation.
+- **Why:** the rule reads one file at a time and only JavaScript and TypeScript, like the raw design value check. No app writes those library timings.
+- **Alternatives:** Stylelint or `@eslint/css` for stylesheets; can be added if raw values slip through review.
+
+## The Motion tokens and where each went
+
+- **Decision:** DESIGN.md's `motion:` block has no design.md schema, so the brand build reads and checks it itself. A bare `transition-*` takes `micro` and `standard`. The old 100ms and 150ms became `micro`; the dialog (100ms) and the Tool-call card's disclosure (200ms) became `enter`, since DESIGN.md gives opening a surface to `enter`.
+- **Why:** one token per use, not one per old number.
+- **Alternatives:** a 100ms and a 200ms token; rejected, the difference is not worth two more names.

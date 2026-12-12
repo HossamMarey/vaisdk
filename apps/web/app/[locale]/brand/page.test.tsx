@@ -178,3 +178,31 @@ describe("BrandPage component showcase", () => {
     },
   );
 });
+
+describe("BrandPage motion tokens", () => {
+  it.each([
+    ["en", "Motion", "Play"],
+    ["ar", "الحركة", "تشغيل"],
+  ] as const)(
+    "lists every Motion token with its value in /%s/brand",
+    async (locale, heading, play) => {
+      await renderBrand(locale);
+
+      const section = screen.getByRole("region", { name: heading });
+      for (const text of [
+        "micro",
+        "150ms",
+        "stagger",
+        "60ms",
+        "loop",
+        "1600ms",
+        "cubic-bezier(0.22, 1, 0.36, 1)",
+        "flight",
+        "stiffness 90 · damping 16 · mass 1",
+      ]) {
+        expect(within(section).getAllByText(text).length).toBeGreaterThan(0);
+      }
+      expect(within(section).getByRole("button", { name: play })).toBeTruthy();
+    },
+  );
+});

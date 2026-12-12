@@ -184,6 +184,30 @@ spacing:
   touch-target: 44px
   sidebar-width: 280px
   popover-width: 260px
+motion:
+  durations:
+    micro: 150ms
+    enter: 300ms
+    hero: 900ms
+    stagger: 60ms
+    loop: 1600ms
+  easings:
+    standard: "cubic-bezier(0.4, 0, 0.2, 1)"
+    enter: "cubic-bezier(0.22, 1, 0.36, 1)"
+    exit: "cubic-bezier(0.4, 0, 1, 1)"
+  springs:
+    snappy:
+      stiffness: 500
+      damping: 38
+      mass: 1
+    gentle:
+      stiffness: 210
+      damping: 26
+      mass: 1
+    flight:
+      stiffness: 90
+      damping: 16
+      mass: 1
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -287,7 +311,7 @@ components:
 
 ## Overview
 
-**Sahm** is a bilingual (Arabic / English) AI answer engine built for clarity, speed, and trust. The visual language is **calm, airy, and editorial-technical**: pure white floating surfaces sit over a whisper-cool light canvas, paired with crisp graphite ink and a single cobalt-blue interactive accent reserved for primary actions, active selections, and focus states.
+**Sahm** is a bilingual (Arabic / English) AI answer engine built for clarity, speed, and trust. The visual language is **calm but alive, airy, and editorial-technical** (ADR 0011): pure white floating surfaces sit over a whisper-cool light canvas, paired with crisp graphite ink and a single cobalt-blue interactive accent reserved for primary actions, active selections, and focus states.
 
 Both Arabic (`dir="rtl"`) and English (`dir="ltr"`) are first-class citizens. Rather than treating Arabic as a mirrored translation, Sahm pairs **IBM Plex Sans** and **IBM Plex Sans Arabic** so headlines, body prose, menus, and streaming answers carry identical optical weight, calmness, and legibility in either direction.
 
@@ -336,6 +360,54 @@ Sahm's geometry is **softly architectural**:
 - `xl` (`22px`): Floating chat composer shell, bottom sheets, dialogs.
 - `full` (`9999px`): Primary send button, active model pill, context chips, source citations, toggle switches.
 
+## Motion
+
+Sahm is **calm but alive** (ADR 0011): a few signature moments, and quiet everywhere else. Motion is a Brand token like a color. `pnpm brand:build` turns the `motion` block above into the web theme (`duration-*`, `delay-*` and `ease-*` utilities), `motionTokens` from `@sahm/brand/motion` for the `motion` library, and `tokens.motion` for React Native. App code never writes its own duration, easing or spring; lint rejects them.
+
+### Durations
+
+| Token | Value | When |
+| --- | --- | --- |
+| `micro` | 150ms | Answers to a press or the pointer: color, border, shadow, a turning chevron, a small popover. The default of a bare `transition-*`. |
+| `enter` | 300ms | Something arriving, leaving or opening: a new Message, a disclosure, a sheet. |
+| `hero` | 900ms | The empty Conversation's entrance and the Mascot's flight to the composer. Nowhere else. |
+| `stagger` | 60ms | The delay between items that reveal one after another. |
+| `loop` | 1600ms | One round of a waiting loop, such as the Tool-call card's shimmer. |
+
+### Easings
+
+| Token | Curve | When |
+| --- | --- | --- |
+| `standard` | `cubic-bezier(0.4, 0, 0.2, 1)` | A change in place. The default of a bare `transition-*`. |
+| `enter` | `cubic-bezier(0.22, 1, 0.36, 1)` | Arriving: quick to show, soft to settle. |
+| `exit` | `cubic-bezier(0.4, 0, 1, 1)` | Leaving: it speeds away and gets out of the way. |
+
+A constant rate (`linear`) is not a token: use it for a loop such as a sweep or a spinner.
+
+### Springs
+
+Springs are for the `motion` library and React Native, where a move can be interrupted and should keep its speed.
+
+| Token | When |
+| --- | --- |
+| `snappy` | Small controls under the finger: a press, a toggle, Send turning into Stop. No overshoot. |
+| `gentle` | A surface or a list item that travels: layout changes, a sheet. |
+| `flight` | A hero move with one small overshoot: the Mascot flying. |
+
+### Rules
+
+- Move `transform` and `opacity`. List the properties a transition changes; `transition-all` is only for shadcn's copies.
+- Motion explains something: where a thing came from, what changed, what is still working. Motion with no such job is left out.
+- Under `prefers-reduced-motion`, everything shows its final state at once. It is not the same motion played faster.
+- The first frame is complete without JavaScript, and animation never holds up reading or typing.
+
+### Arabic motion
+
+- Split text by **word**, never by letter: a split letter breaks Arabic shaping.
+- Staggers start at **inline-start**, the right in Arabic.
+- Slides enter from inline-start and **mirror in RTL**, as do the sweeps and flights that have a direction.
+- Never animate `letter-spacing` on Arabic.
+
 ## Components
 
 - **Buttons (`button-primary`, `button-ghost`)**: Pill-shaped primary action (`{colors.primary}` / `{colors.on-primary}`) with distinct `-hover` and `-pressed` states. Ghost buttons sit flush on `{colors.surface}` and reveal `{colors.surface-muted}` on hover. Disabled buttons dim to 50% opacity so they read cleanly in both light and dark modes, and every button grows to at least `{spacing.touch-target}` on coarse pointers.
@@ -347,7 +419,7 @@ Sahm's geometry is **softly architectural**:
 - **Scroll to Bottom (`scroll-to-bottom`)**: While the person has scrolled away from the newest text, an elevated pill floats centered over the end of the conversation, just above the composer: `{colors.surface-elevated}`, a `1px` `{colors.border}` outline and a soft shadow. It is a round down-arrow, and widens to say `New content` once something has arrived since they left. On touch screens it is at least `{spacing.touch-target}`. Pressing it scrolls smoothly to the end, or jumps there under reduced motion.
 - **Find (`find-bar`, `find-match`, `find-match-current`)**: Ctrl/Cmd+F, or a ghost magnifier button in the header, opens a flat `{colors.surface-elevated}` bar under the header with a `1px` `{colors.border}` hairline below it, as wide as the conversation. A bordered `{rounded.md}` box on `{colors.surface}` holds a muted magnifier, the borderless search text and, at inline-end, a tabular count (`3 of 12`, or `No matches`) in `{typography.label}` and `{colors.on-surface-muted}`; focus gives the box a `{colors.primary}` border and an `{colors.accent}` halo. Ghost Previous (chevron up), Next (chevron down) and Close `×` buttons follow it. On touch screens the box and every button, the header's too, are at least `{spacing.touch-target}`. Every match in the conversation is marked on `{colors.find-match}` with `{colors.on-find-match}` text, and the current one stands out on the stronger `{colors.find-current}` with `{colors.on-find-current}`. Marking changes no layout.
 - **Popover Menu (`popover-menu`)**: Elevated `{rounded.lg}` panel for the model picker and its inline-end flyout submenu, with search input, muted section headers (`Optional`, `Models`), toggle rows, and a single-row selected state tinted with `{colors.accent}`.
-- **Tool-Call Card (`tool-call-card`)**: Compact `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. While pending, it shows the active query with a `{colors.primary}` icon and a soft `{colors.surface-elevated}` shimmer sweep (stopped under `prefers-reduced-motion`). When done with sources, it collapses to a single-line disclosure button (`{colors.success}` icon, tabular source count in `{typography.label}` / `{typography.label-ar}`, and an inline-end chevron with a `{colors.primary}` focus ring) that expands to that tool call's unnumbered sources separated by `{colors.border}` dividers; with no sources, it stays a flat non-interactive line. Error (`{colors.danger}` tint and explanation) and stopped (`{colors.on-surface-muted}` icon) states remain flat and non-interactive.
+- **Tool-Call Card (`tool-call-card`)**: Compact `{rounded.md}` status surface on `{colors.surface-muted}` with a `1px` `{colors.border}` hairline. While pending, it shows the active query with a `{colors.primary}` icon and a soft `{colors.surface-elevated}` shimmer sweep from inline-start, one pass every `loop` (stopped under `prefers-reduced-motion`). When done with sources, it collapses to a single-line disclosure button (`{colors.success}` icon, tabular source count in `{typography.label}` / `{typography.label-ar}`, and an inline-end chevron with a `{colors.primary}` focus ring) that expands to that tool call's unnumbered sources separated by `{colors.border}` dividers; with no sources, it stays a flat non-interactive line. Error (`{colors.danger}` tint and explanation) and stopped (`{colors.on-surface-muted}` icon) states remain flat and non-interactive.
 - **Source Chip (`source-chip`)**: Pill badge (`{colors.citation}` / `{colors.on-citation}`) wrapping inline citations with `<bdi>` isolation.
 - **Code Block (`code-block`)**: Always `dir="ltr"` container on `{colors.code-bg}` with a compact `{colors.surface-muted}` header (language label, wrap toggle, and copy button) separated by a `1px` `{colors.border}` divider, and Shiki syntax highlighting once streaming completes.
 - **Sheet (`sheet`)**: Elevated `{rounded.xl}` modal or mobile bottom sheet for BYOK AI settings and source inspection.
@@ -361,5 +433,7 @@ Sahm's geometry is **softly architectural**:
 - **Do** set `dir` and `lang` on each Block of an answer from the majority of its first words, and on each line of a message or the composer from the first words that make it clear (never `dir="auto"`, which reads only the first letter), wrap mixed inline tokens (URLs, model names, inline code, numbers, citations) in `<bdi>`, and force `dir="ltr"` on code blocks, KaTeX math, Mermaid diagrams, and charts.
 - **Don't** apply non-zero `letter-spacing`, `italic`, or `uppercase` transforms to Arabic text.
 - **Do** mirror directional icons (send, arrows, chevrons, back/forward) in RTL with `rtl:-scale-x-100`, while keeping non-directional icons (checkmarks, globes, paperclips, brand logos, close `×`) unmirrored.
-- **Do** limit each screen to one primary accent (`{colors.primary}`) and keep UI transitions crisp (`<= 200ms`, explicit properties only, honoring `prefers-reduced-motion`).
+- **Do** limit each screen to one primary accent (`{colors.primary}`).
+- **Do** take every duration, easing and spring from the Motion tokens (see **Motion**), list the properties a transition changes, and honor `prefers-reduced-motion`.
+- **Don't** split Arabic text into letters to animate it, or animate its `letter-spacing`.
 - **Don't** put hard-coded user-facing strings in components—route all copy through `packages/i18n/{en,ar}.json` with ICU plurals.

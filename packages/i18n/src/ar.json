@@ -146,6 +146,7 @@
       "typography": "الخطوط",
       "spacing": "المسافات",
       "radius": "الزوايا",
+      "motion": "الحركة",
       "components": "المكوّنات"
     },
     "counts": {
@@ -210,6 +211,15 @@
       "layoutDimensionsTitle": "أبعاد التخطيط",
       "radiusScaleTitle": "استدارة الزوايا",
       "pillLabel": "دائري كامل"
+    },
+    "motion": {
+      "heading": "الحركة",
+      "description": "المدد ومنحنيات التسارع والنوابض التي تأخذ منها كل حركة. اضغط «تشغيل» لترى كلًا منها يتحرك، ثم مرة أخرى لتعيده.",
+      "play": "تشغيل",
+      "reducedNote": "جهازك يطلب حركة أقل، لذا تبقى العينات ثابتة.",
+      "durationsTitle": "المدد",
+      "easingsTitle": "منحنيات التسارع",
+      "springsTitle": "النوابض"
     },
     "components": {
       "heading": "رموز المكوّنات",

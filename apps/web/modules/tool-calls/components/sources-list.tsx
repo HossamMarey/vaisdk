@@ -61,7 +61,7 @@ export const SourcesList = ({ sources, locale }: SourcesListProps) => {
                   <ItemActions className="shrink-0">
                     <ArrowUpRight
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 text-on-surface-muted transition-colors duration-150 group-hover/item:text-primary motion-reduce:transition-none rtl:-scale-x-100"
+                      className="size-3.5 shrink-0 text-on-surface-muted transition-colors duration-micro group-hover/item:text-primary motion-reduce:transition-none rtl:-scale-x-100"
                     />
                   </ItemActions>
                 ) : null}

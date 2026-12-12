@@ -91,7 +91,7 @@ export const SourceChip = ({
               event.preventDefault();
               setIsOpen(false);
             }}
-            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-citation px-xs font-label text-label leading-label font-medium tabular-nums text-on-citation no-underline transition-colors duration-150 hover:bg-accent hover:text-on-accent focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-citation px-xs font-label text-label leading-label font-medium tabular-nums text-on-citation no-underline transition-colors duration-micro hover:bg-accent hover:text-on-accent focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
           >
             {number}
           </a>

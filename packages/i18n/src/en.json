@@ -146,6 +146,7 @@
       "typography": "Typography",
       "spacing": "Spacing",
       "radius": "Radius",
+      "motion": "Motion",
       "components": "Components"
     },
     "counts": {
@@ -210,6 +211,15 @@
       "layoutDimensionsTitle": "Layout proportions",
       "radiusScaleTitle": "Corner radii",
       "pillLabel": "Pill"
+    },
+    "motion": {
+      "heading": "Motion",
+      "description": "The durations, easings and springs that every animation takes. Press Play to see each one move, and again to send it back.",
+      "play": "Play",
+      "reducedNote": "Your device asks for less motion, so the samples stay still.",
+      "durationsTitle": "Durations",
+      "easingsTitle": "Easings",
+      "springsTitle": "Springs"
     },
     "components": {
       "heading": "Component tokens",
