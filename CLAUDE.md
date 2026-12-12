@@ -16,23 +16,24 @@ Root scripts, created in Phase 1:
 
 - `pnpm dev`: run the web app
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`: type, lint and unit checks; see **Checks** for when each runs
+- `pnpm verify`: the local CI, every check in order (see **Checks**)
 - `pnpm test:browser`: build the web app and run its Playwright tests (`apps/web/e2e/`) in Chromium and WebKit; once per machine, first `pnpm --filter @sahm/web exec playwright install chromium webkit`
 - `pnpm gen:module <name>`: start every new feature Module
 - `pnpm brand:build`: regenerate brand tokens after editing `DESIGN.md`
 
 ## Checks
 
-CI is the gate for the full suites. `.github/workflows/ci.yml` runs typecheck, lint, `pnpm test` and `pnpm test:browser` (Chromium and WebKit) on every push to any branch. Locally, run only the fast checks that prove your change, push, and read the result with `gh run list --branch <branch>` / `gh run watch`.
+Checks run on this machine; GitHub CI is disabled (the free plan is too slow to gate work). `pnpm verify` is the local CI: brand build, typecheck, lint, `pnpm test` and `pnpm test:browser`, stopping at the first failure. Run the smallest check that proves a change, and the full gate only at the points below.
 
-| Who | When | Runs locally | Then |
-| --- | --- | --- | --- |
-| Implementer | before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest related --run <changed files>` | |
-| Implementer | once, before reporting done | each e2e spec the ticket adds or changes, in one browser: `pnpm build`, then `pnpm --filter @sahm/web exec playwright test e2e/<name>.e2e.ts --project=chromium` | push; report the branch's CI state |
-| Merger | after each merge | `pnpm typecheck`, `pnpm lint` | push; the integration branch's CI must go green |
-| Orchestrator | before a ticket merges, and before the PR goes ready | nothing | read CI for the pushed branch |
+| Who | When | Runs |
+| --- | --- | --- |
+| Implementer | before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest related --run <changed files>` |
+| Implementer | once, before reporting done | `pnpm test`, plus each e2e spec the ticket adds or changes, in one browser: `pnpm build`, then `pnpm --filter @sahm/web exec playwright test e2e/<name>.e2e.ts --project=chromium` |
+| Merger | after each merge | `pnpm typecheck`, `pnpm lint`; also `pnpm test` unless the merged tree equals the tested branch (`git diff --stat <branch> HEAD` is empty) |
+| Orchestrator | once, before the PR goes ready (after the review fixes) | `pnpm verify` on the integration branch |
 
-- **Full suites run locally only to debug a CI failure,** and then only the failing test: `pnpm vitest run <file> -t "<name>"` or `playwright test <file> -g "<name>"`. Only one `next build` or Playwright run per worktree at a time; two builds in one worktree corrupt `.next`.
-- **Flaky tests.** A test that fails in CI and passes on a rerun with no change is flaky. Rerun the failed job (`gh run rerun <id> --failed`), name the test in your report, and file an issue for it.
+- **One browser suite at a time.** Only one `pnpm test:browser` or `pnpm verify` runs on the machine at once; parallel suites slow every page until tests time out, and two `next build`s in one worktree corrupt `.next`.
+- **Flaky tests.** A test that fails and then passes alone with no change is flaky. Rerun only that test (`pnpm vitest run <file> -t "<name>"` or `playwright test <file> -g "<name>"`), name it in your report, and file an issue. Never rerun a whole suite to clear a flake.
 - **Static checks first.** When a class of bug slips past the checks, add a lint rule or a type for it in the same PR, or file an issue when it needs a new dependency.
 
 ## Hard rules
