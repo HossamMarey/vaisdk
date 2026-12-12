@@ -370,3 +370,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the families named in `typography` of `DESIGN.md` (Latin, Arabic and mono) load through `next/font/google` in `apps/web/config/brand-fonts.const.ts`, which Next.js downloads at build time and serves from Sahm's own address. Each loader sets a `--font-family-<name>` variable on `<html>`, and the generated `theme.css` reads every `--font-*` family through that variable, with the Brand name as its fallback. The Google Fonts `<link>` tags and the two Google hosts in the Content-Security-Policy are gone. A test fails when a family or weight in the Brand tokens has no loader. The body takes the Arabic font by `body:lang(ar)`, not by `[dir="rtl"]`.
 - **Why:** no request to a third party, so no extra hosts in the policy and no font arriving after the first paint. `next/font` preloads the files and writes a fallback fitted to each font's size, which the variable brings in, so a late font doesn't move the text. The variable keeps the Brand name in `DESIGN.md` and the generated CSS the one source of the family, with no second font list in the app.
 - **Alternatives:** keep the `<link>` tags; rejected, they cost two hosts in the policy and a visible swap. Write the `next/font` family names into the CSS by hand; rejected, a rebrand would then change `DESIGN.md` and the CSS separately.
+
+## Checks run with a few workers
+
+- **Decision:** `pnpm test` uses at most 4 Vitest workers, and never more than one per thread but one. `vitest.config.ts` declares each workspace under `apps/` and `packages/` as a project and sets the number on each. `pnpm test:browser` keeps 4 Playwright workers, 2 in CI, and only one browser suite runs on a machine at once.
+- **Why:** Vitest takes every thread but one by default, so a few worktrees checking at once ran several times as many workers as the machine has threads, and slow tests timed out. On an 8-core, 16-thread machine the slowest tests took a third to a half as long with 4 workers as with 15. The price is that one run on an idle machine takes about twice as long, 130 to 165s against 70 to 95s. A 4-thread CI runner gets 3, which is what Vitest gave it already.
+- **Alternatives:** `maxWorkers` on the root config alone; it does nothing, a project doesn't take it. `VITEST_MAX_WORKERS` set by the config; rejected, it also overrides `--maxWorkers` on the command line. A `vitest.config.ts` with the number in every workspace; rejected, four new files for packages that need no config.
+
+## React's two classic hooks rules, as errors
+
+- **Decision:** lint runs `rules-of-hooks` and `exhaustive-deps` from `eslint-plugin-react-hooks` as errors on the apps and packages, except browser tests, where `use` is Playwright's.
+- **Why:** a hook called after an early return crashed a page (#90), and types can't catch it. There was one `exhaustive-deps` violation, so it needs no softer level.
+- **Alternatives:** the plugin's `recommended` preset; rejected, it adds the React Compiler's rules, and Sahm isn't built with the compiler.
+
+## Some chat tests leave highlighting off
+
+- **Decision:** in `markdown.test.tsx`, the chat screen's long Answer test replaces `highlightCode` with one that highlights nothing. The "code blocks" tests use the real one.
+- **Why:** Shiki compiles its patterns on first use, which was nearly half of that test, and it asserts nothing about colors.
+- **Alternatives:** a longer timeout; rejected, it was already the longest in the file. Stream a shorter Answer; rejected, the long Answer all the way through is what the test is for.

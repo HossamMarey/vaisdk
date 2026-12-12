@@ -13,23 +13,19 @@ interface SourcesProviderProps {
   children: ReactNode;
 }
 
-const getSourcesKey = (sources: readonly SourceLink[]): string =>
-  sources
-    .map(
-      (source) =>
-        `${source.id}\0${source.url}\0${source.title}\0${source.snippet ?? ""}`,
-    )
-    .join("\n");
-
 /** Supplies an Answer's combined Sources to inline Citation chips without changing `components`. */
 export const SourcesProvider = ({
   sources,
   locale,
   children,
 }: SourcesProviderProps) => {
-  const sourcesKey = getSourcesKey(sources);
-  // Keep the context value stable while text streams and Sources don't change.
-  const value = useMemo(() => ({ sources, locale }), [sourcesKey, locale]);
+  // As text, equal Sources are one value, so the context's value stays the same
+  // object while text streams and Sources don't change.
+  const sourcesKey = JSON.stringify(sources);
+  const value = useMemo(
+    () => ({ sources: JSON.parse(sourcesKey) as SourceLink[], locale }),
+    [sourcesKey, locale],
+  );
 
   return <SourcesContext value={value}>{children}</SourcesContext>;
 };
