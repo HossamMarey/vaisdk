@@ -16,8 +16,10 @@ import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import { useComposerEditor } from "../hooks/use-composer-editor";
+import type { ComposerCaret } from "../types/composer-caret.interface";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getLineDirs } from "../utils/get-line-dirs.util";
+import { indexLines } from "../utils/index-lines.util";
 import { isImeKey } from "../utils/is-ime-key.util";
 import { readTextProse } from "../utils/read-text-prose.util";
 
@@ -30,6 +32,10 @@ interface DraftFieldProps {
   onTextChange: (text: string) => void;
   /** Offered each key first. True means it was dealt with. */
   onKeyDown: (event: KeyboardEvent) => boolean;
+  /** For each edit the person makes, which `setText` isn't. */
+  onTyping: () => void;
+  /** Where the caret is, whenever that may have changed. */
+  onCaretChange: (caret: ComposerCaret) => void;
 }
 
 const TEXT_CLASS =
@@ -48,6 +54,8 @@ export const DraftField = ({
   text,
   onTextChange,
   onKeyDown,
+  onTyping,
+  onCaretChange,
 }: DraftFieldProps) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -88,6 +96,8 @@ export const DraftField = ({
     getInheritedDir: () => uiDirRef.current,
     onTextChange,
     onKeyDown: handleKeyDown,
+    onTyping,
+    onCaretChange,
   });
 
   // The plain box has one direction: its first line's, as the editor will give
@@ -98,6 +108,21 @@ export const DraftField = ({
 
   // A language switch changes the direction lines start from, with no edit.
   useLayoutEffect(() => editor?.redraw(), [editor, uiDir]);
+
+  /** The editor reports its own caret, so this is only for the plain box. */
+  const reportBoxCaret = () => {
+    const box = textareaRef.current;
+
+    if (box) {
+      const dirs = getLineDirs(readTextProse(box.value), { inherited: uiDir });
+      const line = indexLines(box.value).lineAt(box.selectionStart);
+
+      onCaretChange({ direction: dirs[line] ?? uiDir });
+    }
+  };
+  const reportChangedBox = useEffectEvent(reportBoxCaret);
+  // Once the editor is in, the box is gone.
+  useLayoutEffect(() => reportChangedBox(), [text, uiDir]);
 
   useImperativeHandle(
     ref,
@@ -139,7 +164,12 @@ export const DraftField = ({
           lang={getDirLang(boxDir)}
           rows={2}
           value={text}
-          onChange={(event) => onTextChange(event.target.value)}
+          onChange={(event) => {
+            onTextChange(event.target.value);
+            onTyping();
+          }}
+          // The caret also moves with no edit.
+          onSelect={reportBoxCaret}
           onKeyDown={(event) => handleKeyDown(event.nativeEvent)}
           onCompositionStart={() => {
             isComposingRef.current = true;

@@ -50,10 +50,14 @@ export const useComposerEditor = ({
   getInheritedDir,
   onTextChange,
   onKeyDown,
+  onTyping,
+  onCaretChange,
 }: UseComposerEditorOptions): UseComposerEditorResult => {
   const [editor, setEditor] = useState<ComposerEditor>();
   const handleTextChange = useEffectEvent(onTextChange);
   const handleKeyDown = useEffectEvent(onKeyDown);
+  const handleTyping = useEffectEvent(onTyping);
+  const handleCaretChange = useEffectEvent(onCaretChange);
   const getBoxOptions = useEffectEvent(() => ({
     attributes,
     paragraphClass,
@@ -92,6 +96,8 @@ export const useComposerEditor = ({
         selection: readSelection(textarea),
         onTextChange: (text) => handleTextChange(text),
         onKeyDown: (event) => handleKeyDown(event),
+        onTyping: () => handleTyping(),
+        onCaretChange: (caret) => handleCaretChange(caret),
       });
       if (hasFocus) {
         created.focus();

@@ -18,6 +18,7 @@ import {
   ModelEffortPickers,
   useAiSettings,
 } from "@/modules/ai-settings";
+import { createMascotSignals, type MascotSignals } from "@/modules/mascot";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { useFind } from "../hooks/use-find";
@@ -49,13 +50,15 @@ interface ChatScreenProps {
   locale: Locale;
   /** The Conversation the screen opens on. Left out, it opens empty. */
   initialMessages?: ChatMessage[];
+  /** Where the Mascot is told things. Left out, the screen makes its own. */
+  mascotSignals?: MascotSignals;
 }
 
 /**
  * It follows only which Messages there are and how the latest request is going,
  * so text arriving in an Answer doesn't render it again.
  */
-const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
+const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
   // From the provider, not the route: the switcher changes it in place.
   const locale = useLocale();
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
@@ -90,6 +93,7 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
 
     return created;
   });
+  const [mascot] = useState(() => mascotSignals ?? createMascotSignals());
   // Leaving the screen ends the request.
   useEffect(() => () => void chat.stop(), [chat]);
   const status = useChatSelector(chat, (current) => current.status);
@@ -326,6 +330,7 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
               stopLabel={t("stopLabel")}
               isAnswering={isAnswering}
               draftRef={draftRef}
+              mascot={mascot}
               edit={
                 editing.edit
                   ? {

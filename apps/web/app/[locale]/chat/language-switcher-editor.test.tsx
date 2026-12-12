@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
 import { saveDemoSettings } from "./saved-settings";
+import { stubEditorLayout } from "./stub-editor-layout";
 
 // The other tests type in the plain box; this one needs the real editor.
 vi.unmock("@/modules/chat/services/load-composer-editor.service");
@@ -19,12 +20,7 @@ const readLines = () =>
 
 beforeEach(() => {
   saveDemoSettings();
-  // jsdom has no layout, which ProseMirror asks about as it follows the cursor.
-  const noRects = () => [] as unknown as DOMRectList;
-  Range.prototype.getClientRects = noRects;
-  Range.prototype.getBoundingClientRect = () => new DOMRect();
-  Object.assign(Text.prototype, { getClientRects: noRects });
-  document.elementFromPoint = () => null;
+  stubEditorLayout();
 });
 
 afterEach(() => {
