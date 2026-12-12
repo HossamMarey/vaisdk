@@ -14,7 +14,8 @@
     "typecheck": "pnpm --recursive run typecheck",
     "lint": "eslint --max-warnings 0 . && prettier --check .",
     "test": "vitest run",
-    "test:browser": "pnpm --filter @sahm/web test:browser"
+    "test:browser": "pnpm --filter @sahm/web test:browser",
+    "verify": "pnpm brand:build && pnpm typecheck && pnpm lint && pnpm test && pnpm test:browser"
   },
   "prettier": "@sahm/config/prettier",
   "devDependencies": {
