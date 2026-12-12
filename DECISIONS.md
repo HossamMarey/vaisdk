@@ -334,3 +334,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `ui/shadcn-only` rejects `<button>`, `<input>`, `<textarea>`, `<select>`, `<label>` and `<table>`, and imports from `radix-ui` or `@radix-ui/*`, in `apps/web`. It skips `common/components/ui/`, unit and browser tests (`*.test.*`, `*.e2e.ts`) and `vitest.setup.ts`. Its message names the component to use. It doesn't apply to the mobile app, and it checks JSX elements only, not `createElement("button")`.
 - **Why:** after the shadcn replacements (#67), a hand-built control is the one way the old duplication comes back. A rule named `ui/…` rather than `sahm/…` because ESLint rejects a second `sahm` plugin object.
 - **Alternatives:** `no-restricted-syntax` selectors; rejected, no way to name what to use per element.
+
+## Checks run with a few workers
+
+- **Decision:** `pnpm test` uses at most 4 Vitest workers, and never more than one per thread but one (`vitest.config.ts`). `pnpm test:browser` keeps 4 Playwright workers, 2 in CI, and only one browser suite runs on a machine at once.
+- **Why:** Vitest takes every thread but one by default, so a few worktrees checking at once ran several times as many workers as the machine has threads, and slow tests timed out. On an 8-core, 16-thread machine the whole suite took about 70s with 15 workers, 85s with 8 and 130s with 4, and the slowest tests took 1.6 to 1.8 times as long with 8 as with 4. A 4-thread CI runner gets 3, which is what Vitest gave it already.
+- **Alternatives:** half the threads, or a percentage; rejected, it still grows with the machine, not with how many worktrees share it. `VITEST_MAX_WORKERS` in each worktree; rejected, every agent would have to remember it.
+
+## React's two classic hooks rules, as errors
+
+- **Decision:** lint runs `rules-of-hooks` and `exhaustive-deps` from `eslint-plugin-react-hooks` as errors on the apps and packages, except browser tests, where `use` is Playwright's.
+- **Why:** a hook called after an early return crashed a page (#90), and types can't catch it. There was one `exhaustive-deps` violation, so it needs no softer level.
+- **Alternatives:** the plugin's `recommended` preset; rejected, it adds the React Compiler's rules, and Sahm isn't built with the compiler.
+
+## Some chat tests leave highlighting off
+
+- **Decision:** in `markdown.test.tsx`, the chat screen's long Answer test replaces `highlightCode` with one that highlights nothing. The "code blocks" tests use the real one.
+- **Why:** Shiki compiles its patterns on first use, which was nearly half of that test, and it asserts nothing about colors.
+- **Alternatives:** a longer timeout; rejected, it was already the longest in the file. Stream a shorter Answer; rejected, the long Answer all the way through is what the test is for.
