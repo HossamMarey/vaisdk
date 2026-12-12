@@ -19,6 +19,19 @@ import { createChatTestServer } from "../../api/chat/chat-test-server";
 import ChatPage from "./page";
 import { saveDemoSettings } from "./saved-settings";
 
+/** Highlighting is compiled on first use, which costs seconds in jsdom. */
+const highlighting = vi.hoisted(() => ({ isOff: false }));
+
+vi.mock("@/lib/shiki.lib", async (importOriginal) => {
+  const shiki = await importOriginal<typeof import("@/lib/shiki.lib")>();
+
+  return {
+    ...shiki,
+    highlightCode: (...args: Parameters<typeof shiki.highlightCode>) =>
+      highlighting.isOff ? Promise.resolve(null) : shiki.highlightCode(...args),
+  };
+});
+
 const LABELS = {
   en: { composer: "Message", answer: "Answer", send: "Send" },
   ar: { composer: "الرسالة", answer: "الإجابة", send: "إرسال" },
@@ -31,18 +44,25 @@ const openChat = async (options?: Options, locale: "en" | "ar" = "en") => {
   vi.stubGlobal("fetch", server.fetch);
   render(await ChatPage({ params: Promise.resolve({ locale }) }));
   const user = userEvent.setup();
-  const ask = (text: string) =>
-    user.type(
+  /** Pasted, not typed: a draft redraws the screen at every keystroke. */
+  const ask = async (text: string) => {
+    await user.click(
       screen.getByRole("textbox", { name: LABELS[locale].composer }),
-      `${text}{Enter}`,
     );
+    await user.paste(text);
+    await user.keyboard("{Enter}");
+  };
   const getAnswer = () =>
     screen.getByRole("article", { name: LABELS[locale].answer });
-  /** Waits for the whole Answer: Copy is offered once it has ended. */
+  /**
+   * Waits for the whole Answer: Copy is offered once it has ended. It's found
+   * by its label because the wait looks again at every token, and a query by
+   * role works out the role of every element on the page each time.
+   */
   const waitForEnd = () =>
-    screen.findByRole(
-      "button",
-      { name: locale === "en" ? "Copy" : "نسخ" },
+    screen.findByLabelText(
+      locale === "en" ? "Copy" : "نسخ",
+      {},
       { timeout: 10_000 },
     );
 
@@ -82,6 +102,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  highlighting.isOff = false;
 });
 
 describe("a formatted Answer", () => {
@@ -106,6 +127,8 @@ describe("a formatted Answer", () => {
   });
 
   it("formats the long Answer all the way through", async () => {
+    // Its code is highlighted in the "code blocks" tests.
+    highlighting.isOff = true;
     const { ask, getAnswer, waitForEnd } = await openChat({
       chooseAnswer: () => ({ answer: LONG_ANSWER, isExactMatch: true }),
     });
