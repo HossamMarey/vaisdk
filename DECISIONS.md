@@ -337,9 +337,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## Checks run with a few workers
 
-- **Decision:** `pnpm test` uses at most 4 Vitest workers, and never more than one per thread but one (`vitest.config.ts`). `pnpm test:browser` keeps 4 Playwright workers, 2 in CI, and only one browser suite runs on a machine at once.
-- **Why:** Vitest takes every thread but one by default, so a few worktrees checking at once ran several times as many workers as the machine has threads, and slow tests timed out. On an 8-core, 16-thread machine the whole suite took about 70s with 15 workers, 85s with 8 and 130s with 4, and the slowest tests took 1.6 to 1.8 times as long with 8 as with 4. A 4-thread CI runner gets 3, which is what Vitest gave it already.
-- **Alternatives:** half the threads, or a percentage; rejected, it still grows with the machine, not with how many worktrees share it. `VITEST_MAX_WORKERS` in each worktree; rejected, every agent would have to remember it.
+- **Decision:** `pnpm test` uses at most 4 Vitest workers, and never more than one per thread but one. `vitest.config.ts` declares each workspace under `apps/` and `packages/` as a project and sets the number on each. `pnpm test:browser` keeps 4 Playwright workers, 2 in CI, and only one browser suite runs on a machine at once.
+- **Why:** Vitest takes every thread but one by default, so a few worktrees checking at once ran several times as many workers as the machine has threads, and slow tests timed out. On an 8-core, 16-thread machine the slowest tests took a third to a half as long with 4 workers as with 15. The price is that one run on an idle machine takes about twice as long, 130 to 165s against 70 to 95s. A 4-thread CI runner gets 3, which is what Vitest gave it already.
+- **Alternatives:** `maxWorkers` on the root config alone; it does nothing, a project doesn't take it. `VITEST_MAX_WORKERS` set by the config; rejected, it also overrides `--maxWorkers` on the command line. A `vitest.config.ts` with the number in every workspace; rejected, four new files for packages that need no config.
 
 ## React's two classic hooks rules, as errors
 
