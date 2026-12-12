@@ -90,6 +90,30 @@ for (const locale of ["en", "ar"] as const) {
     );
   });
 
+  test(`asking for less motion mid-move puts every sample at its end in /${locale}`, async ({
+    page,
+  }) => {
+    const section = await openMotion(page, locale);
+    const start = await getX(page, "spring-flight");
+
+    await section.getByRole("button", { name: play }).click();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // Two frames to take the change in, far less than the spring needs.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+
+    // A CSS transition that is dropped is at its end, so it marks where that is.
+    const end = await getX(page, "duration-hero");
+    expect((end - start) * way).toBeGreaterThan(50);
+    for (const token of ["spring-snappy", "spring-gentle", "spring-flight"]) {
+      expect(await getX(page, token), token).toBeCloseTo(end, 0);
+    }
+  });
+
   test(`the samples stay still under reduced motion in /${locale}`, async ({
     page,
   }) => {

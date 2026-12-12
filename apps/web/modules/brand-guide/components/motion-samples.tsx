@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { motionTokens } from "@sahm/brand/motion";
 
 import { Button } from "@/common/components/ui/button";
+import { useReducedMotion } from "@/common/hooks/use-reduced-motion";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
@@ -87,6 +88,8 @@ export const MotionSamples = ({
   labels,
 }: MotionSamplesProps) => {
   const [isPlayed, setIsPlayed] = useState(false);
+  // CSS stops its own transitions; a spring already on its way has to be told.
+  const isMotionReduced = useReducedMotion();
   const isRtl = LOCALE_DIRECTIONS[locale] === "rtl";
   const moved = isPlayed && "translate-x-full rtl:-translate-x-full";
 
@@ -171,6 +174,8 @@ export const MotionSamples = ({
         {springs.map((token) => (
           <Row key={token.name} {...token}>
             <motion.span
+              // Mounted anew, it starts where it was heading.
+              key={isMotionReduced ? "still" : "moving"}
               className={MOVER}
               initial={false}
               animate={{ x: isPlayed ? (isRtl ? "-100%" : "100%") : "0%" }}
