@@ -6,6 +6,8 @@ import {
   type ReactNode,
   type RefObject,
   useCallback,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -14,6 +16,7 @@ import {
   InputGroupAddon,
 } from "@/common/components/ui/input-group";
 import { cn } from "@/common/utils/cn.util";
+import type { MascotSignals } from "@/modules/mascot";
 
 import { FIELD_FRAME_FOCUS_CLASS } from "../constants/field-frame.const";
 import { usePromptHistory } from "../hooks/use-prompt-history";
@@ -32,6 +35,8 @@ interface ComposerProps {
   isAnswering: boolean;
   /** Reads, sets and focuses the draft from outside. */
   draftRef: RefObject<ComposerDraft | null>;
+  /** Told of focus, typing and the caret, never of the text. */
+  mascot: MascotSignals;
   /** Set while the composer holds something being edited. */
   edit?: ComposerEdit | undefined;
   /** Optional controls shown on the inline-start side of the composer toolbar. */
@@ -62,6 +67,7 @@ export const Composer = ({
   stopLabel,
   isAnswering,
   draftRef,
+  mascot,
   edit,
   controls,
   getPrompts,
@@ -76,9 +82,18 @@ export const Composer = ({
     (text: string) => {
       noteText(text);
       setDraft(text);
+      mascot.setEmpty(text.trim() === "");
     },
-    [noteText],
+    [noteText, mascot],
   );
+
+  const formRef = useRef<HTMLFormElement>(null);
+  // Focus given before React started fired no `onFocus`.
+  useLayoutEffect(() => {
+    if (formRef.current?.contains(document.activeElement)) {
+      mascot.setFocused(true);
+    }
+  }, [mascot]);
 
   /** Sends the draft as it is. One that is only spaces stays. */
   const handleSend = () => {
@@ -123,9 +138,17 @@ export const Composer = ({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => {
         event.preventDefault();
         handleSend();
+      }}
+      onFocus={() => mascot.setFocused(true)}
+      onBlur={(event) => {
+        // Moving within the composer isn't leaving it.
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          mascot.setFocused(false);
+        }
       }}
     >
       <InputGroup
@@ -158,6 +181,8 @@ export const Composer = ({
           text={draft}
           onTextChange={handleTextChange}
           onKeyDown={handleKeyDown}
+          onTyping={mascot.noteTyping}
+          onCaretChange={mascot.setCaret}
         />
         <InputGroupAddon
           align="block-end"

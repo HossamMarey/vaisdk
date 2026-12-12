@@ -13,10 +13,11 @@ import { UndoRedo } from "@tiptap/extensions";
 import { splitBlock } from "@tiptap/pm/commands";
 import { Fragment, type Schema, Slice } from "@tiptap/pm/model";
 import { EditorState, Plugin, TextSelection } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import { getDirLang, type TextDir } from "@sahm/shared";
 
+import type { ComposerCaret } from "../types/composer-caret.interface";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { getLineDirs } from "../utils/get-line-dirs.util";
 import { isImeKey } from "../utils/is-ime-key.util";
@@ -51,6 +52,10 @@ export interface ComposerEditorOptions {
   onTextChange: (text: string) => void;
   /** Offered each key first. True means it was dealt with. */
   onKeyDown: (event: KeyboardEvent) => boolean;
+  /** For each edit the person makes, which `setText` isn't. */
+  onTyping: () => void;
+  /** Where the caret is, whenever that may have changed. */
+  onCaretChange: (caret: ComposerCaret) => void;
 }
 
 const toParagraphs = (text: string) =>
@@ -113,6 +118,52 @@ const LineDirection = Extension.create<{ getInheritedDir: () => TextDir }>({
   },
 });
 
+const readCaret = (view: EditorView): ComposerCaret => {
+  const { dom } = view;
+  const { doc, selection } = view.state;
+  // Everything being selected puts the head past the last line, so it's taken
+  // back to that line's end.
+  const head = Math.min(selection.head, doc.content.size - 1);
+  const line = dom.children[doc.resolve(head).index(0)];
+  const direction = line?.getAttribute("dir") === "rtl" ? "rtl" : "ltr";
+  const { left, width } = dom.getBoundingClientRect();
+
+  // Nothing is laid out, so there's nowhere to measure from.
+  if (width === 0) {
+    return { direction };
+  }
+  const x = (view.coordsAtPos(head).left - left) / width;
+
+  return { direction, x: Math.min(1, Math.max(0, x)) };
+};
+
+/**
+ * Reports the caret after anything that may have moved it: an edit, a new
+ * selection, a new draft or `redraw`. The view has drawn each line's direction
+ * by then.
+ */
+const CaretReport = Extension.create<{
+  onCaretChange: (caret: ComposerCaret) => void;
+}>({
+  name: "caretReport",
+  addProseMirrorPlugins() {
+    const { onCaretChange } = this.options;
+
+    const report = (view: EditorView) => onCaretChange(readCaret(view));
+
+    return [
+      new Plugin({
+        // A new draft makes this view afresh, with no update to follow.
+        view: (view) => {
+          report(view);
+
+          return { update: report };
+        },
+      }),
+    ];
+  },
+});
+
 /** The place in the document of a place in its text. */
 const toPosition = (text: string, offset: number) =>
   // Each paragraph opens and closes, which takes one more than a line break.
@@ -127,6 +178,8 @@ export const createComposerEditor = ({
   getInheritedDir,
   onTextChange,
   onKeyDown,
+  onTyping,
+  onCaretChange,
 }: ComposerEditorOptions): ComposerEditor => {
   const editor = new Editor({
     element,
@@ -138,6 +191,7 @@ export const createComposerEditor = ({
       UndoRedo,
       LineDirection.configure({ getInheritedDir }),
       LiveMarkdown,
+      CaretReport.configure({ onCaretChange }),
     ],
     // Its own style sheet turns ligatures off, which breaks Arabic.
     injectCSS: false,
@@ -184,7 +238,10 @@ export const createComposerEditor = ({
         },
       },
     },
-    onUpdate: () => onTextChange(getText()),
+    onUpdate: () => {
+      onTextChange(getText());
+      onTyping();
+    },
   });
 
   const getText = () => readEditorText(editor.state.doc);

@@ -18,12 +18,14 @@ import {
   ModelEffortPickers,
   useAiSettings,
 } from "@/modules/ai-settings";
+import { createMascotSignals, type MascotSignals } from "@/modules/mascot";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { useFind } from "../hooks/use-find";
 import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { useKeyboardInset } from "../hooks/use-keyboard-inset";
 import { useMessageEdit } from "../hooks/use-message-edit";
+import { usePublishMascotSignals } from "../hooks/use-publish-mascot-signals";
 import { createChatTransport } from "../services/chat-transport.service";
 import { keepComposerOpen } from "../services/keep-composer-open.service";
 import { sendNextQueued } from "../services/send-next-queued.service";
@@ -49,13 +51,15 @@ interface ChatScreenProps {
   locale: Locale;
   /** The Conversation the screen opens on. Left out, it opens empty. */
   initialMessages?: ChatMessage[];
+  /** Where the Mascot is told things. Left out, the screen makes its own. */
+  mascotSignals?: MascotSignals;
 }
 
 /**
  * It follows only which Messages there are and how the latest request is going,
  * so text arriving in an Answer doesn't render it again.
  */
-const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
+const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
   // From the provider, not the route: the switcher changes it in place.
   const locale = useLocale();
   const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
@@ -90,6 +94,8 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
 
     return created;
   });
+  const [mascot] = useState(() => mascotSignals ?? createMascotSignals());
+  usePublishMascotSignals(mascot, chat, locale);
   // Leaving the screen ends the request.
   useEffect(() => () => void chat.stop(), [chat]);
   const status = useChatSelector(chat, (current) => current.status);
@@ -140,6 +146,7 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
     void chat.regenerate();
   };
   const handleSend = (text: string) => {
+    mascot.send();
     // Asked of the Chat itself: an Answer may have ended since the last render.
     if (chat.status === "submitted" || chat.status === "streaming") {
       queue.getState().add(text);
@@ -161,6 +168,7 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
     }
     // Sending an edited Message is sending one. Saving a Queued message isn't.
     if (edit.target === "sent") {
+      mascot.send();
       setHasAutoRetried(false);
       followScroll.resume();
     }
@@ -326,6 +334,7 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
               stopLabel={t("stopLabel")}
               isAnswering={isAnswering}
               draftRef={draftRef}
+              mascot={mascot}
               edit={
                 editing.edit
                   ? {
