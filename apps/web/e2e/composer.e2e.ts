@@ -26,6 +26,7 @@ const LOCALES = {
     send: "Send",
     typed: ["  Is **this** `exact`?  ", "- first item", "", "the end  "],
     early: "typed before the editor",
+    plain: ["one", "two", "three"],
     settings: "AI settings",
   },
   ar: {
@@ -34,6 +35,7 @@ const LOCALES = {
     send: "إرسال",
     typed: ["  هل **هذا** `مطابق` تمامًا؟  ", "- العنصر الأول", "", "النهاية  "],
     early: "كتبت هذا قبل المحرر",
+    plain: ["واحد", "اثنان", "ثلاثة"],
     settings: "إعدادات الذكاء الاصطناعي",
   },
 };
@@ -127,7 +129,9 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
       const composer = await openEditor(page, locale, copy);
       await composer.click();
       await page.keyboard.type("[]");
-      await page.keyboard.press("ArrowLeft");
+      // "[]" has no letters, so it runs the way the page does: back is leftwards
+      // in English and rightwards in Arabic.
+      await page.keyboard.press(locale === "ar" ? "ArrowRight" : "ArrowLeft");
       const [first, , , last] = copy.typed;
 
       await pasteFromElsewhere(
@@ -393,7 +397,8 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
         });
 
       await composer.click();
-      await typeLines(page, ["one", "two", "three"]);
+      // In the page's own language: the plain box has one direction for all of it.
+      await typeLines(page, copy.plain);
       // The focus ring fades in.
       await page.waitForTimeout(500);
       const before = await readLook();
