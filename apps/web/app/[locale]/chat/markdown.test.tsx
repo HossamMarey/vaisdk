@@ -242,7 +242,11 @@ describe("math in an Answer", () => {
       await waitForEnd();
       const islands = getAnswer().querySelectorAll("[data-math]");
 
-      expect(getAnswer().getAttribute("lang")).toBe("ar");
+      expect(
+        getAnswer()
+          .querySelector("[data-markdown-block]")
+          ?.getAttribute("lang"),
+      ).toBe("ar");
       expect(islands).toHaveLength(2);
       for (const island of islands) {
         expect(island.getAttribute("dir")).toBe("ltr");
@@ -272,14 +276,15 @@ describe("a formatted Answer's direction", () => {
       await ask("Go");
       await waitForEnd();
 
-      // They take the Message's direction, so none sets its own.
-      expect(getAnswer().getAttribute("dir")).toBe("auto");
-      expect(getAnswer().getAttribute("lang")).toBe("ar");
+      // They take their Block's direction, so none sets its own.
       for (const selector of ["ul", "blockquote", "table"]) {
         const element = getAnswer().querySelector(selector);
+        const block = element?.closest("[data-markdown-block]");
 
         expect(element).not.toBeNull();
-        expect(element?.closest("[dir]")).toBe(getAnswer());
+        expect(element?.closest("[dir]")).toBe(block);
+        expect(block?.getAttribute("dir")).toBe("rtl");
+        expect(block?.getAttribute("lang")).toBe("ar");
       }
     },
   );
@@ -489,9 +494,12 @@ describe("tables in a formatted Answer", () => {
     });
     const table = within(region).getByRole("table");
 
-    // Inherits RTL from the Arabic Answer instead of overriding direction.
-    expect(table.closest("[dir]")).toBe(getAnswer());
-    expect(getAnswer().getAttribute("lang")).toBe("ar");
+    // Inherits RTL from its Arabic Block instead of overriding direction.
+    const block = table.closest("[data-markdown-block]");
+
+    expect(table.closest("[dir]")).toBe(block);
+    expect(block?.getAttribute("dir")).toBe("rtl");
+    expect(block?.getAttribute("lang")).toBe("ar");
 
     const copyTable = within(getAnswer()).getByRole("button", {
       name: "نسخ الجدول",

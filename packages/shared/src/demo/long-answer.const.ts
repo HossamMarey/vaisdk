@@ -215,14 +215,14 @@ export function followBottom(scroller: HTMLElement, content: HTMLElement) {
 
 ## Two writing directions in one conversation
 
-A bilingual chat has a twist: the interface may be in Arabic while one answer is in English, or the other way round. Set the direction on each message from its own content:
+A bilingual chat has a twist: the interface may be in Arabic while one answer is in English, or the other way round. Set the direction on each paragraph from its own content:
 
 \`\`\`html
-<article dir="auto">مرحبًا! كيف أساعدك اليوم؟</article>
-<article dir="auto">Hello! How can I help you today?</article>
+<p dir="rtl" lang="ar">React هو مكتبة لبناء الواجهات.</p>
+<p dir="ltr" lang="en">Hello! How can I help you today?</p>
 \`\`\`
 
-With \`dir="auto"\` the browser looks at the first letter that has a clear direction and uses that. Code, math and diagrams are the exception: they always read left to right, even in the middle of an Arabic answer.
+The browser's own \`dir="auto"\` looks only at the first letter that has a clear direction, so the Arabic sentence above, which opens with "React", would read left to right. Sahm counts words instead: a paragraph takes the direction most of its first words have, and a tie goes to the first letter, so that same sentence reads right to left. Sahm sets \`dir\` and \`lang\` on each paragraph itself. Code, math and diagrams are the exception: they always read left to right, even in the middle of an Arabic answer.
 
 \`\`\`css
 pre,

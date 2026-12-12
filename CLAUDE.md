@@ -22,17 +22,17 @@ Root scripts, created in Phase 1:
 
 ## Checks
 
-Run the smallest check that proves the change. The full suites run once per merge, not once per commit.
+CI is the gate for the full suites. `.github/workflows/ci.yml` runs typecheck, lint, `pnpm test` and `pnpm test:browser` (Chromium and WebKit) on every push to any branch. Locally, run only the fast checks that prove your change, push, and read the result with `gh run list --branch <branch>` / `gh run watch`.
 
-| Who | When | Runs |
-| --- | --- | --- |
-| Implementer | before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest related --run <changed files>` |
-| Implementer | once, before reporting done | `pnpm test`, plus each e2e spec the ticket adds or changes: `pnpm build`, then `pnpm --filter @sahm/web exec playwright test e2e/<name>.e2e.ts` |
-| Merger | after each merge | `pnpm typecheck` and `pnpm lint` when the merged tree equals the tested branch (`git diff --stat <branch> HEAD` is empty); otherwise also `pnpm test` |
-| Integration branch | after the last merge of a wave, and after the review fixes | `pnpm test:browser` |
+| Who | When | Runs locally | Then |
+| --- | --- | --- | --- |
+| Implementer | before each commit | `pnpm typecheck`, `pnpm lint`, `pnpm vitest related --run <changed files>` | |
+| Implementer | once, before reporting done | each e2e spec the ticket adds or changes, in one browser: `pnpm build`, then `pnpm --filter @sahm/web exec playwright test e2e/<name>.e2e.ts --project=chromium` | push; report the branch's CI state |
+| Merger | after each merge | `pnpm typecheck`, `pnpm lint` | push; the integration branch's CI must go green |
+| Orchestrator | before a ticket merges, and before the PR goes ready | nothing | read CI for the pushed branch |
 
-- **One browser suite at a time.** Only one `pnpm test:browser` runs on the machine at once; parallel suites slow every page until tests time out, and two `next build`s in one worktree corrupt `.next`. Implementers run only their own specs; the orchestrator schedules the full suite.
-- **Flaky tests.** A test that fails and then passes with no change is flaky. Rerun that test alone, name it in your report, and file an issue for it. Clear a flake by rerunning the one test, never the whole suite.
+- **Full suites run locally only to debug a CI failure,** and then only the failing test: `pnpm vitest run <file> -t "<name>"` or `playwright test <file> -g "<name>"`. Only one `next build` or Playwright run per worktree at a time; two builds in one worktree corrupt `.next`.
+- **Flaky tests.** A test that fails in CI and passes on a rerun with no change is flaky. Rerun the failed job (`gh run rerun <id> --failed`), name the test in your report, and file an issue for it.
 - **Static checks first.** When a class of bug slips past the checks, add a lint rule or a type for it in the same PR, or file an issue when it needs a new dependency.
 
 ## Hard rules

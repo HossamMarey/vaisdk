@@ -12,5 +12,5 @@ export type {
   MarkdownComponents,
   MarkdownElementProps,
 } from "./types/markdown-components.types";
+export { getBlockDirs } from "./utils/get-block-dirs.util";
 export { clearParseCache } from "./utils/parse-cache.util";
-export { findFirstProseLetter } from "./utils/find-first-prose-letter.util";

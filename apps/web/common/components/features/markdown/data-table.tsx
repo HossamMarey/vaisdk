@@ -1,8 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { MARKDOWN_COPY } from "@sahm/i18n";
 import {
   useMarkdownBlock,
   type MarkdownElementProps,
@@ -26,7 +26,7 @@ interface DataTableProps extends MarkdownElementProps {
 export const DataTable = ({ children, node }: DataTableProps) => {
   const { source, isLive } = useMarkdownBlock();
   const locale = useLocale();
-  const copy = MARKDOWN_COPY[locale];
+  const t = useTranslations("markdown");
   const markdown = isLive ? "" : extractTableMarkdown(source, node);
 
   return (
@@ -39,8 +39,8 @@ export const DataTable = ({ children, node }: DataTableProps) => {
         {markdown ? (
           <CopyButton
             text={markdown}
-            copyLabel={copy.copyTableLabel}
-            copiedLabel={copy.copiedLabel}
+            copyLabel={t("copyTableLabel")}
+            copiedLabel={t("copiedLabel")}
           />
         ) : null}
       </div>
@@ -48,7 +48,7 @@ export const DataTable = ({ children, node }: DataTableProps) => {
         containerProps={{
           tabIndex: 0,
           role: "region",
-          "aria-label": copy.tableRegionLabel,
+          "aria-label": t("tableRegionLabel"),
           className:
             "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset",
         }}

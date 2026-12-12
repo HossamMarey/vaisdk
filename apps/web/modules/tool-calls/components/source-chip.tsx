@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useContext, useEffect, useState } from "react";
 
 import { tokens } from "@sahm/brand/tokens";
-import { TOOL_CALLS_COPY } from "@sahm/i18n";
 import type { CitationElementProps } from "@sahm/markdown/react";
+import { detectDir, getDirLang } from "@sahm/shared";
 
 import {
   HoverCard,
@@ -16,7 +17,7 @@ import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import { SourcesContext } from "../store/sources-context";
 import { findCitedSource } from "../utils/find-cited-source.util";
-import { extractSourceHost } from "../utils/format-source-count.util";
+import { extractSourceHost } from "../utils/extract-source-host.util";
 
 const OPEN_DELAY_MS = 150;
 const CLOSE_DELAY_MS = 150;
@@ -30,6 +31,7 @@ export const SourceChip = ({
   children,
 }: CitationElementProps) => {
   const context = useContext(SourcesContext);
+  const t = useTranslations("toolCalls");
   const [isOpen, setIsOpen] = useState(false);
 
   const number = Number(citation);
@@ -57,10 +59,11 @@ export const SourceChip = ({
     return <>{children}</>;
   }
 
-  const label = TOOL_CALLS_COPY[context.locale].citationLabel
-    .replace("{number}", String(number))
-    .replace("{title}", source.title);
+  const label = t("citationLabel", { number, title: source.title });
   const host = extractSourceHost(source.url);
+  const uiDir = LOCALE_DIRECTIONS[context.locale];
+  const titleDir = detectDir(source.title, uiDir);
+  const snippetDir = detectDir(source.snippet ?? "", uiDir);
 
   return (
     // Find leaves Citations out.
@@ -117,14 +120,16 @@ export const SourceChip = ({
             />
           </div>
           <p
-            dir="auto"
+            dir={titleDir}
+            lang={getDirLang(titleDir)}
             className="mt-xs font-label text-label leading-label font-medium text-on-surface rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar"
           >
             <bdi>{source.title}</bdi>
           </p>
           {source.snippet ? (
             <p
-              dir="auto"
+              dir={snippetDir}
+              lang={getDirLang(snippetDir)}
               className="mt-xs line-clamp-3 font-body-sm text-body-sm leading-body-sm text-on-surface-muted rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
             >
               {source.snippet}

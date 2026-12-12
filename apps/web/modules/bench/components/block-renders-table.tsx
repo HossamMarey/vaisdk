@@ -1,4 +1,4 @@
-import { BENCH_COPY } from "@sahm/i18n";
+import { useTranslations } from "next-intl";
 
 import {
   Table,
@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/common/components/ui/table";
 import { cn } from "@/common/utils/cn.util";
+import { formatNumber } from "@/common/utils/format-number.util";
 import type { Locale } from "@/config/locales.const";
 
 import {
@@ -33,9 +34,8 @@ export const BlockRendersTable = ({
   locale,
   results,
 }: BlockRendersTableProps) => {
-  const copy = BENCH_COPY[locale];
-  const number = new Intl.NumberFormat(locale);
-  const names = { memoized: copy.memoizedName, naive: copy.naiveName };
+  const t = useTranslations("bench");
+  const names = { memoized: t("memoizedName"), naive: t("naiveName") };
   const measured = MODES.filter((mode) => results[mode]);
   const headerClass = cn(
     CELL_CLASS,
@@ -45,14 +45,14 @@ export const BlockRendersTable = ({
   return (
     <section aria-labelledby="bench-blocks-title" className="space-y-sm">
       <h2 id="bench-blocks-title" className={SECTION_TITLE_CLASS}>
-        {copy.blocksTitle}
+        {t("blocksTitle")}
       </h2>
-      <p className={HINT_CLASS}>{copy.blocksHint}</p>
+      <p className={HINT_CLASS}>{t("blocksHint")}</p>
       <Table
         containerProps={{
           tabIndex: 0,
           role: "region",
-          "aria-label": copy.blocksRegionLabel,
+          "aria-label": t("blocksRegionLabel"),
           className:
             "max-h-96 overflow-auto rounded-md border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         }}
@@ -61,21 +61,20 @@ export const BlockRendersTable = ({
         <TableHeader className="[&_tr]:border-b-0 [&_tr]:hover:bg-transparent">
           <TableRow className="border-b-0">
             <TableHead scope="col" className={headerClass}>
-              {copy.blockColumn}
+              {t("blockColumn")}
             </TableHead>
             {measured.flatMap((mode) =>
-              [copy.rendersColumn, copy.extraColumn].map((label) => (
-                <TableHead
-                  key={label + mode}
-                  scope="col"
-                  className={headerClass}
-                >
-                  {label.replace("{mode}", names[mode])}
+              [
+                t("rendersColumn", { mode: names[mode] }),
+                t("extraColumn", { mode: names[mode] }),
+              ].map((label) => (
+                <TableHead key={label} scope="col" className={headerClass}>
+                  {label}
                 </TableHead>
               )),
             )}
             <TableHead scope="col" className={headerClass}>
-              {copy.startsWithColumn}
+              {t("startsWithColumn")}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -89,7 +88,7 @@ export const BlockRendersTable = ({
                   "h-auto font-normal whitespace-normal",
                 )}
               >
-                {number.format(key + 1)}
+                {formatNumber(key + 1, locale)}
               </TableHead>
               {measured.flatMap((mode) => {
                 const { total, extra } = sumRenders(
@@ -102,7 +101,7 @@ export const BlockRendersTable = ({
                     key={`${mode}-total`}
                     className={cn(CELL_CLASS, "whitespace-normal")}
                   >
-                    {number.format(total)}
+                    {formatNumber(total, locale)}
                   </TableCell>,
                   <TableCell
                     key={`${mode}-extra`}
@@ -112,7 +111,7 @@ export const BlockRendersTable = ({
                       extra > 0 && "font-semibold text-warning",
                     )}
                   >
-                    {number.format(extra)}
+                    {formatNumber(extra, locale)}
                   </TableCell>,
                 ];
               })}

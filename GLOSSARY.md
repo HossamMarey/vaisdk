@@ -108,9 +108,9 @@ _Avoid_: LTR block
 The language the interface is shown in, Arabic or English, which also sets the page direction.
 _Avoid_: Language (on its own), lang
 
-**Message direction**:
-The text direction of one **Message**, taken from its own first strong character, independent of the **UI locale**.
-_Avoid_: Message locale, message language
+**Text direction**:
+The direction of one **Block** of an **Answer**, or of one line of a user **Message**, the composer, a **Queued message** or **Reasoning**, taken from its first prose words, and from the **UI locale** or the text before it only until those make it clear.
+_Avoid_: Message direction, message locale, message language
 
 ## Brand and structure
 

@@ -58,11 +58,11 @@ describe("Content-Security-Policy", () => {
     expect(readPolicy()["frame-ancestors"]).toEqual(["'none'"]);
   });
 
-  it("lets the Brand fonts load from Google Fonts", () => {
+  it("lets no style or font load from outside Sahm, since the Brand fonts are served by Sahm itself", () => {
     const policy = readPolicy();
 
-    expect(policy["style-src"]).toContain("https://fonts.googleapis.com");
-    expect(policy["font-src"]).toContain("https://fonts.gstatic.com");
+    expect(policy["style-src"]).not.toContain("https://fonts.googleapis.com");
+    expect(policy["font-src"]).toEqual(["'self'"]);
   });
 
   // The brand page's `style` attributes, and the <style> tags Radix adds for

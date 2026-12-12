@@ -15,13 +15,20 @@ import { Fragment, type Schema, Slice } from "@tiptap/pm/model";
 import { EditorState, Plugin, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
+import { getDirLang, type TextDir } from "@sahm/shared";
+
 import type { ComposerDraft } from "../types/composer-draft.interface";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { getLineDirs } from "../utils/get-line-dirs.util";
 import { isImeKey } from "../utils/is-ime-key.util";
 import { readEditorText } from "../utils/read-editor-text.util";
 import { LiveMarkdown, readLineProse } from "./composer-markdown.service";
 
 export interface ComposerEditor extends ComposerDraft {
+  /**
+   * Draws each line's direction again, for when `getInheritedDir` starts to
+   * answer otherwise, which the editor can't see.
+   */
+  redraw: () => void;
   destroy: () => void;
 }
 
@@ -39,6 +46,8 @@ export interface ComposerEditorOptions {
   attributes: Record<string, string>;
   /** The class of each paragraph. */
   paragraphClass: string;
+  /** The direction of the UI locale, which the first and any empty line go. */
+  getInheritedDir: () => TextDir;
   onTextChange: (text: string) => void;
   /** Offered each key first. True means it was dealt with. */
   onKeyDown: (event: KeyboardEvent) => boolean;
@@ -69,40 +78,39 @@ const toSlice = (schema: Schema, text: string) =>
   );
 
 /**
- * Gives each line its own direction, from its first strong letter, and a `lang`
- * to match. An empty line has neither, so it runs the way the page does. A line
- * of code is an LTR island.
+ * Gives each line its own direction, from the first words that make it clear,
+ * and a `lang` to match. The first line, and an empty one, go the way the UI
+ * locale does. A line of code is an LTR island.
  */
-const LineDirection = Extension.create({
+const LineDirection = Extension.create<{ getInheritedDir: () => TextDir }>({
   name: "lineDirection",
-  addProseMirrorPlugins: () => [
-    new Plugin({
-      props: {
-        decorations: (state) => {
-          const decorations: Decoration[] = [];
-          const prose = readLineProse(state);
+  addProseMirrorPlugins() {
+    const { getInheritedDir } = this.options;
 
-          state.doc.forEach((line, offset, index) => {
-            const text = prose[index];
-            const isCode = text === undefined;
+    return [
+      new Plugin({
+        props: {
+          decorations: (state) => {
+            const decorations: Decoration[] = [];
+            const inherited = getInheritedDir();
+            const dirs = getLineDirs(readLineProse(state), { inherited });
 
-            if (!isCode && line.content.size === 0) {
-              return;
-            }
-            const lang = isCode ? "en" : getTextLang(text);
+            state.doc.forEach((line, offset, index) => {
+              const dir = dirs[index] ?? inherited;
 
-            decorations.push(
-              Decoration.node(offset, offset + line.nodeSize, {
-                dir: isCode ? "ltr" : "auto",
-                ...(lang ? { lang } : {}),
-              }),
-            );
-          });
-          return DecorationSet.create(state.doc, decorations);
+              decorations.push(
+                Decoration.node(offset, offset + line.nodeSize, {
+                  dir,
+                  lang: getDirLang(dir),
+                }),
+              );
+            });
+            return DecorationSet.create(state.doc, decorations);
+          },
         },
-      },
-    }),
-  ],
+      }),
+    ];
+  },
 });
 
 /** The place in the document of a place in its text. */
@@ -116,6 +124,7 @@ export const createComposerEditor = ({
   selection,
   attributes,
   paragraphClass,
+  getInheritedDir,
   onTextChange,
   onKeyDown,
 }: ComposerEditorOptions): ComposerEditor => {
@@ -127,7 +136,7 @@ export const createComposerEditor = ({
       Paragraph.configure({ HTMLAttributes: { class: paragraphClass } }),
       Text,
       UndoRedo,
-      LineDirection,
+      LineDirection.configure({ getInheritedDir }),
       LiveMarkdown,
     ],
     // Its own style sheet turns ligatures off, which breaks Arabic.
@@ -207,6 +216,8 @@ export const createComposerEditor = ({
     },
     // Not Tiptap's `focus` command, which waits for the next frame.
     focus: () => editor.view.focus(),
+    // New props, so the view reads every decoration again.
+    redraw: () => editor.view.setProps({}),
     destroy: () => editor.destroy(),
   };
 };

@@ -6,6 +6,7 @@ import tseslint from "typescript-eslint";
 import fileNaming from "./file-naming.js";
 import identifierNaming from "./identifier-naming.js";
 import importOrder from "./import-order.js";
+import logicalClasses from "./logical-classes.js";
 import moduleBoundaries from "./module-boundaries.js";
 import rawDesignValues from "./raw-design-values.js";
 import reactHooks from "./react-hooks.js";
@@ -32,6 +33,7 @@ export default defineConfig(
   importOrder,
   rawDesignValues,
   moduleBoundaries,
+  logicalClasses,
   shadcnOnly,
   reactHooks,
   prettier,

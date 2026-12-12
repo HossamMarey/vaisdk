@@ -1,8 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-
-import { MARKDOWN_COPY } from "@sahm/i18n";
 
 import { Skeleton } from "@/common/components/ui/skeleton";
 import { useLocale } from "@/common/hooks/use-locale";
@@ -55,7 +54,7 @@ export const MermaidBlock = ({
   isLive,
 }: CodeFenceProps) => {
   const locale = useLocale();
-  const copy = MARKDOWN_COPY[locale];
+  const t = useTranslations("markdown");
   const [isDark, setIsDark] = useState(readIsDarkScheme);
   const [renderState, setRenderState] = useState<RenderState>({
     status: "idle",
@@ -133,7 +132,7 @@ export const MermaidBlock = ({
         dir="ltr"
         lang="en"
         tabIndex={0}
-        aria-label={copy.diagramLabel}
+        aria-label={t("diagramLabel")}
         className={cn(
           FRAME_CLASS,
           "overflow-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -153,7 +152,7 @@ export const MermaidBlock = ({
     <div
       role="status"
       aria-busy="true"
-      aria-label={copy.diagramLoadingLabel}
+      aria-label={t("diagramLoadingLabel")}
       dir={LOCALE_DIRECTIONS[locale]}
       lang={locale}
       className={cn(FRAME_CLASS, "flex-col items-center justify-center gap-md")}
@@ -166,7 +165,7 @@ export const MermaidBlock = ({
         <Skeleton className="h-8 w-20 rounded-sm border border-border bg-surface-muted" />
       </div>
       <span className="font-label text-label leading-label text-on-surface-muted rtl:font-label-ar rtl:text-label-ar rtl:leading-label-ar">
-        {copy.diagramLoadingLabel}
+        {t("diagramLoadingLabel")}
       </span>
     </div>
   );

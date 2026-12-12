@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   ArrowDown,
   ChevronDown,
@@ -13,7 +14,8 @@ import {
 import { useState } from "react";
 
 import { tokens } from "@sahm/brand/tokens";
-import { AI_SETTINGS_COPY, BRAND_GUIDE_COPY, CHAT_COPY } from "@sahm/i18n";
+import { MESSAGES } from "@sahm/i18n";
+import { detectDir, getDirLang } from "@sahm/shared";
 
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { CodeBlockView } from "@/common/components/features/markdown/code-block-view";
@@ -84,19 +86,21 @@ const BODY_SM_CLASS =
 const ICON_BUTTON_CLASS =
   "rounded-md text-on-surface-muted hover:bg-surface-muted hover:text-on-surface motion-reduce:transition-none";
 
-const buildSampleSources = (
-  copy: (typeof BRAND_GUIDE_COPY)[Locale]["components"]["samples"],
-): readonly SourceLink[] => [
+type ComponentsTranslator = ReturnType<
+  typeof useTranslations<"brandGuide.components">
+>;
+
+const buildSampleSources = (t: ComponentsTranslator): readonly SourceLink[] => [
   {
     id: "brand-source-1",
     url: "https://www.w3.org/International/articles/inline-bidi-markup/",
-    title: copy.sourceTitle,
-    snippet: copy.sourceSnippet,
+    title: t("samples.sourceTitle"),
+    snippet: t("samples.sourceSnippet"),
   },
   {
     id: "brand-source-2",
     url: "https://unicode.org/reports/tr9/",
-    title: copy.sourceSecondTitle,
+    title: t("samples.sourceSecondTitle"),
   },
 ];
 
@@ -104,30 +108,30 @@ interface TokenSpecListProps {
   spec: ComponentTokenSpec;
   locale: Locale;
   isMonospace: boolean;
-  copy: (typeof BRAND_GUIDE_COPY)[Locale]["components"]["props"];
+  t: ComponentsTranslator;
 }
 
 const TokenSpecList = ({
   spec,
   locale,
   isMonospace,
-  copy,
+  t,
 }: TokenSpecListProps) => {
   const entries: Array<[string, string]> = [];
   if (spec.backgroundColor)
-    entries.push([copy.background, spec.backgroundColor]);
-  if (spec.textColor) entries.push([copy.text, spec.textColor]);
+    entries.push([t("props.background"), spec.backgroundColor]);
+  if (spec.textColor) entries.push([t("props.text"), spec.textColor]);
   if (spec.rounded !== undefined) {
-    entries.push([copy.radius, toDimension(spec.rounded) ?? ""]);
+    entries.push([t("props.radius"), toDimension(spec.rounded) ?? ""]);
   }
   if (spec.padding !== undefined) {
-    entries.push([copy.padding, toDimension(spec.padding) ?? ""]);
+    entries.push([t("props.padding"), toDimension(spec.padding) ?? ""]);
   }
   if (spec.height !== undefined) {
-    entries.push([copy.height, toDimension(spec.height) ?? ""]);
+    entries.push([t("props.height"), toDimension(spec.height) ?? ""]);
   }
   if (spec.width !== undefined) {
-    entries.push([copy.width, toDimension(spec.width) ?? ""]);
+    entries.push([t("props.width"), toDimension(spec.width) ?? ""]);
   }
 
   const resolvedTypography = resolveComponentTypography(
@@ -138,7 +142,7 @@ const TokenSpecList = ({
   );
   if (resolvedTypography) {
     entries.push([
-      copy.typography,
+      t("props.typography"),
       `${resolvedTypography.fontFamily} ${resolvedTypography.fontSize}px`,
     ]);
   }
@@ -171,24 +175,31 @@ const StateCaption = ({ label, tokenName }: StateCaptionProps) => (
   </div>
 );
 
+/** The direction most of a sample's words have, and the `lang` to match. */
+const getDirProps = (text: string, locale: Locale) => {
+  const dir = detectDir(text, LOCALE_DIRECTIONS[locale]);
+
+  return { dir, lang: getDirLang(dir) };
+};
+
 interface ShowcaseProps {
   locale: Locale;
-  copy: (typeof BRAND_GUIDE_COPY)[Locale]["components"];
 }
 
-const ComposerShowcase = ({ locale, copy }: ShowcaseProps) => {
+const ComposerShowcase = ({ locale }: ShowcaseProps) => {
+  const t = useTranslations("brandGuide.components");
   const [draft, setDraft] = useState("");
-  const chatCopy = CHAT_COPY[locale];
+  const tChat = useTranslations("chat");
 
   return (
     <InputGroup className="h-auto max-w-message-max-width flex-col items-stretch gap-sm rounded-xl border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none dark:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:opacity-100 dark:has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated">
       <InputGroupTextarea
-        aria-label={chatCopy.composerLabel}
-        placeholder={copy.samples.composerPlaceholder}
+        aria-label={tChat("composerLabel")}
+        placeholder={t("samples.composerPlaceholder")}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         rows={2}
-        dir="auto"
+        {...getDirProps(draft, locale)}
         lang={locale}
         className={cn(
           "min-h-0 p-0 text-base text-on-surface placeholder:text-on-surface-muted md:text-base",
@@ -199,11 +210,11 @@ const ComposerShowcase = ({ locale, copy }: ShowcaseProps) => {
         align="block-end"
         className="cursor-auto justify-end p-0 font-normal text-on-surface select-auto"
       >
-        <IconTooltip label={chatCopy.sendLabel}>
+        <IconTooltip label={tChat("sendLabel")}>
           <Button
             type="button"
             size="icon-lg"
-            aria-label={chatCopy.sendLabel}
+            aria-label={tChat("sendLabel")}
             disabled={draft.trim() === ""}
             className="rounded-full hover:bg-primary-hover active:bg-primary-pressed disabled:pointer-events-auto disabled:cursor-not-allowed motion-reduce:transition-none"
           >
@@ -218,20 +229,19 @@ const ComposerShowcase = ({ locale, copy }: ShowcaseProps) => {
   );
 };
 
-const FindBarShowcase = ({ locale, copy }: ShowcaseProps) => {
-  const [query, setQuery] = useState<string>(copy.samples.findQuery);
-  const chatCopy = CHAT_COPY[locale];
+const FindBarShowcase = ({ locale }: ShowcaseProps) => {
+  const t = useTranslations("brandGuide.components");
+  const [query, setQuery] = useState<string>(t("samples.findQuery"));
+  const tChat = useTranslations("chat");
   const count =
     query.trim() === ""
       ? ""
-      : chatCopy.findCountLabel
-          .replace("{current}", "1")
-          .replace("{total}", "2");
+      : tChat("findCountLabel", { current: 1, total: 2 });
 
   return (
     <div
       role="search"
-      aria-label={chatCopy.findLabel}
+      aria-label={tChat("findLabel")}
       className="max-w-message-max-width rounded-md border border-border bg-surface-elevated px-md py-sm"
     >
       <div className="flex w-full items-center gap-xs">
@@ -242,10 +252,9 @@ const FindBarShowcase = ({ locale, copy }: ShowcaseProps) => {
           <InputGroupInput
             type="text"
             inputMode="search"
-            dir="auto"
-            lang={locale}
-            aria-label={chatCopy.findLabel}
-            placeholder={chatCopy.findPlaceholder}
+            {...getDirProps(query, locale)}
+            aria-label={tChat("findLabel")}
+            placeholder={tChat("findPlaceholder")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="h-9 text-on-surface placeholder:text-on-surface-muted md:text-base pointer-coarse:h-touch-target rtl:font-body-md-ar"
@@ -263,34 +272,34 @@ const FindBarShowcase = ({ locale, copy }: ShowcaseProps) => {
             </p>
           </InputGroupAddon>
         </InputGroup>
-        <IconTooltip label={chatCopy.findPreviousLabel}>
+        <IconTooltip label={tChat("findPreviousLabel")}>
           <Button
             variant="ghost"
             size="icon-lg"
             type="button"
-            aria-label={chatCopy.findPreviousLabel}
+            aria-label={tChat("findPreviousLabel")}
             className={ICON_BUTTON_CLASS}
           >
             <ChevronUp className="size-lg" aria-hidden="true" />
           </Button>
         </IconTooltip>
-        <IconTooltip label={chatCopy.findNextLabel}>
+        <IconTooltip label={tChat("findNextLabel")}>
           <Button
             variant="ghost"
             size="icon-lg"
             type="button"
-            aria-label={chatCopy.findNextLabel}
+            aria-label={tChat("findNextLabel")}
             className={ICON_BUTTON_CLASS}
           >
             <ChevronDown className="size-lg" aria-hidden="true" />
           </Button>
         </IconTooltip>
-        <IconTooltip label={chatCopy.findCloseLabel}>
+        <IconTooltip label={tChat("findCloseLabel")}>
           <Button
             variant="ghost"
             size="icon-lg"
             type="button"
-            aria-label={chatCopy.findCloseLabel}
+            aria-label={tChat("findCloseLabel")}
             onClick={() => setQuery("")}
             className={ICON_BUTTON_CLASS}
           >
@@ -302,12 +311,13 @@ const FindBarShowcase = ({ locale, copy }: ShowcaseProps) => {
   );
 };
 
-const PopoverMenuShowcase = ({ locale, copy }: ShowcaseProps) => {
+const PopoverMenuShowcase = ({ locale }: ShowcaseProps) => {
+  const t = useTranslations("brandGuide.components");
   const [selectedModel, setSelectedModel] = useState("active");
   const selectedLabel =
     selectedModel === "active"
-      ? copy.samples.popoverItemActiveModel
-      : copy.samples.popoverItemDefaultModel;
+      ? t("samples.popoverItemActiveModel")
+      : t("samples.popoverItemDefaultModel");
 
   return (
     <div className="flex flex-wrap items-center gap-lg">
@@ -335,28 +345,28 @@ const PopoverMenuShowcase = ({ locale, copy }: ShowcaseProps) => {
           className="w-popover-width p-sm"
         >
           <DropdownMenuLabel>
-            {copy.samples.popoverSectionOptional}
+            {t("samples.popoverSectionOptional")}
           </DropdownMenuLabel>
           <DropdownMenuItem>
             <Globe
               className="size-lg shrink-0 text-on-surface-muted"
               aria-hidden="true"
             />
-            <span>{copy.samples.popoverItemWebSearch}</span>
+            <span>{t("samples.popoverItemWebSearch")}</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>
-            {copy.samples.popoverSectionModels}
+            {t("samples.popoverSectionModels")}
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={selectedModel}
             onValueChange={setSelectedModel}
           >
             <DropdownMenuRadioItem value="default">
-              {copy.samples.popoverItemDefaultModel}
+              {t("samples.popoverItemDefaultModel")}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="active">
-              {copy.samples.popoverItemActiveModel}
+              {t("samples.popoverItemActiveModel")}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
@@ -365,16 +375,17 @@ const PopoverMenuShowcase = ({ locale, copy }: ShowcaseProps) => {
   );
 };
 
-const ToolCallShowcase = ({ locale, copy }: ShowcaseProps) => {
+const ToolCallShowcase = ({ locale }: ShowcaseProps) => {
+  const t = useTranslations("brandGuide.components");
   const [isOpen, setIsOpen] = useState(false);
-  const sources = buildSampleSources(copy.samples);
+  const sources = buildSampleSources(t);
 
   return (
     <div className="max-w-message-max-width">
       <ToolCallCard
         status="done"
         locale={locale}
-        query={copy.samples.toolCallQuery}
+        query={t("samples.toolCallQuery")}
         sources={sources}
         isOpen={isOpen}
         onToggle={() => setIsOpen((isCurrentlyOpen) => !isCurrentlyOpen)}
@@ -383,27 +394,28 @@ const ToolCallShowcase = ({ locale, copy }: ShowcaseProps) => {
   );
 };
 
-const SourceChipShowcase = ({ locale, copy }: ShowcaseProps) => {
-  const sources = buildSampleSources(copy.samples);
+const SourceChipShowcase = ({ locale }: ShowcaseProps) => {
+  const t = useTranslations("brandGuide.components");
+  const sources = buildSampleSources(t);
 
   return (
     <SourcesProvider sources={sources} locale={locale}>
       <p
-        dir="auto"
-        lang={locale}
+        {...getDirProps(t("samples.sourceContextBefore"), locale)}
         className={cn("max-w-message-max-width text-on-surface", BODY_MD_CLASS)}
       >
-        {copy.samples.sourceContextBefore}
-        <SourceChip data-citation={copy.samples.sourceChipLabel}>
-          {copy.samples.sourceChipLabel}
+        {t("samples.sourceContextBefore")}
+        <SourceChip data-citation={t("samples.sourceChipLabel")}>
+          {t("samples.sourceChipLabel")}
         </SourceChip>
       </p>
     </SourcesProvider>
   );
 };
 
-const SheetShowcase = ({ locale, copy }: ShowcaseProps) => {
-  const aiCopy = AI_SETTINGS_COPY[locale];
+const SheetShowcase = () => {
+  const t = useTranslations("brandGuide.components");
+  const tAi = useTranslations("aiSettings");
 
   return (
     <Dialog>
@@ -417,18 +429,18 @@ const SheetShowcase = ({ locale, copy }: ShowcaseProps) => {
             LABEL_CLASS,
           )}
         >
-          {copy.samples.sheetTriggerLabel}
+          {t("samples.sheetTriggerLabel")}
         </Button>
       </DialogTrigger>
       <DialogContent
-        closeLabel={aiCopy.closeLabel}
+        closeLabel={tAi("closeLabel")}
         className="gap-md border border-border bg-surface-elevated p-xl text-base text-on-surface shadow-lg ring-0 sm:max-w-message-max-width"
       >
         <DialogHeader className="gap-sm">
           <DialogTitle className="pe-2xl font-display text-lg font-semibold rtl:font-display-ar">
-            {copy.samples.sheetTitle}
+            {t("samples.sheetTitle")}
           </DialogTitle>
-          <DialogDescription>{copy.samples.sheetBody}</DialogDescription>
+          <DialogDescription>{t("samples.sheetBody")}</DialogDescription>
         </DialogHeader>
       </DialogContent>
     </Dialog>
@@ -438,13 +450,14 @@ const SheetShowcase = ({ locale, copy }: ShowcaseProps) => {
 interface ComponentPreviewProps {
   group: ComponentGroupEntry;
   locale: Locale;
-  copy: (typeof BRAND_GUIDE_COPY)[Locale]["components"];
 }
 
-const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
+const ComponentPreview = ({ group, locale }: ComponentPreviewProps) => {
   const { baseName, states } = group;
-  const stateLabels: Readonly<Record<string, string>> = copy.states;
-  const chatCopy = CHAT_COPY[locale];
+  const t = useTranslations("brandGuide.components");
+  const stateLabels: Readonly<Record<string, string>> =
+    MESSAGES[locale].brandGuide.components.states;
+  const tChat = useTranslations("chat");
 
   if (baseName === "button-primary") {
     const primaryClass = cn(
@@ -456,9 +469,9 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
       <div className="flex flex-wrap gap-lg">
         <div className="flex flex-col items-start gap-sm">
           <Button type="button" size="lg" className={primaryClass}>
-            {copy.samples.primaryButton}
+            {t("samples.primaryButton")}
           </Button>
-          <StateCaption label={copy.states.default} tokenName={baseName} />
+          <StateCaption label={t("states.default")} tokenName={baseName} />
         </div>
         {states.map((variant) => (
           <div key={variant.name} className="flex flex-col items-start gap-sm">
@@ -473,7 +486,7 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
                   "bg-primary-pressed hover:bg-primary-pressed",
               )}
             >
-              {copy.samples.primaryButton}
+              {t("samples.primaryButton")}
             </Button>
             <StateCaption
               label={stateLabels[variant.stateKey] ?? variant.stateKey}
@@ -483,10 +496,10 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
         ))}
         <div className="flex flex-col items-start gap-sm">
           <Button type="button" size="lg" disabled className={primaryClass}>
-            {copy.samples.primaryButton}
+            {t("samples.primaryButton")}
           </Button>
           <StateCaption
-            label={copy.states.disabled}
+            label={t("states.disabled")}
             tokenName={`${baseName}:disabled`}
           />
         </div>
@@ -509,9 +522,9 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
             size="lg"
             className={ghostClass}
           >
-            {copy.samples.ghostButton}
+            {t("samples.ghostButton")}
           </Button>
-          <StateCaption label={copy.states.default} tokenName={baseName} />
+          <StateCaption label={t("states.default")} tokenName={baseName} />
         </div>
         <div className="flex flex-col items-start gap-sm">
           <Button
@@ -521,10 +534,10 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
             disabled
             className={ghostClass}
           >
-            {copy.samples.ghostButton}
+            {t("samples.ghostButton")}
           </Button>
           <StateCaption
-            label={copy.states.disabled}
+            label={t("states.disabled")}
             tokenName={`${baseName}:disabled`}
           />
         </div>
@@ -538,14 +551,13 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
         <MessageContent>
           <Bubble variant="muted" align="end" className="max-w-5/6">
             <BubbleContent
-              dir="auto"
-              lang={locale}
+              {...getDirProps(t("samples.userMessage"), locale)}
               className={cn(
                 "rounded-lg border-0 p-lg text-start text-on-surface",
                 BODY_MD_CLASS,
               )}
             >
-              {copy.samples.userMessage}
+              {t("samples.userMessage")}
             </BubbleContent>
           </Bubble>
         </MessageContent>
@@ -558,14 +570,13 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
       <Message align="start" className="max-w-message-max-width">
         <MessageContent>
           <div
-            dir="auto"
-            lang={locale}
+            {...getDirProps(t("samples.assistantMessage"), locale)}
             className={cn(
               "w-full min-w-0 bg-surface py-sm text-start text-on-surface",
               BODY_MD_CLASS,
             )}
           >
-            {copy.samples.assistantMessage}
+            {t("samples.assistantMessage")}
           </div>
         </MessageContent>
       </Message>
@@ -573,13 +584,13 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
   }
 
   if (baseName === "composer") {
-    return <ComposerShowcase locale={locale} copy={copy} />;
+    return <ComposerShowcase locale={locale} />;
   }
 
   if (baseName === "queued-message") {
     return (
       <ItemGroup asChild className="max-w-message-max-width gap-xs">
-        <ol aria-label={chatCopy.queuedMessagesLabel}>
+        <ol aria-label={tChat("queuedMessagesLabel")}>
           <Item
             asChild
             variant="outline"
@@ -589,34 +600,33 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
             <li>
               <ItemContent className="min-w-0">
                 <p
-                  dir="auto"
-                  lang={locale}
+                  {...getDirProps(t("samples.queuedMessage"), locale)}
                   className={cn(
                     "line-clamp-2 text-start text-on-surface",
                     BODY_SM_CLASS,
                   )}
                 >
-                  {copy.samples.queuedMessage}
+                  {t("samples.queuedMessage")}
                 </p>
               </ItemContent>
               <ItemActions className="shrink-0 gap-0">
-                <IconTooltip label={chatCopy.editLabel}>
+                <IconTooltip label={tChat("editLabel")}>
                   <Button
                     variant="ghost"
                     size="icon-lg"
                     type="button"
-                    aria-label={chatCopy.editLabel}
+                    aria-label={tChat("editLabel")}
                     className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
                   >
                     <Pencil className="size-lg" aria-hidden="true" />
                   </Button>
                 </IconTooltip>
-                <IconTooltip label={chatCopy.removeQueuedLabel}>
+                <IconTooltip label={tChat("removeQueuedLabel")}>
                   <Button
                     variant="ghost"
                     size="icon-lg"
                     type="button"
-                    aria-label={chatCopy.removeQueuedLabel}
+                    aria-label={tChat("removeQueuedLabel")}
                     className="rounded-md text-on-surface-muted hover:bg-surface hover:text-on-surface motion-reduce:transition-none"
                   >
                     <X className="size-lg" aria-hidden="true" />
@@ -636,12 +646,12 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
 
     return (
       <div className="flex flex-wrap items-center gap-lg">
-        <IconTooltip label={chatCopy.scrollToBottomLabel}>
+        <IconTooltip label={tChat("scrollToBottomLabel")}>
           <Button
             variant="outline"
             size="lg"
             type="button"
-            aria-label={chatCopy.scrollToBottomLabel}
+            aria-label={tChat("scrollToBottomLabel")}
             className={pillClass}
           >
             <ArrowDown className="size-lg" aria-hidden="true" />
@@ -654,14 +664,14 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
           className={cn(pillClass, "px-md", LABEL_CLASS)}
         >
           <ArrowDown className="size-lg" aria-hidden="true" />
-          {chatCopy.newContentLabel}
+          {tChat("newContentLabel")}
         </Button>
       </div>
     );
   }
 
   if (baseName === "find-bar") {
-    return <FindBarShowcase locale={locale} copy={copy} />;
+    return <FindBarShowcase locale={locale} />;
   }
 
   if (baseName === "find-match") {
@@ -672,19 +682,18 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
     return (
       <div className="max-w-message-max-width space-y-md">
         <p
-          dir="auto"
-          lang={locale}
+          {...getDirProps(t("samples.findSentenceBefore"), locale)}
           className={cn("text-on-surface", BODY_MD_CLASS)}
         >
-          {copy.samples.findSentenceBefore}
+          {t("samples.findSentenceBefore")}
           <mark className="bg-find-match text-on-find-match">
-            {copy.samples.findSentenceMatch}
+            {t("samples.findSentenceMatch")}
           </mark>
-          {copy.samples.findSentenceMiddle}
+          {t("samples.findSentenceMiddle")}
           <mark className="bg-find-current text-on-find-current">
-            {copy.samples.findSentenceCurrent}
+            {t("samples.findSentenceCurrent")}
           </mark>
-          {copy.samples.findSentenceAfter}
+          {t("samples.findSentenceAfter")}
         </p>
         <div className="flex flex-wrap gap-lg">
           <div className="flex flex-col items-start gap-xs">
@@ -694,9 +703,9 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
                 BODY_SM_CLASS,
               )}
             >
-              {copy.samples.findSentenceMatch}
+              {t("samples.findSentenceMatch")}
             </mark>
-            <StateCaption label={copy.states.default} tokenName={baseName} />
+            <StateCaption label={t("states.default")} tokenName={baseName} />
           </div>
           {currentVariant ? (
             <div className="flex flex-col items-start gap-xs">
@@ -706,7 +715,7 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
                   BODY_SM_CLASS,
                 )}
               >
-                {copy.samples.findSentenceCurrent}
+                {t("samples.findSentenceCurrent")}
               </mark>
               <StateCaption
                 label={
@@ -723,30 +732,30 @@ const ComponentPreview = ({ group, locale, copy }: ComponentPreviewProps) => {
   }
 
   if (baseName === "popover-menu") {
-    return <PopoverMenuShowcase locale={locale} copy={copy} />;
+    return <PopoverMenuShowcase locale={locale} />;
   }
 
   if (baseName === "tool-call-card") {
-    return <ToolCallShowcase locale={locale} copy={copy} />;
+    return <ToolCallShowcase locale={locale} />;
   }
 
   if (baseName === "source-chip") {
-    return <SourceChipShowcase locale={locale} copy={copy} />;
+    return <SourceChipShowcase locale={locale} />;
   }
 
   if (baseName === "code-block") {
     return (
       <div className="max-w-message-max-width">
         <CodeBlockView
-          code={copy.samples.codeBlockSnippet}
-          language={copy.samples.codeBlockLanguage}
+          code={t("samples.codeBlockSnippet")}
+          language={t("samples.codeBlockLanguage")}
         />
       </div>
     );
   }
 
   if (baseName === "sheet") {
-    return <SheetShowcase locale={locale} copy={copy} />;
+    return <SheetShowcase />;
   }
 
   return (
@@ -763,49 +772,52 @@ interface ComponentsShowcaseSectionProps {
   locale: Locale;
 }
 
-export const ComponentsShowcaseSection = ({
+const ComponentsShowcaseContent = ({
   groups,
   locale,
 }: ComponentsShowcaseSectionProps) => {
-  const copy = BRAND_GUIDE_COPY[locale].components;
+  const t = useTranslations("brandGuide.components");
 
   return (
-    <DirectionProvider dir={LOCALE_DIRECTIONS[locale]}>
-      <TooltipProvider>
-        <LocaleProvider locale={locale}>
-          <section
-            id="components"
-            className="scroll-mt-lg space-y-xl md:scroll-mt-composer-height"
-          >
-            <SectionHeading
-              title={copy.heading}
-              description={copy.description}
-            />
+    <section
+      id="components"
+      className="scroll-mt-lg space-y-xl md:scroll-mt-composer-height"
+    >
+      <SectionHeading title={t("heading")} description={t("description")} />
 
-            <div className="divide-y divide-border border-t border-b border-border">
-              {groups.map((group) => (
-                <article key={group.baseName} className="space-y-lg py-xl">
-                  <div className="flex flex-wrap items-baseline justify-between gap-sm">
-                    <bdi
-                      dir="ltr"
-                      className="font-code text-heading-sm font-semibold text-on-surface"
-                    >
-                      {group.baseName}
-                    </bdi>
-                    <TokenSpecList
-                      spec={group.baseToken}
-                      locale={locale}
-                      isMonospace={group.baseName === "code-block"}
-                      copy={copy.props}
-                    />
-                  </div>
-                  <ComponentPreview group={group} locale={locale} copy={copy} />
-                </article>
-              ))}
+      <div className="divide-y divide-border border-t border-b border-border">
+        {groups.map((group) => (
+          <article key={group.baseName} className="space-y-lg py-xl">
+            <div className="flex flex-wrap items-baseline justify-between gap-sm">
+              <bdi
+                dir="ltr"
+                className="font-code text-heading-sm font-semibold text-on-surface"
+              >
+                {group.baseName}
+              </bdi>
+              <TokenSpecList
+                spec={group.baseToken}
+                locale={locale}
+                isMonospace={group.baseName === "code-block"}
+                t={t}
+              />
             </div>
-          </section>
-        </LocaleProvider>
-      </TooltipProvider>
-    </DirectionProvider>
+            <ComponentPreview group={group} locale={locale} />
+          </article>
+        ))}
+      </div>
+    </section>
   );
 };
+
+export const ComponentsShowcaseSection = (
+  props: ComponentsShowcaseSectionProps,
+) => (
+  <DirectionProvider dir={LOCALE_DIRECTIONS[props.locale]}>
+    <TooltipProvider>
+      <LocaleProvider locale={props.locale}>
+        <ComponentsShowcaseContent {...props} />
+      </LocaleProvider>
+    </TooltipProvider>
+  </DirectionProvider>
+);

@@ -42,9 +42,20 @@ const CELL =
 const LIST = "space-y-xs ps-xl";
 
 /**
+ * The body typography of each Block. A Block carries its own `lang`, so these
+ * `rtl:` classes give an Arabic paragraph Arabic type inside an English Answer,
+ * and the other way round.
+ */
+export const MARKDOWN_BLOCK_CLASS =
+  "font-body-md text-body-md leading-body-md tracking-body-md rtl:font-body-md-ar rtl:text-body-md-ar rtl:leading-body-md-ar rtl:tracking-body-md-ar";
+
+/** A paragraph. Raw HTML shows as written, line breaks and all. */
+export const Paragraph = styled("p", "data-raw-html:whitespace-pre-wrap");
+
+/**
  * What draws an Answer's Markdown. It's one object for every Answer, so that a
  * Final block never renders again. Logical classes only: the direction is the
- * Message's.
+ * Block's.
  */
 export const MARKDOWN_COMPONENTS: MarkdownComponents = {
   h2: styled(
@@ -58,8 +69,7 @@ export const MARKDOWN_COMPONENTS: MarkdownComponents = {
   h4: styled("h4", HEADING_SM),
   h5: styled("h5", HEADING_SM),
   h6: styled("h6", HEADING_SM),
-  // Raw HTML shows as written, line breaks and all.
-  p: styled("p", "data-raw-html:whitespace-pre-wrap"),
+  p: Paragraph,
   strong: styled("strong", "font-semibold"),
   // Arabic has no italic.
   em: styled("em", "italic rtl:font-semibold rtl:not-italic"),

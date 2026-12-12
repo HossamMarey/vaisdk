@@ -1,19 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Clock, RotateCw, Square } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-
-import { CHAT_COPY } from "@sahm/i18n";
-
-import { FilledCopy } from "@/common/components/features/filled-copy";
-import type { Locale } from "@/config/locales.const";
 
 import { MAX_AUTO_RETRY_SECONDS } from "../constants/chat.const";
 import { useCountdown } from "../hooks/use-countdown";
 import { ErrorCard } from "./error-card";
 
 interface RateLimitErrorProps {
-  locale: Locale;
   /** Seconds the Provider says to wait. */
   retryAfter: number;
   /** Left out while asking again isn't allowed, which also ends the wait. */
@@ -32,7 +27,6 @@ interface RateLimitErrorProps {
  * or the person stops it. Anything that takes the card away stops it too.
  */
 export const RateLimitError = ({
-  locale,
   retryAfter,
   onRetry,
   onAutoRetry,
@@ -51,11 +45,11 @@ export const RateLimitError = ({
   const handleDue = useEffectEvent(() =>
     onAutoRetry?.(cardRef.current?.contains(document.activeElement) ?? false),
   );
-  const copy = CHAT_COPY[locale];
-  const countdown = isRetryingByItself
-    ? copy.retryingInLabel
+  const t = useTranslations("chat");
+  const countdownKey = isRetryingByItself
+    ? "retryingInLabel"
     : secondsLeft > 0
-      ? copy.tryAgainInLabel
+      ? "tryAgainInLabel"
       : undefined;
 
   useEffect(() => {
@@ -74,23 +68,24 @@ export const RateLimitError = ({
       ref={cardRef}
       tone="warning"
       icon={Clock}
-      message={copy.errors.rate_limited}
+      message={t("errors.rate_limited")}
       detail={
-        countdown ? (
+        countdownKey ? (
           // A timer isn't read out each time it changes, though the alert is.
           <p role="timer" aria-live="off" className="text-on-surface-muted">
-            <FilledCopy template={countdown}>
-              <bdi>{secondsLeft}</bdi>
-            </FilledCopy>
+            {t.rich(countdownKey, {
+              seconds: secondsLeft,
+              num: (chunks) => <bdi>{chunks}</bdi>,
+            })}
           </p>
         ) : null
       }
       actions={[
         ...(onRetry
-          ? [{ label: copy.retryNowLabel, icon: RotateCw, onClick: onRetry }]
+          ? [{ label: t("retryNowLabel"), icon: RotateCw, onClick: onRetry }]
           : []),
         ...(isRetryingByItself
-          ? [{ label: copy.stopLabel, icon: Square, onClick: handleStop }]
+          ? [{ label: t("stopLabel"), icon: Square, onClick: handleStop }]
           : []),
       ]}
     />
