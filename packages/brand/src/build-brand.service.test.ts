@@ -760,6 +760,19 @@ describe("the motion tokens on the web theme", () => {
     expect(valueOf(css, className, property)).toBe(value);
   });
 
+  // tw-animate-css's `animate-in` and `animate-out` read these.
+  it.each([
+    ["duration-enter", "--tw-duration", "var(--transition-duration-enter)"],
+    ["ease-enter", "--tw-ease", "var(--ease-enter)"],
+  ])(
+    "pass %s on to shadcn's animations",
+    async (className, property, value) => {
+      const css = await compileClasses(theme, [className]);
+
+      expect(css).toContain(`${property}: ${value}`);
+    },
+  );
+
   it("time a bare transition with the micro duration and standard easing", async () => {
     const css = await compileClasses(theme, ["transition-colors"]);
 
@@ -777,6 +790,11 @@ describe("the motion tokens on the web theme", () => {
     const css = await compileClasses(built, ["duration-micro"]);
 
     expect(valueOf(css, "duration-micro", "transition-duration")).toBe("123ms");
+  });
+
+  // tw-animate-css's `delay-*` reads its own namespace, for `animate-in`.
+  it("give an animation the stagger delay too", () => {
+    expect(theme).toContain("--animation-delay-stagger: 60ms;");
   });
 
   it("keep the variables even when no class uses them", async () => {

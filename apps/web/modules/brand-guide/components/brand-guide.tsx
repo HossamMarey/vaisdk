@@ -64,7 +64,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
               <a
                 key={item.href}
                 href={item.href}
-                className="transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
+                className="transition-colors duration-micro hover:text-on-surface motion-reduce:transition-none"
               >
                 {item.label}
               </a>
@@ -73,7 +73,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
 
           <Link
             href={`/${alternateLocale}/brand`}
-            className="inline-flex items-center gap-xs rounded-md border border-border bg-surface-elevated px-md py-xs text-label font-medium text-on-surface transition-colors duration-150 hover:bg-surface-muted motion-reduce:transition-none rtl:text-label-ar"
+            className="inline-flex items-center gap-xs rounded-md border border-border bg-surface-elevated px-md py-xs text-label font-medium text-on-surface transition-colors duration-micro hover:bg-surface-muted motion-reduce:transition-none rtl:text-label-ar"
           >
             <Globe className="size-lg shrink-0 text-on-surface-muted" />
             <span
@@ -95,7 +95,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
             <a
               key={item.href}
               href={item.href}
-              className="shrink-0 whitespace-nowrap transition-colors duration-150 hover:text-on-surface motion-reduce:transition-none"
+              className="shrink-0 whitespace-nowrap transition-colors duration-micro hover:text-on-surface motion-reduce:transition-none"
             >
               {item.label}
             </a>

@@ -19,6 +19,8 @@ export const generateMotionCss = ({
     ...Object.entries(durations).flatMap(([name, milliseconds]) => [
       `--transition-duration-${name}: ${milliseconds}ms;`,
       `--transition-delay-${name}: ${milliseconds}ms;`,
+      // tw-animate-css's `delay-*` reads this one.
+      `--animation-delay-${name}: ${milliseconds}ms;`,
     ]),
     ...Object.entries(easings).map(
       ([name, points]) => `--ease-${name}: cubic-bezier(${points.join(", ")});`,

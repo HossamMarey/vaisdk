@@ -43,7 +43,7 @@ interface ComposerProps {
 }
 
 const FRAME_CLASS = cn(
-  "h-auto flex-col items-stretch rounded-xl border-border bg-surface-elevated shadow-sm transition-shadow duration-150 motion-reduce:transition-none dark:bg-surface-elevated",
+  "h-auto flex-col items-stretch rounded-xl border-border bg-surface-elevated shadow-sm transition-shadow duration-micro motion-reduce:transition-none dark:bg-surface-elevated",
   // The Send button is off while the draft is empty, which mustn't fade it all.
   "has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:opacity-100 dark:has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated",
   FIELD_FRAME_FOCUS_CLASS,

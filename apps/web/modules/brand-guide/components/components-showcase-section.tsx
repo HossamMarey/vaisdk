@@ -192,7 +192,7 @@ const ComposerShowcase = ({ locale }: ShowcaseProps) => {
   const tChat = useTranslations("chat");
 
   return (
-    <InputGroup className="h-auto max-w-message-max-width flex-col items-stretch gap-sm rounded-xl border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-150 focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none dark:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:opacity-100 dark:has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated">
+    <InputGroup className="h-auto max-w-message-max-width flex-col items-stretch gap-sm rounded-xl border-border bg-surface-elevated p-lg shadow-sm transition-shadow duration-micro focus-within:border-primary focus-within:ring-3 focus-within:ring-accent motion-reduce:transition-none dark:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:opacity-100 dark:has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated">
       <InputGroupTextarea
         aria-label={tChat("composerLabel")}
         placeholder={t("samples.composerPlaceholder")}

@@ -45,7 +45,7 @@ export const StarterSuggestions = ({
             >
               <span className="min-w-0 flex-1">{suggestion.prompt}</span>
               <ArrowUpRight
-                className="mt-xs size-lg shrink-0 text-on-surface-muted transition-colors duration-150 group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
+                className="mt-xs size-lg shrink-0 text-on-surface-muted transition-colors duration-micro group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
                 aria-hidden="true"
               />
             </Button>

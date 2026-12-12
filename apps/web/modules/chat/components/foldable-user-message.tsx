@@ -229,7 +229,7 @@ export const FoldableUserMessage = ({
             <ChevronDown
               aria-hidden="true"
               className={cn(
-                "size-4 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
+                "size-4 shrink-0 transition-transform duration-micro motion-reduce:transition-none",
                 isExpanded && "rotate-180",
               )}
             />
