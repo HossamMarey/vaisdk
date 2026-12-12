@@ -94,6 +94,9 @@ export const DraftField = ({
     onKeyDown: handleKeyDown,
   });
 
+  // A language switch changes the direction lines start from, with no edit.
+  useLayoutEffect(() => editor?.redraw(), [editor, uiDir]);
+
   useImperativeHandle(
     ref,
     () =>

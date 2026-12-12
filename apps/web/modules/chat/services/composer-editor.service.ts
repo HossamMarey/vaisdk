@@ -24,6 +24,11 @@ import { readEditorText } from "../utils/read-editor-text.util";
 import { LiveMarkdown, readLineProse } from "./composer-markdown.service";
 
 export interface ComposerEditor extends ComposerDraft {
+  /**
+   * Draws each line's direction again, for when `getInheritedDir` starts to
+   * answer otherwise, which the editor can't see.
+   */
+  redraw: () => void;
   destroy: () => void;
 }
 
@@ -211,6 +216,8 @@ export const createComposerEditor = ({
     },
     // Not Tiptap's `focus` command, which waits for the next frame.
     focus: () => editor.view.focus(),
+    // New props, so the view reads every decoration again.
+    redraw: () => editor.view.setProps({}),
     destroy: () => editor.destroy(),
   };
 };
