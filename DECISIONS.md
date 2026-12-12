@@ -394,3 +394,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `allowBuilds` in `pnpm-workspace.yaml` denies the build scripts of `@parcel/watcher` and `@swc/core`, both dependencies of `next-intl`.
 - **Why:** both ship their native binary as a prebuilt package in `optionalDependencies`, so neither needs a script to run. `@parcel/watcher`'s script compiles only when `npm_config_build_from_source` is set. `@swc/core`'s only checks that the binary loads and, if not, downloads `@swc/wasm` with `npm`. pnpm fails the install on a script nobody decided about (#96).
 - **Alternatives:** allow them; rejected, it runs third-party code at install time for nothing.
+
+## The Mascot's signals are a channel of their own, not a store or React state
+
+- **Decision:** `createMascotSignals` in `modules/mascot` holds the Mascot's inputs and tells subscribers each change and each trigger (`send`, `flip`). The composer calls it from its event handlers, the composer's editor reports the caret and each edit, and a subscription to the `Chat` publishes the Conversation's state. The inputs are specced in `docs/mascot-contract.md`. A person has paused after 1s without an edit, and `typingPace` is the edits in the last 1.5s against 8 a second. `send` fires when the person sends, queued or not, and not when a Queued message goes by itself. The plain box doesn't say where its caret is, so `caretX` is measured there in a hidden copy of the box with a mark at the caret.
+- **Why:** none of it may render the composer (ADR 0011), and `send` and `flip` are events, which a store of values has no place for. Nothing it's told is text.
+- **Alternatives:** a zustand vanilla store, as the chat's other stores are; rejected, the triggers would need counters that every subscriber compares. Refs passed to the Mascot; rejected, nothing would say when they change.
