@@ -120,10 +120,11 @@ const LineDirection = Extension.create<{ getInheritedDir: () => TextDir }>({
 
 const readCaret = (view: EditorView): ComposerCaret => {
   const { dom } = view;
-  const { head, $head } = view.state.selection;
-  // Everything being selected puts the head past the last line.
-  const line =
-    dom.children[Math.min($head.index(0), dom.childElementCount - 1)];
+  const { doc, selection } = view.state;
+  // Everything being selected puts the head past the last line, so it's taken
+  // back to that line's end.
+  const head = Math.min(selection.head, doc.content.size - 1);
+  const line = dom.children[doc.resolve(head).index(0)];
   const direction = line?.getAttribute("dir") === "rtl" ? "rtl" : "ltr";
   const { left, width } = dom.getBoundingClientRect();
 

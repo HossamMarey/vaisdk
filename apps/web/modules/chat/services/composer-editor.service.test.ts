@@ -175,4 +175,31 @@ describe("the composer's caret", () => {
     expect(carets.at(-1)).toEqual({ direction: "ltr", x: 0.75 });
     vi.restoreAllMocks();
   });
+
+  it("stays at the end of the text when everything is selected", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(100, 0, 400, 40),
+    );
+    // As a browser answers: past the last line is the box's left edge.
+    vi.spyOn(EditorView.prototype, "coordsAtPos").mockImplementation(function (
+      this: EditorView,
+      position,
+    ) {
+      const left = position < this.state.doc.content.size ? 400 : 100;
+
+      return { left, right: left, top: 0, bottom: 20 };
+    });
+    const { element, carets } = openAt("مرحبا", "مرحبا");
+
+    element.querySelector(".ProseMirror")!.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "a",
+        ctrlKey: true,
+        bubbles: true,
+      }),
+    );
+
+    expect(carets.at(-1)).toEqual({ direction: "rtl", x: 0.75 });
+    vi.restoreAllMocks();
+  });
 });
