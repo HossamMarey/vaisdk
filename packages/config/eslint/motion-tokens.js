@@ -9,7 +9,8 @@ const INTERPOLATION = "${}";
 const TIME =
   /(?<![a-z0-9.])(?:\d*[1-9]\d*(?:\.\d+)?|\d*\.\d*[1-9]\d*)m?s(?![a-z0-9-])/i;
 
-const CUBIC_BEZIER = /cubic-bezier\(/i;
+/** A curve with numbers written in it, not one built from a token's points. */
+const CUBIC_BEZIER = /cubic-bezier\(\s*[-.\d]/i;
 
 /** `ease`, `ease-in`…, but not the `ease-enter` in `var(--ease-enter)`. */
 const EASING_KEYWORD = /(?<![a-z0-9-])ease(?:-in|-out|-in-out)?(?![a-z0-9-])/i;

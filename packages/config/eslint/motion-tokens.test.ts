@@ -174,6 +174,13 @@ describe("raw motion values in styles and `motion` props", () => {
     expect(await findings(source)).toEqual([]);
   });
 
+  it("accepts a curve built from a token's points", async () => {
+    const source =
+      "export const toCss = (points: number[]) => `cubic-bezier(${points.join()})`;\n";
+
+    expect(await findings(source)).toEqual([]);
+  });
+
   it("accepts a spring taken whole from the tokens", async () => {
     const source =
       'import { motionTokens } from "@sahm/brand/motion";\n\nexport const transition = motionTokens.springs.gentle;\n';

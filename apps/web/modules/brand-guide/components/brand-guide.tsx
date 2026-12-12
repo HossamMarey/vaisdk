@@ -16,6 +16,7 @@ import {
 } from "../utils/brand-tokens.util";
 import { ColorPaletteSection } from "./color-palette-section";
 import { ComponentsShowcaseSection } from "./components-showcase-section";
+import { MotionSection } from "./motion-section";
 import { SpacingRadiusSection } from "./spacing-radius-section";
 import { TypographyScaleSection } from "./typography-scale-section";
 
@@ -45,6 +46,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
     { href: "#typography", label: t("nav.typography") },
     { href: "#spacing-radius", label: t("nav.spacing") },
     { href: "#radius", label: t("nav.radius") },
+    { href: "#motion", label: t("nav.motion") },
     { href: "#components", label: t("nav.components") },
   ];
 
@@ -153,6 +155,7 @@ export const BrandGuide = ({ locale }: BrandGuideProps) => {
             radii={radiusEntries}
             locale={locale}
           />
+          <MotionSection locale={locale} />
           <ComponentsShowcaseSection groups={componentGroups} locale={locale} />
         </div>
       </main>
