@@ -119,4 +119,18 @@ describe("getBlockDirs", () => {
       expect(parseBlock).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("goes by the lines of a Message the person typed, as the composer does", () => {
+    const options = { inherited: "rtl", shouldKeepLineBreaks: true } as const;
+
+    // One word isn't enough to leave the direction before it.
+    expect(getBlockDirs("Hello", options)).toEqual(["rtl"]);
+    // The first line decides the Block, and the last one what follows it.
+    expect(
+      getBlockDirs("Hello to you\nمرحبا\n\nok", {
+        ...options,
+        inherited: "ltr",
+      }),
+    ).toEqual(["ltr", "rtl"]);
+  });
 });

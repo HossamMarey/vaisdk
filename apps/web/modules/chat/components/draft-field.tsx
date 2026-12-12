@@ -8,7 +8,7 @@ import {
   useRef,
 } from "react";
 
-import { getDirLang, settleDir } from "@sahm/shared";
+import { getDirLang } from "@sahm/shared";
 
 import { useLocale } from "@/common/hooks/use-locale";
 import { InputGroupTextarea } from "@/common/components/ui/input-group";
@@ -17,7 +17,9 @@ import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import { useComposerEditor } from "../hooks/use-composer-editor";
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import { getLineDirs } from "../utils/get-line-dirs.util";
 import { isImeKey } from "../utils/is-ime-key.util";
+import { readTextProse } from "../utils/read-text-prose.util";
 
 interface DraftFieldProps {
   ref: Ref<ComposerDraft>;
@@ -54,8 +56,10 @@ export const DraftField = ({
   const uiDir = LOCALE_DIRECTIONS[useLocale()];
   const uiDirRef = useRef(uiDir);
   uiDirRef.current = uiDir;
-  // The plain box has one direction: its text's, until the editor takes over.
-  const boxDir = settleDir(text, { fallback: uiDir, isFinal: false }).dir;
+  // The plain box has one direction: its first line's, as the editor will give it.
+  const [boxDir = uiDir] = getLineDirs(readTextProse(text), {
+    inherited: uiDir,
+  });
 
   // What was typed before React started reached the box, but not `onTextChange`.
   const reportEarlyText = useEffectEvent(() => {

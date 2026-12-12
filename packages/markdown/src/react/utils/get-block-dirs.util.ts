@@ -1,8 +1,8 @@
 import type { Root } from "hast";
 
-import { settleDir, type TextDir } from "@sahm/shared";
+import { settleDir, settleLineDir, type TextDir } from "@sahm/shared";
 
-import { readProseText } from "../../utils/read-prose-text.util";
+import { readProseLines } from "../../utils/read-prose-text.util";
 import { repairIncomplete } from "../../utils/repair-incomplete.util";
 import { splitBlocks } from "../../utils/split-blocks.util";
 import { keepParsedBlock, readParsedBlock } from "./parse-cache.util";
@@ -18,24 +18,47 @@ interface GetBlockDirsOptions {
 }
 
 /** Each Final block's prose, with its tree: it's worked out once per parse. */
-const proseOfTree = new WeakMap<Root, string>();
+const proseOfTree = new WeakMap<Root, string[]>();
 
-const readProse = (tree: Root): string => {
+const readProse = (tree: Root): string[] => {
   let prose = proseOfTree.get(tree);
 
   if (prose === undefined) {
-    prose = readProseText(tree);
+    prose = readProseLines(tree);
     proseOfTree.set(tree, prose);
   }
 
   return prose;
 };
 
+interface BlockDir {
+  dir: TextDir;
+  /** The direction it ends in, which what follows it starts from. */
+  end: TextDir;
+}
+
+/**
+ * A Block of the person's own Message, which keeps the lines they typed: each
+ * goes by `settleLineDir`, as it did in the composer. The Block has the first
+ * one's direction, and ends in the last one's.
+ */
+const settleTypedLines = (lines: string[], before: TextDir): BlockDir => {
+  const [first, ...rest] = lines.filter((line) => line.trim() !== "");
+  const dir = first ? settleLineDir(first, { fallback: before }) : before;
+  const end = rest.reduce<TextDir>(
+    (fallback, line) => settleLineDir(line, { fallback }),
+    dir,
+  );
+
+  return { dir, end };
+};
+
 /**
  * The direction of every Block of a Markdown text, in order. Each is settled by
  * its own first prose words (see `settleDir`), and a Block that hasn't enough
  * of them yet keeps the direction of the one before it. The first Block starts
- * from `inherited`.
+ * from `inherited`. With line breaks kept, as in the person's own Message, each
+ * line is settled by `settleLineDir` instead.
  *
  * It's asked again for every token, so what it parses is cached, all but the
  * Live block. Pass what `Markdown` gets, so that the two share each parse.
@@ -66,16 +89,21 @@ export const getBlockDirs = (
     if (isCached && !isLive) {
       keepParsedBlock(tree, markdown, shouldKeepLineBreaks);
     }
-    const { dir } = settleDir(
-      isCached ? readProse(tree) : readProseText(tree),
-      {
+    const prose = isCached ? readProse(tree) : readProseLines(tree);
+    let settled: BlockDir;
+
+    if (shouldKeepLineBreaks) {
+      settled = settleTypedLines(prose, before);
+    } else {
+      const { dir } = settleDir(prose.join(" "), {
         fallback: before,
         isFinal: !isLive,
-      },
-    );
+      });
 
-    dirs.push(dir);
-    before = dir;
+      settled = { dir, end: dir };
+    }
+    dirs.push(settled.dir);
+    before = settled.end;
   }
 
   return dirs;

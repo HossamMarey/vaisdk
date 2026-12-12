@@ -73,9 +73,9 @@ const toSlice = (schema: Schema, text: string) =>
   );
 
 /**
- * Gives each line its own direction, from the words most of its first ones
- * are in, and a `lang` to match. The first line, and an empty one, go the way
- * the UI locale does. A line of code is an LTR island.
+ * Gives each line its own direction, from the first words that make it clear,
+ * and a `lang` to match. The first line, and an empty one, go the way the UI
+ * locale does. A line of code is an LTR island.
  */
 const LineDirection = Extension.create<{ getInheritedDir: () => TextDir }>({
   name: "lineDirection",
@@ -87,21 +87,11 @@ const LineDirection = Extension.create<{ getInheritedDir: () => TextDir }>({
         props: {
           decorations: (state) => {
             const decorations: Decoration[] = [];
-            const prose = readLineProse(state);
             const inherited = getInheritedDir();
-            // A line being typed isn't settled until the cursor has left it.
-            const typedIndex = state.selection.$head.index(0);
-            const dirs = getLineDirs(
-              prose.map((text) => text ?? ""),
-              {
-                inherited,
-                isFinal: (index) => index !== typedIndex,
-              },
-            );
+            const dirs = getLineDirs(readLineProse(state), { inherited });
 
             state.doc.forEach((line, offset, index) => {
-              const isCode = prose[index] === undefined;
-              const dir = isCode ? "ltr" : (dirs[index] ?? inherited);
+              const dir = dirs[index] ?? inherited;
 
               decorations.push(
                 Decoration.node(offset, offset + line.nodeSize, {

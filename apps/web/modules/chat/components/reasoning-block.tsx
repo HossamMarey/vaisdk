@@ -73,7 +73,6 @@ export const ReasoningBlock = ({
             <DirectedLines
               text={text.trim()}
               inheritedDir={LOCALE_DIRECTIONS[locale]}
-              isLastFinal={!isThinking}
             />
           </p>
         </TraceCollapsibleContent>

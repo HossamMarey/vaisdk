@@ -62,5 +62,6 @@ export {
   getDirLang,
   SETTLING_WORD_COUNT,
   settleDir,
+  settleLineDir,
   type TextDir,
 } from "./direction";

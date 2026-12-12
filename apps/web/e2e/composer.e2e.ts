@@ -190,7 +190,7 @@ for (const [locale, copy] of Object.entries(LOCALES)) {
     }) => {
       const composer = await openEditor(page, locale, copy);
       await composer.click();
-      await typeLines(page, ["English first", "ثم العربية", "", "عربي"]);
+      await typeLines(page, ["English comes first", "ثم العربية", "", "عربي"]);
       const paragraph = (index: number) => composer.locator("p").nth(index);
 
       await expect(paragraph(0)).toHaveCSS("direction", "ltr");

@@ -34,6 +34,7 @@ import { getLetterLang } from "../utils/get-letter-lang.util";
 import { indexLines } from "../utils/index-lines.util";
 import { readEditorText } from "../utils/read-editor-text.util";
 import { readMarkdownStyling } from "../utils/read-markdown-styling.util";
+import { readTextProse } from "../utils/read-text-prose.util";
 
 interface LiveMarkdownState {
   text: string;
@@ -122,29 +123,11 @@ const createState = (state: EditorState): LiveMarkdownState => {
   return { text, styling, decorations: decorate(state, text, styling) };
 };
 
-/**
- * What each line says outside code and addresses, which is what its direction
- * and language go by. Unset for a line of a code block.
- */
+/** Each line's prose, as `readTextProse` reads it, from the styling held. */
 export const readLineProse = (state: EditorState): (string | undefined)[] => {
-  const { text = "", styling } = key.getState(state) ?? {};
-  let prose = text;
+  const held = key.getState(state);
 
-  for (const { from, to, style } of styling?.spans ?? []) {
-    if (LTR_STYLES.has(style)) {
-      const blank = prose.slice(from, to).replace(/[^\n]/g, " ");
-      prose = prose.slice(0, from) + blank + prose.slice(to);
-    }
-  }
-  const codeLines = new Set(
-    styling?.lines
-      .filter(({ kind }) => kind === "code")
-      .map(({ index }) => index),
-  );
-
-  return prose
-    .split("\n")
-    .map((line, index) => (codeLines.has(index) ? undefined : line));
+  return held ? readTextProse(held.text, held.styling) : [];
 };
 
 export const LiveMarkdown = Extension.create({

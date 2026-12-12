@@ -209,7 +209,7 @@ describe("what a Message draws besides its text", () => {
   /** A code block's header, a Citation marker and a table, before any prose. */
   const MESSAGES = {
     ar: "```\ntotal = 0\n```\n\n[1]\n\n| الاسم | العدد |\n| --- | --- |\n| أ | 1 |",
-    en: "```\nسهم\n```\n\n[1]\n\n| Name | Count |\n| --- | --- |\n| a | 1 |",
+    en: "```\nسهم\n```\n\n[1]\n\n| Name of item | Count |\n| --- | --- |\n| a | 1 |",
   };
 
   // The UI locale, and the other language the Message is in.
