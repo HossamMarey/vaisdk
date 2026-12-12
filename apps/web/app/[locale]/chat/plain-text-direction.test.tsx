@@ -87,6 +87,32 @@ describe("the composer's box", () => {
   });
 });
 
+describe("an address or a number inside a line", () => {
+  // Its punctuation and signs would otherwise follow the line's direction.
+  it("is isolated in a Queued message", async () => {
+    const { server, user } = await openChat("ar");
+    server.holdBefore((_, text) => text.length > 0);
+    const composer = () => screen.getByRole("textbox", { name: "الرسالة" });
+    await user.type(composer(), "Explain the quadratic formula{Enter}");
+    await user.click(composer());
+    await user.paste(
+      "افتح https://react.dev/learn?a=1. ثم -5% و $1,200.50 و ١٢/٣٤ مع React19",
+    );
+    await user.keyboard("{Enter}");
+    const queue = await screen.findByRole("list", {
+      name: "رسائل في الانتظار",
+    });
+
+    expect(
+      Array.from(queue.querySelectorAll("bdi"), (piece) => piece.textContent),
+    ).toEqual(["https://react.dev/learn?a=1", "-5%", "$1,200.50", "١٢/٣٤"]);
+    // Nothing of the line is lost around them.
+    expect(queue.querySelector("[data-line]")?.textContent).toBe(
+      "افتح https://react.dev/learn?a=1. ثم -5% و $1,200.50 و ١٢/٣٤ مع React19",
+    );
+  });
+});
+
 describe("a short line", () => {
   const LABELS = {
     en: { composer: "Message", user: "You" },

@@ -5,6 +5,7 @@ import { cn } from "@/common/utils/cn.util";
 
 import { getLineDirs } from "../utils/get-line-dirs.util";
 import { readTextProse } from "../utils/read-text-prose.util";
+import { splitIsolated } from "../utils/split-isolated.util";
 
 interface DirectedLinesProps {
   /** Plain text: each line is read as it was written. */
@@ -16,8 +17,8 @@ interface DirectedLinesProps {
 
 /**
  * Plain text, one block for each line, each with the direction its first words
- * make clear and the `lang` that goes with it, as the composer shows it. An
- * empty line is kept as a blank one.
+ * make clear and the `lang` that goes with it, as the composer shows it. Each
+ * address and number in it is isolated. An empty line is kept as a blank one.
  */
 export const DirectedLines = ({
   text,
@@ -38,7 +39,13 @@ export const DirectedLines = ({
         lang={getDirLang(dir)}
         className={cn("block text-start", className)}
       >
-        {line || <br />}
+        {line ? (
+          splitIsolated(line).map((piece, at) =>
+            at % 2 ? <bdi key={at}>{piece}</bdi> : piece,
+          )
+        ) : (
+          <br />
+        )}
       </span>
     );
   });
