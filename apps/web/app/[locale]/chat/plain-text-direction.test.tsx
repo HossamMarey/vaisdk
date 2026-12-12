@@ -87,6 +87,88 @@ describe("the composer's box", () => {
   });
 });
 
+describe("an address or a number inside a line", () => {
+  // Its punctuation and signs would otherwise follow the line's direction.
+  it("is isolated in a Queued message", async () => {
+    const { server, user } = await openChat("ar");
+    server.holdBefore((_, text) => text.length > 0);
+    const composer = () => screen.getByRole("textbox", { name: "الرسالة" });
+    await user.type(composer(), "Explain the quadratic formula{Enter}");
+    await user.click(composer());
+    await user.paste(
+      "افتح https://react.dev/learn?a=1. ثم -5% و $1,200.50 و ١٢/٣٤ مع React19",
+    );
+    await user.keyboard("{Enter}");
+    const queue = await screen.findByRole("list", {
+      name: "رسائل في الانتظار",
+    });
+
+    expect(
+      Array.from(queue.querySelectorAll("bdi"), (piece) => piece.textContent),
+    ).toEqual(["https://react.dev/learn?a=1", "-5%", "$1,200.50", "١٢/٣٤"]);
+    // Nothing of the line is lost around them.
+    expect(queue.querySelector("[data-line]")?.textContent).toBe(
+      "افتح https://react.dev/learn?a=1. ثم -5% و $1,200.50 و ١٢/٣٤ مع React19",
+    );
+  });
+});
+
+describe("a short line", () => {
+  const LABELS = {
+    en: { composer: "Message", user: "You" },
+    ar: { composer: "الرسالة", user: "أنت" },
+  };
+  const readComposer = (box: Element) =>
+    (box.querySelector("p") ?? box).getAttribute("dir");
+
+  // The UI locale, what's typed, and the direction it's shown in.
+  it.each([
+    ["en", "مرحبا", "rtl"],
+    ["en", "React هو مكتبة", "rtl"],
+    ["ar", "React هو مكتبة", "rtl"],
+    ["ar", "Hello", "rtl"],
+    ["ar", "Hello to you", "ltr"],
+    ["en", "`npm i` مرحبا", "rtl"],
+    ["ar", "see https://react.dev/learn/start", "rtl"],
+  ] as const)(
+    "sent from the %s UI (%s) keeps the direction the composer showed",
+    async (locale, text, dir) => {
+      const { user } = await openChat(locale);
+      const labels = LABELS[locale];
+      const box = screen.getByRole("textbox", { name: labels.composer });
+
+      await user.click(box);
+      await user.paste(text);
+      expect(
+        readComposer(screen.getByRole("textbox", { name: labels.composer })),
+      ).toBe(dir);
+      await user.keyboard("{Enter}");
+      const message = await screen.findByRole("article", { name: labels.user });
+      const block = message.querySelector("[data-markdown-block]");
+
+      expect(block?.getAttribute("dir")).toBe(dir);
+      expect(block?.getAttribute("lang")).toBe(dir === "rtl" ? "ar" : "en");
+    },
+  );
+
+  it("chains each paragraph from the line before it, as the composer did", async () => {
+    const { user } = await openChat();
+
+    await user.click(getComposer());
+    // The last line of the first paragraph is Arabic, so "ok" follows it.
+    await user.paste(`${ENGLISH_LINE}\nمرحبا\n\nok`);
+    await user.keyboard("{Enter}");
+    const message = await screen.findByRole("article", { name: "You" });
+
+    expect(readDirs(message.querySelectorAll("[data-markdown-block]"))).toEqual(
+      [
+        ["ltr", "en"],
+        ["rtl", "ar"],
+      ],
+    );
+  });
+});
+
 describe("a Queued message", () => {
   it("shows each line in the direction it will have when sent", async () => {
     const { server, user } = await openChat();

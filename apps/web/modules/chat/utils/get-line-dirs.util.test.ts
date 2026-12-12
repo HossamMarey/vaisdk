@@ -22,17 +22,17 @@ describe("getLineDirs", () => {
     ]);
   });
 
-  it("keeps a line that has few words in the direction before it while it isn't final", () => {
-    expect(
-      getLineDirs([ENGLISH, "مرحبا بك"], {
-        inherited: "ltr",
-        isFinal: (index) => index === 0,
-      }),
-    ).toEqual(["ltr", "ltr"]);
-    expect(getLineDirs([ENGLISH, "مرحبا بك"], { inherited: "ltr" })).toEqual([
-      "ltr",
+  it("keeps a line that isn't clear yet in the direction before it", () => {
+    expect(getLineDirs([ARABIC, "ok"], { inherited: "ltr" })).toEqual([
+      "rtl",
       "rtl",
     ]);
+  });
+
+  it("makes a line of code left to right, and lets it pass the direction on", () => {
+    expect(
+      getLineDirs([ARABIC, undefined, "123"], { inherited: "ltr" }),
+    ).toEqual(["rtl", "ltr", "rtl"]);
   });
 
   it("gives an empty line the empty direction, and the next one carries on from the line before it", () => {

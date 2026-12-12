@@ -109,7 +109,7 @@ The language the interface is shown in, Arabic or English, which also sets the p
 _Avoid_: Language (on its own), lang
 
 **Text direction**:
-The direction of one **Block** of an **Answer**, or of one paragraph of a user **Message**, the composer, a **Queued message** or **Reasoning**, taken from the majority of its first prose words and independent of the **UI locale**.
+The direction of one **Block** of an **Answer**, or of one line of a user **Message**, the composer, a **Queued message** or **Reasoning**, taken from its first prose words, and from the **UI locale** or the text before it only until those make it clear.
 _Avoid_: Message direction, message locale, message language
 
 ## Brand and structure

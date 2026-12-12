@@ -2,6 +2,9 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { settleDir, settleLineDir } from "@sahm/shared";
+import type * as SharedModule from "@sahm/shared";
+
 import { clearParseCache, getBlockDirs, Markdown } from "../index";
 import { parseBlock } from "./parse-block.util";
 import type * as ParseBlockModule from "./parse-block.util";
@@ -10,6 +13,16 @@ vi.mock("./parse-block.util", async (importOriginal) => {
   const original = await importOriginal<typeof ParseBlockModule>();
 
   return { parseBlock: vi.fn(original.parseBlock) };
+});
+
+vi.mock("@sahm/shared", async (importOriginal) => {
+  const original = await importOriginal<typeof SharedModule>();
+
+  return {
+    ...original,
+    settleDir: vi.fn(original.settleDir),
+    settleLineDir: vi.fn(original.settleLineDir),
+  };
 });
 
 /** Final text: ten or more Arabic words after whatever opens it. */
@@ -104,6 +117,39 @@ describe("getBlockDirs", () => {
     ]);
   });
 
+  it("works out a Final block's direction once, however often it's asked", () => {
+    const options = { inherited: "ltr", isStreaming: true } as const;
+    const before = `${ARABIC}\n\nWords in English\n\n`;
+    getBlockDirs(`${before}12`, options);
+    vi.mocked(settleDir).mockClear();
+
+    getBlockDirs(`${before}123`, options);
+    expect(getBlockDirs(`${before}1234`, options)).toEqual([
+      "rtl",
+      "ltr",
+      "ltr",
+    ]);
+
+    // Only the Live block's, each time.
+    expect(
+      vi.mocked(settleDir).mock.calls.map(([text]) => text.trim()),
+    ).toEqual(["123", "1234"]);
+  });
+
+  it("works it out again for another direction before the Block", () => {
+    expect(dirsOf("١٢٣٤", "ltr")).toEqual(["ltr"]);
+    expect(dirsOf("١٢٣٤", "rtl")).toEqual(["rtl"]);
+  });
+
+  it("works out a typed Message's direction once too", () => {
+    const options = { inherited: "ltr", shouldKeepLineBreaks: true } as const;
+    getBlockDirs("مرحبا\nok", options);
+    vi.mocked(settleLineDir).mockClear();
+
+    expect(getBlockDirs("مرحبا\nok", options)).toEqual(["rtl"]);
+    expect(settleLineDir).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["an Answer", false],
     ["a Message with its line breaks kept", true],
@@ -119,4 +165,18 @@ describe("getBlockDirs", () => {
       expect(parseBlock).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("goes by the lines of a Message the person typed, as the composer does", () => {
+    const options = { inherited: "rtl", shouldKeepLineBreaks: true } as const;
+
+    // One word isn't enough to leave the direction before it.
+    expect(getBlockDirs("Hello", options)).toEqual(["rtl"]);
+    // The first line decides the Block, and the last one what follows it.
+    expect(
+      getBlockDirs("Hello to you\nمرحبا\n\nok", {
+        ...options,
+        inherited: "ltr",
+      }),
+    ).toEqual(["ltr", "rtl"]);
+  });
 });

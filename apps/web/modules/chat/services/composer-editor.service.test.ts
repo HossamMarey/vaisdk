@@ -68,7 +68,7 @@ describe("the composer's editor", () => {
     expect(readLines(element)).toEqual([["rtl", "ar"]]);
   });
 
-  it("keeps the line being typed in the direction before it until its words settle, and changes it at most once", () => {
+  it("changes the line being typed at most once", () => {
     const { editor, element } = open("", "ltr");
     const seen: (string | null)[] = [];
 
@@ -80,6 +80,23 @@ describe("the composer's editor", () => {
 
     expect(changes).toHaveLength(1);
     expect(seen.at(-1)).toBe("rtl");
+  });
+
+  it("shows a short Arabic line right to left while it's being typed", () => {
+    const { element } = open("مرحبا بك", "ltr");
+
+    expect(readLines(element)).toEqual([["rtl", "ar"]]);
+  });
+
+  it("gives a line the same direction with the cursor on it or not", () => {
+    const { element } = open("React is here\nok\nمرحبا\nok", "rtl");
+
+    expect(readLines(element).map(([dir]) => dir)).toEqual([
+      "ltr",
+      "ltr",
+      "rtl",
+      "rtl",
+    ]);
   });
 
   it("leaves a line of code left to right", () => {
