@@ -1,3 +1,9 @@
 packages:
   - apps/*
   - packages/*
+
+# Dependency build scripts. pnpm fails the install on one that is listed neither way.
+# See DECISIONS.md.
+allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false

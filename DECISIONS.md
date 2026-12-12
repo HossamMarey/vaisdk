@@ -388,3 +388,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** in `markdown.test.tsx`, the chat screen's long Answer test replaces `highlightCode` with one that highlights nothing. The "code blocks" tests use the real one.
 - **Why:** Shiki compiles its patterns on first use, which was nearly half of that test, and it asserts nothing about colors.
 - **Alternatives:** a longer timeout; rejected, it was already the longest in the file. Stream a shorter Answer; rejected, the long Answer all the way through is what the test is for.
+
+## `@parcel/watcher` and `@swc/core` run no install script
+
+- **Decision:** `allowBuilds` in `pnpm-workspace.yaml` denies the build scripts of `@parcel/watcher` and `@swc/core`, both dependencies of `next-intl`.
+- **Why:** both ship their native binary as a prebuilt package in `optionalDependencies`, so neither needs a script to run. `@parcel/watcher`'s script compiles only when `npm_config_build_from_source` is set. `@swc/core`'s only checks that the binary loads and, if not, downloads `@swc/wasm` with `npm`. pnpm fails the install on a script nobody decided about (#96).
+- **Alternatives:** allow them; rejected, it runs third-party code at install time for nothing.
