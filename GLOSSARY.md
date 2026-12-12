@@ -28,6 +28,10 @@ _Avoid_: Chain of thought, thoughts
 A ready-made prompt shown in an empty **Conversation**, each written to show off one rendering feature.
 _Avoid_: Example prompt, chip (that is only its look)
 
+**Mascot**:
+The small animated character that sits above the composer and reacts to the person's typing and to the **Conversation**'s state. It notices only signals such as empty or not, typing pace and direction, never what the text says.
+_Avoid_: Avatar, character, assistant, bot
+
 ## AI connection
 
 **Provider**:
