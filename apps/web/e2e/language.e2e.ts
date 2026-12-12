@@ -118,7 +118,7 @@ test.describe("the same Conversation in both languages", () => {
     const answers = getAnswers(page);
     await expect(answers).toHaveCount(3);
     const composerEnglish = await getBox(getComposer(page));
-    const fonts: Record<string, string[]> = {};
+    const fonts: Record<Locale, string[]> = { en: [], ar: [] };
 
     for (const locale of ["en", "ar"] as const) {
       if (locale === "ar") {
