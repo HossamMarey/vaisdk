@@ -394,3 +394,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `allowBuilds` in `pnpm-workspace.yaml` denies the build scripts of `@parcel/watcher` and `@swc/core`, both dependencies of `next-intl`.
 - **Why:** both ship their native binary as a prebuilt package in `optionalDependencies`, so neither needs a script to run. `@parcel/watcher`'s script compiles only when `npm_config_build_from_source` is set. `@swc/core`'s only checks that the binary loads and, if not, downloads `@swc/wasm` with `npm`. pnpm fails the install on a script nobody decided about (#96).
 - **Alternatives:** allow them; rejected, it runs third-party code at install time for nothing.
+
+## What lint counts as a raw motion value
+
+- **Decision:** `motion/tokens-only` is its own rule, on `apps/*` outside tests. It rejects `duration-*` and `delay-*` with a number or brackets, `ease-in`, `ease-out`, `ease-in-out` and bracketed easings, `cubic-bezier()` with numbers written in it, and raw values under the keys of a `motion` transition (`duration`, `delay`, `ease`, `stiffness`, `damping`, `mass` and the like) or of a CSS transition or animation, including one named by a `const` in the same file. Zero, `ease-linear` and `"linear"` pass.
+- **Why:** zero is no motion and a constant rate is what a loop needs, so neither is a brand choice. Keys are matched in any object, since a transition is often a constant far from the element that takes it. Hover and tooltip delays (`openDelay`, `delayDuration`) and timers are not motion.
+- **Alternatives:** check only JSX motion props; rejected, moving the object into a constant would get around it. A raw `delay` that is not motion needs a disable comment that says why.
+
+## What the raw motion check misses
+
+- **Decision:** accept that a raw value imported from another file passes, as does one in a `.css` file, and that timing built into a library stays the library's: `animate-spin`, `animate-pulse`, the default curve of `animate-in` and Recharts' own animation.
+- **Why:** the rule reads one file at a time and only JavaScript and TypeScript, like the raw design value check. No app writes those library timings.
+- **Alternatives:** Stylelint or `@eslint/css` for stylesheets; can be added if raw values slip through review.
+
+## The Motion tokens and where each went
+
+- **Decision:** DESIGN.md's `motion:` block has no design.md schema, so the brand build reads and checks it itself. A bare `transition-*` takes `micro` and `standard`. The old 100ms and 150ms became `micro`; the dialog (100ms) and the Tool-call card's disclosure (200ms) became `enter`, since DESIGN.md gives opening a surface to `enter`.
+- **Why:** one token per use, not one per old number.
+- **Alternatives:** a 100ms and a 200ms token; rejected, the difference is not worth two more names.
