@@ -33,7 +33,7 @@ export const NaiveBlock = ({
   const tree = parseBlock(isLive ? repairIncomplete(source) : source, false);
 
   return (
-    <MarkdownBlockContext value={{ source, isLive }}>
+    <MarkdownBlockContext value={{ source, isLive, dir: "ltr" }}>
       <div
         data-markdown-block=""
         data-live={isLive ? "" : undefined}

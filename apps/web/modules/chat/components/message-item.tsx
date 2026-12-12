@@ -24,6 +24,7 @@ import { isVisiblePart } from "../utils/has-visible-part.util";
 import { ChatToolCall } from "./chat-tool-call";
 import { FoldableUserMessage } from "./foldable-user-message";
 import { ReasoningBlock } from "./reasoning-block";
+import { UserParagraph } from "./user-paragraph";
 
 interface MessageItemProps {
   message: ChatMessage;
@@ -57,6 +58,11 @@ const ANSWER_MARKDOWN_COMPONENTS: MarkdownComponents = {
   "citation-marker": SourceChip,
 };
 
+const USER_MARKDOWN_COMPONENTS: MarkdownComponents = {
+  ...MARKDOWN_COMPONENTS,
+  p: UserParagraph,
+};
+
 /** One Message, its parts in the order they arrived. */
 export const MessageItem = ({
   message,
@@ -83,7 +89,9 @@ export const MessageItem = ({
           shouldKeepLineBreaks={isUser}
           inheritedDir={before[index] ?? inheritedDir}
           blockClassName={MARKDOWN_BLOCK_CLASS}
-          components={isUser ? MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS}
+          components={
+            isUser ? USER_MARKDOWN_COMPONENTS : ANSWER_MARKDOWN_COMPONENTS
+          }
         />
       );
 

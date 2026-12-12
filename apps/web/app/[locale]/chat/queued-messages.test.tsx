@@ -546,8 +546,8 @@ describe("the queue in Arabic", () => {
         return [line.getAttribute("dir"), line.getAttribute("lang")];
       }),
     ).toEqual([
-      ["auto", "ar"],
-      ["auto", "en"],
+      ["rtl", "ar"],
+      ["ltr", "en"],
     ]);
 
     await user.click(screen.getByRole("button", { name: "إيقاف" }));

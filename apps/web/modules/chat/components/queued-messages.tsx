@@ -13,10 +13,12 @@ import {
   ItemContent,
   ItemGroup,
 } from "@/common/components/ui/item";
+import { useLocale } from "@/common/hooks/use-locale";
 import { cn } from "@/common/utils/cn.util";
+import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import type { MessageQueueStore } from "../store/message-queue-store";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { DirectedLines } from "./directed-lines";
 
 interface QueuedMessagesProps {
   queue: MessageQueueStore;
@@ -49,6 +51,7 @@ export const QueuedMessages = ({
   const isPaused = useStore(queue, (state) => state.isPaused);
   const idPrefix = useId();
   const t = useTranslations("chat");
+  const locale = useLocale();
 
   if (messages.length === 0) {
     return null;
@@ -106,11 +109,12 @@ export const QueuedMessages = ({
                 <ItemContent className="min-w-0">
                   <p
                     id={`${idPrefix}-${id}`}
-                    dir="auto"
-                    lang={getTextLang(text)}
                     className="line-clamp-2 text-start font-body-sm text-body-sm leading-body-sm whitespace-pre-wrap text-on-surface wrap-break-word rtl:font-body-sm-ar rtl:text-body-sm-ar rtl:leading-body-sm-ar"
                   >
-                    {text}
+                    <DirectedLines
+                      text={text}
+                      inheritedDir={LOCALE_DIRECTIONS[locale]}
+                    />
                   </p>
                 </ItemContent>
                 <ItemActions className="shrink-0 gap-0">

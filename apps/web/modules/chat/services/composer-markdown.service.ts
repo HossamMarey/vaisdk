@@ -30,7 +30,7 @@ import type {
   MarkdownSpan,
   MarkdownStyling,
 } from "../types/markdown-styling.interface";
-import { getTextLang } from "../utils/get-text-lang.util";
+import { getLetterLang } from "../utils/get-letter-lang.util";
 import { indexLines } from "../utils/index-lines.util";
 import { readEditorText } from "../utils/read-editor-text.util";
 import { readMarkdownStyling } from "../utils/read-markdown-styling.util";
@@ -61,7 +61,7 @@ const decorate = (
     const lang = isLtr
       ? "en"
       : style === "emphasis"
-        ? getTextLang(text.slice(from, to))
+        ? getLetterLang(text.slice(from, to))
         : undefined;
 
     return Decoration.inline(toPosition(from), toPosition(to), {

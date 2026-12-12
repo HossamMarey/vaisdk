@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+/** The composer's editor gives each line its own direction. */
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  createComposerEditor,
+  type ComposerEditor,
+} from "./composer-editor.service";
+
+const ARABIC_LINE =
+  "React هو مكتبة لبناء واجهات المستخدم التفاعلية وهي سهلة جدا في التعلم والاستخدام";
+const ENGLISH_LINE =
+  "This is a long enough English sentence to settle its own direction";
+
+let editors: ComposerEditor[] = [];
+
+const open = (text: string, inheritedDir: "ltr" | "rtl" = "ltr") => {
+  const element = document.body.appendChild(document.createElement("div"));
+  const editor = createComposerEditor({
+    element,
+    text,
+    selection: { anchor: text.length, head: text.length },
+    attributes: {},
+    paragraphClass: "",
+    getInheritedDir: () => inheritedDir,
+    onTextChange: () => {},
+    onKeyDown: () => false,
+  });
+
+  editors.push(editor);
+
+  return { editor, element };
+};
+
+const readLines = (element: Element) =>
+  Array.from(element.querySelectorAll(".ProseMirror > p"), (line) => [
+    line.getAttribute("dir"),
+    line.getAttribute("lang"),
+  ]);
+
+afterEach(() => {
+  for (const editor of editors) {
+    editor.destroy();
+  }
+  editors = [];
+  document.body.innerHTML = "";
+});
+
+describe("the composer's editor", () => {
+  it("gives each line the direction its first words have, and an empty line the UI locale's", () => {
+    const { element } = open(
+      `${ENGLISH_LINE}\n\n${ARABIC_LINE}\n${ENGLISH_LINE}\n`,
+      "rtl",
+    );
+
+    expect(readLines(element)).toEqual([
+      ["ltr", "en"],
+      ["rtl", "ar"],
+      ["rtl", "ar"],
+      ["ltr", "en"],
+      ["rtl", "ar"],
+    ]);
+  });
+
+  it("starts the first line in the UI locale's direction", () => {
+    const { element } = open("123", "rtl");
+
+    expect(readLines(element)).toEqual([["rtl", "ar"]]);
+  });
+
+  it("keeps the line being typed in the direction before it until its words settle, and changes it at most once", () => {
+    const { editor, element } = open("", "ltr");
+    const seen: (string | null)[] = [];
+
+    for (let length = 1; length <= ARABIC_LINE.length; length++) {
+      editor.setText(ARABIC_LINE.slice(0, length));
+      seen.push(readLines(element)[0]?.[0] ?? null);
+    }
+    const changes = seen.filter((dir, at) => at > 0 && dir !== seen[at - 1]);
+
+    expect(changes).toHaveLength(1);
+    expect(seen.at(-1)).toBe("rtl");
+  });
+
+  it("leaves a line of code left to right", () => {
+    const { element } = open(`${ARABIC_LINE}\n\`\`\`\nconst a = 1;\n\`\`\``);
+
+    expect(readLines(element).slice(1)).toEqual([
+      ["ltr", "en"],
+      ["ltr", "en"],
+      ["ltr", "en"],
+    ]);
+  });
+});

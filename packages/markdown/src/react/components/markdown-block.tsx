@@ -31,7 +31,7 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   components,
   onBlockRender,
 }: MarkdownBlockProps) {
-  const block = useMemo(() => ({ source, isLive }), [source, isLive]);
+  const block = useMemo(() => ({ source, isLive, dir }), [source, isLive, dir]);
   const tree = useParsedBlock(source, isLive, shouldKeepLineBreaks);
   useReportBlockRender(blockKey, isLive, onBlockRender);
 

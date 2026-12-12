@@ -15,6 +15,7 @@ import { useState } from "react";
 
 import { tokens } from "@sahm/brand/tokens";
 import { MESSAGES } from "@sahm/i18n";
+import { detectDir, getDirLang } from "@sahm/shared";
 
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { CodeBlockView } from "@/common/components/features/markdown/code-block-view";
@@ -174,6 +175,13 @@ const StateCaption = ({ label, tokenName }: StateCaptionProps) => (
   </div>
 );
 
+/** The direction most of a sample's words have, and the `lang` to match. */
+const getDirProps = (text: string, locale: Locale) => {
+  const dir = detectDir(text, LOCALE_DIRECTIONS[locale]);
+
+  return { dir, lang: getDirLang(dir) };
+};
+
 interface ShowcaseProps {
   locale: Locale;
 }
@@ -191,7 +199,7 @@ const ComposerShowcase = ({ locale }: ShowcaseProps) => {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         rows={2}
-        dir="auto"
+        {...getDirProps(draft, locale)}
         lang={locale}
         className={cn(
           "min-h-0 p-0 text-base text-on-surface placeholder:text-on-surface-muted md:text-base",
@@ -244,8 +252,7 @@ const FindBarShowcase = ({ locale }: ShowcaseProps) => {
           <InputGroupInput
             type="text"
             inputMode="search"
-            dir="auto"
-            lang={locale}
+            {...getDirProps(query, locale)}
             aria-label={tChat("findLabel")}
             placeholder={tChat("findPlaceholder")}
             value={query}
@@ -394,8 +401,7 @@ const SourceChipShowcase = ({ locale }: ShowcaseProps) => {
   return (
     <SourcesProvider sources={sources} locale={locale}>
       <p
-        dir="auto"
-        lang={locale}
+        {...getDirProps(t("samples.sourceContextBefore"), locale)}
         className={cn("max-w-message-max-width text-on-surface", BODY_MD_CLASS)}
       >
         {t("samples.sourceContextBefore")}
@@ -545,8 +551,7 @@ const ComponentPreview = ({ group, locale }: ComponentPreviewProps) => {
         <MessageContent>
           <Bubble variant="muted" align="end" className="max-w-5/6">
             <BubbleContent
-              dir="auto"
-              lang={locale}
+              {...getDirProps(t("samples.userMessage"), locale)}
               className={cn(
                 "rounded-lg border-0 p-lg text-start text-on-surface",
                 BODY_MD_CLASS,
@@ -565,8 +570,7 @@ const ComponentPreview = ({ group, locale }: ComponentPreviewProps) => {
       <Message align="start" className="max-w-message-max-width">
         <MessageContent>
           <div
-            dir="auto"
-            lang={locale}
+            {...getDirProps(t("samples.assistantMessage"), locale)}
             className={cn(
               "w-full min-w-0 bg-surface py-sm text-start text-on-surface",
               BODY_MD_CLASS,
@@ -596,8 +600,7 @@ const ComponentPreview = ({ group, locale }: ComponentPreviewProps) => {
             <li>
               <ItemContent className="min-w-0">
                 <p
-                  dir="auto"
-                  lang={locale}
+                  {...getDirProps(t("samples.queuedMessage"), locale)}
                   className={cn(
                     "line-clamp-2 text-start text-on-surface",
                     BODY_SM_CLASS,
@@ -679,8 +682,7 @@ const ComponentPreview = ({ group, locale }: ComponentPreviewProps) => {
     return (
       <div className="max-w-message-max-width space-y-md">
         <p
-          dir="auto"
-          lang={locale}
+          {...getDirProps(t("samples.findSentenceBefore"), locale)}
           className={cn("text-on-surface", BODY_MD_CLASS)}
         >
           {t("samples.findSentenceBefore")}

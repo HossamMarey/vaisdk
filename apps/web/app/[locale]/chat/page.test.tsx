@@ -756,20 +756,23 @@ describe("each Message's own language", () => {
     }
   });
 
-  it("marks the composer's text with its own language, and an empty composer with none", async () => {
+  it("marks the composer's text with its own language once its first words settle, and an empty composer with the UI's", async () => {
     const { user } = await renderChat();
+    const arabic =
+      "اعكس هذه الجملة العربية الطويلة بما يكفي لتحديد اتجاهها مباشرة دون انتظار";
 
-    expect(getComposer().getAttribute("lang")).toBeNull();
+    expect(getComposer().getAttribute("lang")).toBe("en");
 
+    // Too few words to settle on: it keeps the UI's.
     await user.type(getComposer(), "اعكس");
-    expect(getComposer().getAttribute("lang")).toBe("ar");
-
-    await user.clear(getComposer());
-    await user.type(getComposer(), "Reverse");
     expect(getComposer().getAttribute("lang")).toBe("en");
 
     await user.clear(getComposer());
-    expect(getComposer().getAttribute("lang")).toBeNull();
+    await user.type(getComposer(), arabic);
+    expect(getComposer().getAttribute("lang")).toBe("ar");
+
+    await user.clear(getComposer());
+    expect(getComposer().getAttribute("lang")).toBe("en");
   });
 });
 
