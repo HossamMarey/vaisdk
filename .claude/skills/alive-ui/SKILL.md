@@ -42,7 +42,7 @@ Lint (`motion/tokens-only`) reads one TypeScript or JavaScript file at a time: c
 **Reduced motion renders the final state at once.** Not a shorter or slower version.
 
 - CSS: `motion-reduce:transition-none` and `motion-reduce:animate-none`.
-- `motion`: branch on `useReducedMotion()` from `@/common/hooks/use-reduced-motion`, and pass `initial={false}` or `transition={{ duration: 0 }}`. `MotionConfig reducedMotion="user"` still fades, so it falls short.
+- `motion`: branch on `useReducedMotion()` from `@/common/hooks/use-reduced-motion`, and give **every** change `transition={{ duration: 0 }}` (or render the final state directly). Add `initial={false}` too where something is on screen at mount; on its own it only skips the first animation, so later `animate` changes still run. `MotionConfig reducedMotion="user"` still fades, so it falls short.
 - A spring or loop already running has to be stopped when the preference turns on.
 
 **The first frame is complete without JavaScript.** The server HTML shows everything. `initial={{ opacity: 0 }}` writes a hidden style into that HTML, so anything there on load takes `initial={false}` or a CSS animation. Animation never holds up reading or typing.
