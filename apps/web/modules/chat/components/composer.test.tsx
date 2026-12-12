@@ -2,10 +2,10 @@
 /** Telling the Mascot of the composer costs the composer no render. */
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef, Profiler, useEffect, useState } from "react";
+import { createRef } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { createMascotSignals, type MascotSignals } from "@/modules/mascot";
@@ -13,22 +13,36 @@ import { createMascotSignals, type MascotSignals } from "@/modules/mascot";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import { Composer } from "./composer";
 
-const TEXT = "Hello هدهد{Shift>}{Enter}{/Shift}again";
+const composerRenders = vi.hoisted(() => ({ count: 0 }));
 
-/**
- * A subscriber at its most expensive: it keeps each change in React state of
- * its own, so it renders again for every one.
- */
-const Subscriber = ({ signals }: { signals: MascotSignals }) => {
-  const [heard, setHeard] = useState(0);
+// The composer calls this once each time it renders, and nothing else does.
+vi.mock("../hooks/use-prompt-history", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../hooks/use-prompt-history")>();
 
-  useEffect(
-    () => signals.subscribe(() => setHeard((count) => count + 1)),
-    [signals],
-  );
+  return {
+    usePromptHistory: (
+      ...options: Parameters<typeof actual.usePromptHistory>
+    ) => {
+      composerRenders.count++;
 
-  return <output>{heard}</output>;
-};
+      return actual.usePromptHistory(...options);
+    },
+  };
+});
+
+/** A channel that takes everything in and tells nothing: publishing is off. */
+const silentSignals = (): MascotSignals => ({
+  read: createMascotSignals().read,
+  subscribe: () => () => {},
+  setFocused: () => {},
+  setEmpty: () => {},
+  setCaret: () => {},
+  setConversation: () => {},
+  noteTyping: () => {},
+  send: () => {},
+  flip: () => {},
+});
 
 const composer = (signals: MascotSignals) => (
   <Composer
@@ -46,38 +60,46 @@ const composer = (signals: MascotSignals) => (
   />
 );
 
-/** How often the composer rendered while `TEXT` was typed into it. */
-const countRenders = async (hasSubscriber: boolean) => {
-  const signals = createMascotSignals();
+/**
+ * How often the composer renders while the person types, pauses, moves the
+ * caret and leaves. Much of that changes no draft, so a composer that listened
+ * to the channel would render for it.
+ */
+const countRenders = async (signals: MascotSignals) => {
   const user = userEvent.setup();
-  let renders = 0;
-  render(
-    <TooltipProvider>
-      {hasSubscriber ? <Subscriber signals={signals} /> : null}
-      <Profiler id="composer" onRender={() => renders++}>
-        {composer(signals)}
-      </Profiler>
-    </TooltipProvider>,
-  );
+  composerRenders.count = 0;
+  render(<TooltipProvider>{composer(signals)}</TooltipProvider>);
 
-  await user.type(screen.getByRole("textbox", { name: "Message" }), TEXT);
-  const heard = Number(screen.queryByRole("status")?.textContent ?? 0);
+  await user.type(
+    screen.getByRole("textbox", { name: "Message" }),
+    "Hello{Shift>}{Enter}{/Shift}هدهد",
+  );
+  // Long enough for the typing to be over.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 1100)));
+  await user.keyboard("{ArrowUp}{Home}");
+  await user.tab();
   cleanup();
 
-  return { renders, heard };
+  return composerRenders.count;
 };
 
 afterEach(cleanup);
 
 describe("the composer", () => {
-  it("renders no more with a Mascot subscriber than without one", async () => {
-    const alone = await countRenders(false);
-    const heard = await countRenders(true);
+  it("renders no more for telling the Mascot than with publishing off", async () => {
+    const signals = createMascotSignals();
+    const heard = vi.fn();
+    signals.subscribe(heard);
 
-    // The subscriber was told of the typing, or the test proves nothing.
-    expect(heard.heard).toBeGreaterThan(10);
-    expect(alone.renders).toBeGreaterThan(10);
-    expect(heard.renders).toBe(alone.renders);
+    const silent = await countRenders(silentSignals());
+    const telling = await countRenders(signals);
+
+    // The Mascot was told of the typing, the pause and the leaving.
+    expect(heard.mock.calls.map(([name]) => name)).toEqual(
+      expect.arrayContaining(["isTyping", "direction", "isFocused"]),
+    );
+    expect(silent).toBeGreaterThan(10);
+    expect(telling).toBe(silent);
   });
 
   it("says it has focus if the person was there before React was", async () => {

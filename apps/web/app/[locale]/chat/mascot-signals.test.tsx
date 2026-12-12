@@ -41,21 +41,52 @@ const SEARCH_ANSWER: ScriptedAnswer = {
   ],
 };
 
-/** Everything a subscriber was told: each input and what it became. */
+/**
+ * Everything a subscriber was told: each notification's whole payload, with the
+ * values as they were then.
+ */
 const listen = (signals: MascotSignals) => {
-  const heard: { name: string; value: unknown }[] = [];
+  const heard: {
+    name: string;
+    values: Record<string, unknown>;
+    /** Every property, hidden ones too. */
+    keys: PropertyKey[];
+    argumentCount: number;
+  }[] = [];
 
-  signals.subscribe((name, values) => {
+  signals.subscribe((...payload) => {
+    const [name, values] = payload;
+
     heard.push({
       name,
-      value:
-        name === "send" || name === "flip" ? undefined : (values[name] ?? null),
+      values: { ...values },
+      keys: Reflect.ownKeys(values),
+      argumentCount: payload.length,
     });
   });
   const count = (wanted: string) =>
     heard.filter(({ name }) => name === wanted).length;
 
   return { heard, count };
+};
+
+const isFlag = (value: unknown) => typeof value === "boolean";
+const isFraction = (value: unknown) =>
+  typeof value === "number" && value >= 0 && value <= 1;
+
+/** All a payload may hold, and what each may be. None has room for words. */
+const ALLOWED_VALUES: Record<string, (value: unknown) => boolean> = {
+  isFocused: isFlag,
+  isEmpty: isFlag,
+  isTyping: isFlag,
+  typingPace: isFraction,
+  direction: (value) => value === "ltr" || value === "rtl",
+  caretX: isFraction,
+  isSearching: isFlag,
+  isStreaming: isFlag,
+  hasError: isFlag,
+  isStopped: isFlag,
+  isHero: isFlag,
 };
 
 const openChat = (locale: Locale = "en") => {
@@ -101,9 +132,11 @@ describe("the Mascot's signals from the composer", () => {
     await user.type(getBox(), "Hi");
     await user.tab();
 
-    expect(heard.filter(({ name }) => name === "isFocused")).toEqual([
-      { name: "isFocused", value: true },
-    ]);
+    expect(
+      heard
+        .filter(({ name }) => name === "isFocused")
+        .map(({ values }) => values["isFocused"]),
+    ).toEqual([true]);
   });
 
   it("say whether there is anything to send", async () => {
@@ -199,17 +232,20 @@ describe("the Mascot's signals from the composer", () => {
 
     await user.type(getBox(), "zanzibar قرطاج 4711{Enter}");
     await waitForAnswer();
+    await user.click(
+      screen.getByRole("button", { name: "Switch language to العربية" }),
+    );
 
-    expect(heard.map(({ name }) => name)).toContain("isTyping");
-    expect(JSON.stringify(heard)).not.toMatch(/zanzibar|قرطاج|4711/i);
-    for (const { value } of heard) {
-      expect(
-        value === undefined ||
-          typeof value === "boolean" ||
-          typeof value === "number" ||
-          value === "ltr" ||
-          value === "rtl",
-      ).toBe(true);
+    const names = heard.map(({ name }) => name);
+    // Both triggers too, not only the values.
+    expect(names).toEqual(expect.arrayContaining(["isTyping", "send", "flip"]));
+    for (const { name, values, keys, argumentCount } of heard) {
+      expect([...Object.keys(ALLOWED_VALUES), "send", "flip"]).toContain(name);
+      expect(argumentCount).toBe(2);
+      expect(new Set(keys)).toEqual(new Set(Object.keys(ALLOWED_VALUES)));
+      for (const [key, isAllowed] of Object.entries(ALLOWED_VALUES)) {
+        expect([key, isAllowed(values[key])]).toEqual([key, true]);
+      }
     }
   });
 });
