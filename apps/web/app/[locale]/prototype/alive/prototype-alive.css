@@ -1,0 +1,73 @@
+/*
+ * Throwaway prototype CSS for streaming caret variants (#108).
+ * Uses only Brand motion variables from `@sahm/brand/theme.css`.
+ */
+
+@keyframes sahm-caret-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes sahm-caret-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.75);
+  }
+}
+
+@keyframes sahm-caret-hairline {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  70%,
+  85% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.prototype-caret-breathe {
+  animation: sahm-caret-breathe var(--transition-duration-loop)
+    var(--ease-standard) infinite;
+}
+
+.prototype-caret-pulse-dot {
+  animation: sahm-caret-pulse-dot var(--transition-duration-loop)
+    var(--ease-standard) infinite;
+}
+
+.prototype-caret-hairline {
+  animation: sahm-caret-hairline var(--transition-duration-loop) linear infinite;
+}
+
+/* Reduced motion: both OS preference and on-page toggle stop every loop at rest. */
+@media (prefers-reduced-motion: reduce) {
+  .prototype-caret-breathe,
+  .prototype-caret-pulse-dot,
+  .prototype-caret-hairline {
+    animation: none;
+    opacity: 0.7;
+    transform: none;
+  }
+}
+
+[data-reduced-motion="true"] .prototype-caret-breathe,
+[data-reduced-motion="true"] .prototype-caret-pulse-dot,
+[data-reduced-motion="true"] .prototype-caret-hairline {
+  animation: none;
+  opacity: 0.7;
+  transform: none;
+}
