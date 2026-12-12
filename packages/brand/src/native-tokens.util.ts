@@ -4,6 +4,7 @@ import type {
 } from "@google/design.md/linter";
 
 import { exportDtcg } from "./dtcg-json.util.ts";
+import { readMotionTokens } from "./motion-tokens.util.ts";
 import { toNativeTypography, toPixels } from "./native-values.util.ts";
 import { toTsModule } from "./ts-module.util.ts";
 
@@ -33,7 +34,8 @@ const mapTokens = <Value, Result>(
 
 /**
  * `tokens.ts`: the DTCG export with hex colors and pixel numbers, since React
- * Native reads neither `oklch()` nor `rem`.
+ * Native reads neither `oklch()` nor `rem`, and the Motion tokens in
+ * milliseconds.
  */
 export const generateTokensTs = (designSystem: DesignSystemState): string => {
   const dtcg: DtcgExport = exportDtcg(designSystem);
@@ -43,6 +45,7 @@ export const generateTokensTs = (designSystem: DesignSystemState): string => {
     colors: mapTokens(dtcg.color, ({ hex }: { hex: string }) => hex),
     spacing: mapTokens(dtcg.spacing, pixels),
     rounded: mapTokens(dtcg.rounded, pixels),
+    motion: readMotionTokens(designSystem).tokens,
     typography: mapTokens(
       dtcg.typography,
       (value: ResolvedTypography, name) => {

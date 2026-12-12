@@ -23,9 +23,10 @@ describe("the real DESIGN.md", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("produces all five generated files", () => {
+  it("produces all six generated files", () => {
     expect(Object.keys(result.files).sort()).toEqual([
       "components.ts",
+      "motion.ts",
       "shadcn.css",
       "theme.css",
       "tokens.json",
@@ -217,7 +218,7 @@ describe("the generated TypeScript", () => {
     const directory = mkdtempSync(join(tmpdir(), "sahm-brand-"));
 
     try {
-      const paths = ["tokens.ts", "components.ts"].map((name) => {
+      const paths = ["tokens.ts", "components.ts", "motion.ts"].map((name) => {
         const path = join(directory, name);
         expect(files[name]).toBeDefined();
         writeFileSync(path, files[name] ?? "");
@@ -715,10 +716,152 @@ describe("DESIGN.alt.md, the alternative brand", () => {
     for (const [file, name] of [
       ["tokens.ts", "tokens"],
       ["components.ts", "components"],
+      ["motion.ts", "motionTokens"],
     ] as const) {
       expect(await keysOf(files[file], name)).toEqual(
         await keysOf(original[file], name),
       );
     }
+  });
+});
+
+/** The real DESIGN.md with one line of its `motion:` block replaced. */
+const withMotion = (line: RegExp, replacement: string) => {
+  const designMd = DESIGN_MD.replace(line, () => replacement);
+  expect(designMd).not.toBe(DESIGN_MD);
+
+  return designMd;
+};
+
+describe("the motion tokens on the web theme", () => {
+  const theme = buildBrand(DESIGN_MD).files["theme.css"] ?? "";
+
+  it.each([
+    ["duration-micro", "transition-duration", "150ms"],
+    ["duration-enter", "transition-duration", "300ms"],
+    ["duration-hero", "transition-duration", "900ms"],
+    ["duration-stagger", "transition-duration", "60ms"],
+    ["duration-loop", "transition-duration", "1600ms"],
+    ["delay-stagger", "transition-delay", "60ms"],
+    [
+      "ease-standard",
+      "transition-timing-function",
+      "cubic-bezier(0.4, 0, 0.2, 1)",
+    ],
+    [
+      "ease-enter",
+      "transition-timing-function",
+      "cubic-bezier(0.22, 1, 0.36, 1)",
+    ],
+    ["ease-exit", "transition-timing-function", "cubic-bezier(0.4, 0, 1, 1)"],
+  ])("give %s its %s", async (className, property, value) => {
+    const css = await compileClasses(theme, [className]);
+
+    expect(valueOf(css, className, property)).toBe(value);
+  });
+
+  it("time a bare transition with the micro duration and standard easing", async () => {
+    const css = await compileClasses(theme, ["transition-colors"]);
+
+    expect(valueOf(css, "transition-colors", "transition-duration")).toBe(
+      "150ms",
+    );
+    expect(
+      valueOf(css, "transition-colors", "transition-timing-function"),
+    ).toBe("cubic-bezier(0.4, 0, 0.2, 1)");
+  });
+
+  it("follow DESIGN.md", async () => {
+    const designMd = withMotion(/^ {4}micro: 150ms$/m, "    micro: 123ms");
+    const built = buildBrand(designMd).files["theme.css"] ?? "";
+    const css = await compileClasses(built, ["duration-micro"]);
+
+    expect(valueOf(css, "duration-micro", "transition-duration")).toBe("123ms");
+  });
+
+  it("keep the variables even when no class uses them", async () => {
+    const css = await compileClasses(theme, []);
+
+    expect(css).toContain("--ease-enter: cubic-bezier(0.22, 1, 0.36, 1);");
+  });
+});
+
+describe("a DESIGN.md with a Motion token missing or unreadable", () => {
+  it.each([
+    ["motion.durations.hero", /^ {4}hero: 900ms\r?\n/m, ""],
+    ["motion.durations.micro", /^ {4}micro: 150ms$/m, "    micro: 0.15s"],
+    ["motion.easings.exit", /^ {4}exit: ".*"$/m, "    exit: ease-in"],
+    [
+      "motion.easings.enter",
+      /^ {4}enter: "cubic.*"$/m,
+      '    enter: "cubic-bezier(1.5, 0, 0, 1)"',
+    ],
+    ["motion.springs.snappy", /^ {6}damping: 38$/m, "      damping: 0"],
+    ["motion.springs.flight", /^ {4}flight:$/m, "    swoop:"],
+  ])("does not build, and names %s", (path, line, replacement) => {
+    const result = buildBrand(withMotion(line, replacement));
+
+    expect(result.ok).toBe(false);
+    expect(result.files).toEqual({});
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ severity: "error", path }),
+    );
+  });
+
+  it("is not reported as dropped when it is all there", () => {
+    const paths = buildBrand(DESIGN_MD).findings.map(({ path }) => path);
+
+    expect(paths).not.toContain("motion");
+  });
+});
+
+describe("the Motion tokens for the `motion` library", async () => {
+  const source = buildBrand(DESIGN_MD).files["motion.ts"] ?? "";
+  const motionTokens = await loadExport(source, "motionTokens");
+
+  it("start with the generated header", () => {
+    expect(source.startsWith(HEADER)).toBe(true);
+  });
+
+  it("hold durations in seconds", () => {
+    expect(motionTokens.durations).toEqual({
+      micro: 0.15,
+      enter: 0.3,
+      hero: 0.9,
+      stagger: 0.06,
+      loop: 1.6,
+    });
+  });
+
+  it("hold each easing as its four control points", () => {
+    expect(motionTokens.easings.enter).toEqual([0.22, 1, 0.36, 1]);
+  });
+
+  it("hold springs ready to pass as a transition", () => {
+    expect(motionTokens.springs.gentle).toEqual({
+      type: "spring",
+      stiffness: 210,
+      damping: 26,
+      mass: 1,
+    });
+  });
+});
+
+describe("the React Native Motion tokens", async () => {
+  const source = buildBrand(DESIGN_MD).files["tokens.ts"] ?? "";
+  const { motion } = await loadExport(source, "tokens");
+
+  it("hold durations in milliseconds", () => {
+    expect(motion.durations.enter).toBe(300);
+    expect(motion.durations.loop).toBe(1600);
+  });
+
+  it("hold easings and springs as numbers", () => {
+    expect(motion.easings.exit).toEqual([0.4, 0, 1, 1]);
+    expect(motion.springs.snappy).toEqual({
+      stiffness: 500,
+      damping: 38,
+      mass: 1,
+    });
   });
 });
