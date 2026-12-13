@@ -149,6 +149,19 @@ describe("the composer's caret", () => {
     expect(carets.at(-1)).toEqual({ direction });
   });
 
+  it("counts the characters a paste puts in, not the one edit", () => {
+    const { editor, element, onTyping } = openAt("hi", "hi");
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", {
+      value: { getData: () => " there, friend" },
+    });
+
+    element.querySelector(".ProseMirror")!.dispatchEvent(paste);
+
+    expect(editor.getText()).toBe("hi there, friend");
+    expect(onTyping).toHaveBeenCalledExactlyOnceWith(14);
+  });
+
   it("is reported again for a new draft, which isn't typing", () => {
     const { editor, carets, onTyping } = openAt("", "");
 

@@ -19,8 +19,11 @@ export interface MascotSignals {
   setEmpty: (isEmpty: boolean) => void;
   setCaret: (caret: MascotCaret) => void;
   setConversation: (conversation: MascotConversation) => void;
-  /** For each character or other edit the person makes to the draft. */
-  noteTyping: () => void;
+  /**
+   * For each edit the person makes to the draft, with how many characters it
+   * changed (1 if left out). Only the count: the text never gets here.
+   */
+  noteTyping: (characters?: number) => void;
   /** Fires `send`, which ends the typing. */
   send: () => void;
   /** Fires `flip`, for a UI locale switch. */

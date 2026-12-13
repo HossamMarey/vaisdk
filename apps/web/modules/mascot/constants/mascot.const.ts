@@ -7,7 +7,7 @@ export const TYPING_IDLE_MS = 1000;
 export const TYPING_PACE_WINDOW_MS = 1500;
 
 /** Typing this fast or faster is a pace of 1. */
-export const FULL_PACE_EDITS_PER_SECOND = 8;
+export const FULL_PACE_CHARACTERS_PER_SECOND = 8;
 
 /** This long with nothing happening, and the Mascot falls asleep. */
 export const SLEEP_AFTER_MS = 60_000;

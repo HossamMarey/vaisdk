@@ -19,6 +19,7 @@ import { getDirLang, type TextDir } from "@sahm/shared";
 
 import type { ComposerCaret } from "../types/composer-caret.interface";
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import { countChangedCharacters } from "../utils/count-changed-characters.util";
 import { getLineDirs } from "../utils/get-line-dirs.util";
 import { isImeKey } from "../utils/is-ime-key.util";
 import { readEditorText } from "../utils/read-editor-text.util";
@@ -52,8 +53,8 @@ export interface ComposerEditorOptions {
   onTextChange: (text: string) => void;
   /** Offered each key first. True means it was dealt with. */
   onKeyDown: (event: KeyboardEvent) => boolean;
-  /** For each edit the person makes, which `setText` isn't. */
-  onTyping: () => void;
+  /** For each edit the person makes, which `setText` isn't, with its size. */
+  onTyping: (characters: number) => void;
   /** Where the caret is, whenever that may have changed. */
   onCaretChange: (caret: ComposerCaret) => void;
 }
@@ -239,12 +240,18 @@ export const createComposerEditor = ({
       },
     },
     onUpdate: () => {
-      onTextChange(getText());
-      onTyping();
+      const next = getText();
+      const changed = countChangedCharacters(lastText, next);
+
+      lastText = next;
+      onTextChange(next);
+      onTyping(changed);
     },
   });
 
   const getText = () => readEditorText(editor.state.doc);
+  /** The draft as last seen, which `onUpdate` measures each edit against. */
+  let lastText = text;
 
   editor.view.dispatch(
     editor.state.tr.setSelection(
@@ -269,6 +276,7 @@ export const createComposerEditor = ({
           plugins: editor.state.plugins,
         }),
       );
+      lastText = next;
       onTextChange(next);
     },
     // Not Tiptap's `focus` command, which waits for the next frame.
