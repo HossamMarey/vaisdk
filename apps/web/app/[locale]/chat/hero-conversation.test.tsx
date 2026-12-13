@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Locale } from "@/config/locales.const";
@@ -39,7 +40,23 @@ const renderHero = (locale: Locale, isMascotEnabled = true) => {
   return { server, user: userEvent.setup() };
 };
 
+const originalRect = HTMLElement.prototype.getBoundingClientRect;
+
+/** jsdom lays nothing out: a big box in the hero, a small one on the composer. */
+const mockMascotRects = () => {
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (!this.matches("[data-mascot]")) {
+      return originalRect.call(this);
+    }
+
+    return this.dataset["mascotPlacement"] === "hero"
+      ? new DOMRect(300, 120, 112, 112)
+      : new DOMRect(560, 520, 56, 56);
+  };
+};
+
 afterEach(() => {
+  HTMLElement.prototype.getBoundingClientRect = originalRect;
   cleanup();
   vi.unstubAllGlobals();
   window.localStorage.clear();
@@ -127,6 +144,34 @@ for (const locale of ["en", "ar"] as const) {
       expect(
         document.querySelector("[data-message-id] [data-message-enter]"),
       ).not.toBeNull();
+    });
+
+    // As `pnpm dev` runs it, with every new component's effects run twice.
+    it("lands on the composer under StrictMode, not where the flight began", async () => {
+      mockMascotRects();
+      saveDemoSettings();
+      const server = createChatTestServer();
+      server.holdBefore((next) => next.type === "start");
+      vi.stubGlobal("fetch", server.fetch);
+      render(
+        <StrictMode>
+          <ChatScreen locale={locale} />
+        </StrictMode>,
+      );
+
+      await userEvent
+        .setup()
+        .type(
+          screen.getByRole("textbox", { name: copy.composer }),
+          "Hello{Enter}",
+        );
+
+      const mascot = document.querySelector<HTMLElement>(
+        "[data-composer] [data-mascot]",
+      )!;
+      await waitFor(() => expect(mascot.style.transform).toBe("none"), {
+        timeout: 4000,
+      });
     });
 
     it("draws one Mascot, and the same drawing before and after it perches", async () => {
