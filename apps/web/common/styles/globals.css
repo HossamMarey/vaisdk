@@ -100,6 +100,49 @@
   [data-radix-popper-content-wrapper]:has(> [data-slot="tooltip-content"]) {
     pointer-events: none;
   }
+
+  @keyframes sahm-caret-breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  /*
+   * Streaming caret at the end of the Live block (4A: slim pill breathing over
+   * `durations.loop`). Attached to `[data-live-tail]` so any Markdown nesting
+   * depth is handled without re-rendering Final blocks or adding text nodes.
+   */
+  [data-markdown-block][data-live] [data-live-tail]::after,
+  [data-markdown-block][data-live][data-live-tail]::after {
+    content: "";
+    display: inline-block;
+    width: var(--spacing-xs);
+    height: var(--spacing-lg);
+    margin-inline-start: var(--spacing-xs);
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary);
+    vertical-align: middle;
+    animation: sahm-caret-breathe var(--transition-duration-loop)
+      var(--ease-standard) infinite;
+  }
+
+  /* Pause looping motion while the tab is hidden. */
+  [data-tab-hidden] [data-markdown-block][data-live] [data-live-tail]::after,
+  [data-tab-hidden] [data-markdown-block][data-live][data-live-tail]::after {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-markdown-block][data-live] [data-live-tail]::after,
+    [data-markdown-block][data-live][data-live-tail]::after {
+      animation: none;
+      opacity: 0.7;
+    }
+  }
 }
 
 /*
