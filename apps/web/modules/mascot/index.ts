@@ -14,6 +14,7 @@ export type {
   MascotInputName,
   MascotInputValues,
   MascotListener,
+  MascotPlacement,
   MascotReaction,
   MascotTrigger,
   MascotValues,

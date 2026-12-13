@@ -29,7 +29,15 @@ describe("the Mascot", () => {
     render(<Mascot signals={createMascotSignals()} />);
 
     expect(getMascot().getAttribute("aria-hidden")).toBe("true");
+    expect(getMascot().getAttribute("data-mascot-placement")).toBe("perched");
     expect(getMascot().className).toContain("pointer-events-none");
+  });
+
+  it("marks hero placement when shown in an empty Conversation", () => {
+    render(<Mascot signals={createMascotSignals()} placement="hero" />);
+
+    expect(getMascot().getAttribute("data-mascot-placement")).toBe("hero");
+    expect(getMascot().getAttribute("aria-hidden")).toBe("true");
   });
 
   it("starts from the signals as they are, before anything changes", () => {
