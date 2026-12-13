@@ -31,6 +31,22 @@ export type MascotValues = {
   isHero: boolean;
 };
 
+/** The values as the contract's inputs take them: `direction` is a number. */
+export type MascotInputValues = Omit<MascotValues, "direction"> & {
+  /** 0 reads left to right, 1 right to left. */
+  direction: 0 | 1;
+};
+
+/** What the body does, one at a time. */
+export type MascotReaction =
+  | "searching"
+  | "streaming"
+  | "typing"
+  | "thoughtful"
+  | "sad"
+  | "awake"
+  | "idle";
+
 /** The inputs that fire once. */
 export type MascotTrigger = "send" | "flip";
 

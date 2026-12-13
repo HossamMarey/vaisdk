@@ -418,3 +418,21 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** DESIGN.md's `motion:` block has no design.md schema, so the brand build reads and checks it itself. A bare `transition-*` takes `micro` and `standard`. The old 100ms and 150ms became `micro`; the dialog (100ms) and the Tool-call card's disclosure (200ms) became `enter`, since DESIGN.md gives opening a surface to `enter`.
 - **Why:** one token per use, not one per old number.
 - **Alternatives:** a 100ms and a 200ms token; rejected, the difference is not worth two more names.
+
+## The Mascot's box and its drawing are two things
+
+- **Decision:** `Mascot` is the box: placing is the caller's, and it hides from screen readers, lets clicks through, flies on a UI locale switch and says on `data-mascot-reaction` and `data-mascot-trigger` what it's told. What's inside is a `MascotRenderer`, fed by `connectMascotInputs`. The box is drawn inside the composer's frame, handed in by the chat screen as `topEdge`, so the phone's collapse rule in `globals.css` hides it, and the same element on each render keeps typing from rendering it. The stand-in's pose is a pure function of the contract's inputs.
+- **Why:** the Rive renderer (#112) then replaces the drawing alone, and the browser tests read the box, not how it's drawn.
+- **Alternatives:** an imperative renderer interface only, with no component; rejected, the stand-in is React and Rive's runtime is a component too. The Mascot beside the composer's form; rejected, the collapse rule would need a `:has()` inside a `:has()`.
+
+## Room for the Mascot above the composer
+
+- **Decision:** the Conversation's bottom padding is `3xl`, so at rest nothing sits under the Mascot, and the Queued messages keep its whole height between them and the composer.
+- **Why:** it stands over the conversation's last lines and over the Queued messages' Remove buttons otherwise.
+- **Alternatives:** a strip of its own above the composer; rejected, it costs 56px at all times.
+
+## What the Mascot may cost at load
+
+- **Decision:** the stand-in eases between poses with CSS transitions and uses `motion` only for what runs on: its loops, the two one-shots and the flight. Loops are whole `transform` and `opacity` keyframes on HTML layers, so the browser runs them off the main thread. A locale switch's flight is measured when `flip` fires (the box starts from the mirror of its new place), not left to `motion`'s `layout`.
+- **Why:** measured with Lighthouse on `/en/chat` (#106). `layout` added about 150ms to mobile LCP by measuring at load. `useAnimate` added about 7 KB of script. A `motion` component for each pose layer cost script time at hydration, where a phone doesn't even show the Mascot. SVG and `repeatDelay` loops ran in JavaScript every frame.
+- **Alternatives:** `motion` for every layer, with springs; rejected for the cost above. Mounting the drawing after load; rejected, the first frame must be complete.

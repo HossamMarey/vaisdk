@@ -9,6 +9,9 @@ export const TYPING_PACE_WINDOW_MS = 1500;
 /** Typing this fast or faster is a pace of 1. */
 export const FULL_PACE_EDITS_PER_SECOND = 8;
 
+/** This long with nothing happening, and the Mascot falls asleep. */
+export const SLEEP_AFTER_MS = 60_000;
+
 export const INITIAL_MASCOT_VALUES = {
   isFocused: false,
   isEmpty: true,

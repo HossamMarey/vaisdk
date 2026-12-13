@@ -1,5 +1,5 @@
 import type { Chat } from "@ai-sdk/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import type { ChatMessage } from "@sahm/shared";
 
@@ -17,7 +17,11 @@ export const usePublishMascotSignals = (
   chat: Chat<ChatMessage>,
   locale: Locale,
 ): void => {
-  useEffect(() => publishConversationSignals(chat, signals), [chat, signals]);
+  // Before the first paint, so the Mascot starts as the Conversation stands.
+  useLayoutEffect(
+    () => publishConversationSignals(chat, signals),
+    [chat, signals],
+  );
 
   const shownLocaleRef = useRef(locale);
 
