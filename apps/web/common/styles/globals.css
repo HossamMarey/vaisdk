@@ -100,6 +100,93 @@
   [data-radix-popper-content-wrapper]:has(> [data-slot="tooltip-content"]) {
     pointer-events: none;
   }
+
+  @keyframes sahm-caret-breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  /*
+   * Streaming caret at the end of the Live block (4A: slim pill breathing over
+   * `durations.loop`). Rendered in CSS so Final blocks never re-render and Find
+   * sees no extra text node.
+   */
+  [data-markdown-block][data-live] > p:last-child::after,
+  [data-markdown-block][data-live]
+    > :is(h1, h2, h3, h4, h5, h6):last-child::after,
+  [data-markdown-block][data-live]
+    > :is(ul, ol):last-child
+    > li:last-child:not(:has(p, ul, ol))::after,
+  [data-markdown-block][data-live]
+    > :is(ul, ol):last-child
+    > li:last-child
+    > p:last-child::after,
+  [data-markdown-block][data-live]
+    > :is(ul, ol):last-child
+    > li:last-child
+    > :is(ul, ol):last-child
+    > li:last-child:not(:has(p, ul, ol))::after,
+  [data-markdown-block][data-live]
+    > :is(ul, ol):last-child
+    > li:last-child
+    > :is(ul, ol):last-child
+    > li:last-child
+    > p:last-child::after,
+  [data-markdown-block][data-live]
+    > blockquote:last-child
+    > p:last-child::after,
+  [data-markdown-block][data-live]:not(
+      :has(> :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote))
+    )::after {
+    content: "";
+    display: inline-block;
+    width: var(--spacing-xs);
+    height: var(--spacing-lg);
+    margin-inline-start: var(--spacing-xs);
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary);
+    vertical-align: middle;
+    animation: sahm-caret-breathe var(--transition-duration-loop)
+      var(--ease-standard) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-markdown-block][data-live] > p:last-child::after,
+    [data-markdown-block][data-live]
+      > :is(h1, h2, h3, h4, h5, h6):last-child::after,
+    [data-markdown-block][data-live]
+      > :is(ul, ol):last-child
+      > li:last-child:not(:has(p, ul, ol))::after,
+    [data-markdown-block][data-live]
+      > :is(ul, ol):last-child
+      > li:last-child
+      > p:last-child::after,
+    [data-markdown-block][data-live]
+      > :is(ul, ol):last-child
+      > li:last-child
+      > :is(ul, ol):last-child
+      > li:last-child:not(:has(p, ul, ol))::after,
+    [data-markdown-block][data-live]
+      > :is(ul, ol):last-child
+      > li:last-child
+      > :is(ul, ol):last-child
+      > li:last-child
+      > p:last-child::after,
+    [data-markdown-block][data-live]
+      > blockquote:last-child
+      > p:last-child::after,
+    [data-markdown-block][data-live]:not(
+        :has(> :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote))
+      )::after {
+      animation: none;
+      opacity: 0.7;
+    }
+  }
 }
 
 /*
