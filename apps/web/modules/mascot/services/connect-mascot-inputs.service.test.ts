@@ -80,4 +80,40 @@ describe("connecting a renderer to the Mascot's signals", () => {
 
     expect(told).toEqual([]);
   });
+
+  it("carries a just-fired send across a same-commit handoff, once only", () => {
+    const signals = createMascotSignals();
+    const hero = listen();
+    const disconnectHero = connectMascotInputs(signals, hero.inputs);
+
+    signals.send();
+    disconnectHero();
+
+    const perched = listen();
+    connectMascotInputs(signals, perched.inputs);
+
+    expect(perched.told.filter(([name]) => name === "send")).toEqual([
+      ["send"],
+    ]);
+
+    // A later connection does not replay the consumed trigger.
+    const another = listen();
+    connectMascotInputs(signals, another.inputs);
+    expect(another.told.filter(([name]) => name === "send")).toEqual([]);
+  });
+
+  it("expires an unconsumed handoff send after the microtask", async () => {
+    const signals = createMascotSignals();
+    const hero = listen();
+    const disconnectHero = connectMascotInputs(signals, hero.inputs);
+
+    signals.send();
+    disconnectHero();
+    await Promise.resolve();
+
+    const later = listen();
+    connectMascotInputs(signals, later.inputs);
+
+    expect(later.told.filter(([name]) => name === "send")).toEqual([]);
+  });
 });

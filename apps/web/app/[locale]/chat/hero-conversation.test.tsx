@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 /** Hero empty Conversation with the Mascot and Starter suggestions (#109). */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -70,7 +76,7 @@ for (const locale of ["en", "ar"] as const) {
       ).toEqual(["0", "1", "2", "3", "4", "5"]);
     });
 
-    it("moves the Mascot onto the composer when picking a Starter suggestion", async () => {
+    it("moves the Mascot onto the composer and plays the send shot when picking a Starter suggestion", async () => {
       const { user } = renderHero(locale);
       const firstSuggestion = within(
         screen.getByRole("region", { name: copy.suggestions }),
@@ -82,9 +88,15 @@ for (const locale of ["en", "ar"] as const) {
       const perched = document.querySelector("[data-composer] [data-mascot]");
       expect(perched).not.toBeNull();
       expect(perched?.getAttribute("data-mascot-placement")).toBe("perched");
+      expect(perched?.getAttribute("data-mascot-trigger")).toBe("send");
+
+      const arrow = perched?.querySelector<HTMLElement>("[data-mascot-arrow]");
+      await waitFor(() =>
+        expect(arrow?.style.transform).toContain("translateY"),
+      );
     });
 
-    it("moves the Mascot onto the composer when sending from the composer", async () => {
+    it("moves the Mascot onto the composer and plays the send shot when sending from the composer", async () => {
       const { user } = renderHero(locale);
 
       await user.type(
@@ -96,6 +108,12 @@ for (const locale of ["en", "ar"] as const) {
       const perched = document.querySelector("[data-composer] [data-mascot]");
       expect(perched).not.toBeNull();
       expect(perched?.getAttribute("data-mascot-placement")).toBe("perched");
+      expect(perched?.getAttribute("data-mascot-trigger")).toBe("send");
+
+      const arrow = perched?.querySelector<HTMLElement>("[data-mascot-arrow]");
+      await waitFor(() =>
+        expect(arrow?.style.transform).toContain("translateY"),
+      );
     });
 
     it("keeps the greeting and Starter suggestions working when the Mascot is off", async () => {
