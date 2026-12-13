@@ -12,37 +12,59 @@ export type UseFlightResult = {
   controls: ReturnType<typeof useAnimationControls>;
 };
 
+/** How the box moves between slots. See `MascotStage`. */
+export type FlightTravel = {
+  /** The element that holds the box, once the box is drawn. */
+  holder: HTMLElement | null;
+  slot: HTMLElement | null;
+  departedRef: RefObject<DOMRect | null>;
+};
+
 interface FlightOrigin {
-  rect: DOMRect;
+  rect: DOMRect | undefined;
   placement: MascotPlacement;
 }
 
-/**
- * Last known box per `MascotSignals`, kept only across a single React commit
- * so a handoff between hero and composer perch can fly from where it left off.
- */
-const originBySignals = new WeakMap<MascotSignals, FlightOrigin>();
-
 const AT_REST = { x: 0, y: 0, scale: 1 };
 
+const measure = (box: HTMLElement): DOMRect | undefined => {
+  const rect = box.getBoundingClientRect();
+
+  return rect.width > 0 && rect.height > 0 ? rect : undefined;
+};
+
 /**
- * Flies the box across on each `flip` while perched, and between the empty
- * Conversation hero and the composer perch when its placement changes.
- * `motion`'s `layout` would do this too, but it measures at load, which the
- * page's first paint pays for.
+ * Moves the box into its slot, and flies it across on each `flip` while
+ * perched, and between the empty Conversation hero and the composer perch when
+ * its placement changes. `motion`'s `layout` would do this too, but it measures
+ * at load, which the page's first paint pays for.
  */
 export const useFlight = (
   signals: MascotSignals,
   isStill: boolean,
   placement: MascotPlacement = "perched",
+  travel?: FlightTravel,
 ): UseFlightResult => {
   const ref = useRef<HTMLDivElement>(null);
   const controls = useAnimationControls();
+  /** Where the box was, and as what, before this change. */
+  const originRef = useRef<FlightOrigin>(undefined);
+  const holder = travel?.holder;
+  const slot = travel?.slot;
+  const departedRef = travel?.departedRef;
 
   useLayoutEffect(() => {
+    // Into its slot first, so it's measured where it is to stand.
+    if (holder && slot && holder.parentNode !== slot) {
+      slot.append(holder);
+    }
     const box = ref.current;
-    const previous = originBySignals.get(signals);
-    originBySignals.delete(signals);
+    const previous = originRef.current;
+    const departed = departedRef?.current;
+    originRef.current = undefined;
+    if (departedRef) {
+      departedRef.current = null;
+    }
 
     // Less motion asked for, or mid-flight: stop, and be at its place.
     if (isStill) {
@@ -52,20 +74,16 @@ export const useFlight = (
     }
 
     if (previous && previous.placement !== placement && box) {
-      const target = box.getBoundingClientRect();
+      // Its slot may be gone, and what it measured with it.
+      const from = departed ?? previous.rect;
+      const target = measure(box);
 
-      if (target.width > 0 && target.height > 0) {
-        const dx =
-          previous.rect.left +
-          previous.rect.width / 2 -
-          (target.left + target.width / 2);
-        const dy =
-          previous.rect.top +
-          previous.rect.height / 2 -
-          (target.top + target.height / 2);
-        const scale = previous.rect.width / target.width;
-
-        controls.set({ x: dx, y: dy, scale });
+      if (from && target) {
+        controls.set({
+          x: from.left + from.width / 2 - (target.left + target.width / 2),
+          y: from.top + from.height / 2 - (target.top + target.height / 2),
+          scale: from.width / target.width,
+        });
         void controls.start({
           ...AT_REST,
           transition: motionTokens.springs.flight,
@@ -99,23 +117,11 @@ export const useFlight = (
     return () => {
       unsubscribe?.();
 
-      if (!box) {
-        return;
-      }
-
-      const rect = box.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const entry: FlightOrigin = { rect, placement };
-        originBySignals.set(signals, entry);
-        // Only a same-commit mount consumes this origin; stale entries expire.
-        queueMicrotask(() => {
-          if (originBySignals.get(signals) === entry) {
-            originBySignals.delete(signals);
-          }
-        });
+      if (box) {
+        originRef.current = { rect: measure(box), placement };
       }
     };
-  }, [signals, isStill, placement, controls]);
+  }, [signals, isStill, placement, controls, holder, slot, departedRef]);
 
   return { ref, controls };
 };

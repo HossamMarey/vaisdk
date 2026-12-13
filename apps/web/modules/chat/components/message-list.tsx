@@ -20,6 +20,8 @@ import { VirtualMessageList } from "./virtual-message-list";
 
 interface MessageListProps {
   chat: Chat<ChatMessage>;
+  /** The Messages the screen opened with, which never animate in. */
+  openedWith: string[];
   followScroll: FollowScroll;
   /** For taking the Conversation to a Message that isn't drawn. */
   scrollerRef: Ref<MessageScroller>;
@@ -47,6 +49,7 @@ const isShownAnswer = (message: ChatMessage): boolean =>
 /** The Conversation. Text arriving in a Message doesn't render this again. */
 export const MessageList = ({
   chat,
+  openedWith,
   followScroll,
   scrollerRef,
   locale,
@@ -75,7 +78,7 @@ export const MessageList = ({
       ? last.id
       : undefined;
   });
-  const shouldAnimateEnter = useMessageEntrance(messageIds);
+  const shouldAnimateEnter = useMessageEntrance(messageIds, openedWith);
   const isTabHidden = useDocumentHidden();
 
   if (messageIds.length === 0 && !isWaiting) {

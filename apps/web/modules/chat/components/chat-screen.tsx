@@ -25,7 +25,9 @@ import {
   createMascotSignals,
   IS_MASCOT_ART_READY,
   Mascot,
+  MascotSlot,
   type MascotSignals,
+  useMascotStage,
 } from "@/modules/mascot";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
@@ -55,14 +57,20 @@ import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
 import { ScrollToBottomButton } from "./scroll-to-bottom-button";
 
+/** On the composer's top edge, at its inline-end. */
+const PERCH_CLASS = "absolute end-lg bottom-full z-10";
+
 interface ChatScreenProps {
   locale: Locale;
   /** The Conversation the screen opens on. Left out, it opens empty. */
   initialMessages?: ChatMessage[];
   /** Where the Mascot is told things. Left out, the screen makes its own. */
   mascotSignals?: MascotSignals;
-  /** Whether to show the Mascot. Defaults to whether the art is ready (`IS_MASCOT_ART_READY`). */
-  isMascotEnabled?: boolean;
+  /**
+   * Whether there is a Mascot. Defaults to whether its art is ready
+   * (`IS_MASCOT_ART_READY`); a person can still turn it off in the AI settings.
+   */
+  isMascotEnabled?: boolean | undefined;
 }
 
 /**
@@ -109,8 +117,10 @@ const Chat = ({
 
     return created;
   });
+  const [openedWith] = useState(() => initialMessages.map(({ id }) => id));
   const [mascot] = useState(() => mascotSignals ?? createMascotSignals());
   usePublishMascotSignals(mascot, chat, locale);
+  const mascotStage = useMascotStage();
   // Leaving the screen ends the request.
   useEffect(() => () => void chat.stop(), [chat]);
   const status = useChatSelector(chat, (current) => current.status);
@@ -285,7 +295,7 @@ const Chat = ({
           <div className="flex items-center gap-sm">
             <FindButton find={find} />
             <LanguageSwitcher />
-            <AiSettingsDialog />
+            <AiSettingsDialog hasMascot={isMascotEnabled} />
           </div>
         </div>
       </motion.header>
@@ -320,6 +330,7 @@ const Chat = ({
                   subtitle={t("welcomeSubtitle")}
                   suggestionsLabel={t("starterSuggestionsLabel")}
                   mascot={mascot}
+                  mascotStage={mascotStage}
                   isMascotEnabled={shouldShowMascot}
                   isInitialHero={!hasLeftHero}
                   onSelectSuggestion={handleSelectSuggestion}
@@ -331,6 +342,7 @@ const Chat = ({
                 >
                   <MessageList
                     chat={chat}
+                    openedWith={openedWith}
                     followScroll={followScroll}
                     scrollerRef={scrollerRef}
                     locale={locale}
@@ -397,10 +409,14 @@ const Chat = ({
               topEdge={
                 // In the server's HTML too: until the settings are read, one
                 // turned off is hidden by CSS (`MascotPreferenceScript`).
-                shouldShowMascot && !isHero ? (
-                  <Mascot
+                shouldShowMascot ? (
+                  <MascotSlot
+                    stage={mascotStage}
+                    placement="perched"
                     signals={mascot}
-                    className="absolute end-lg bottom-full z-10"
+                    isOccupied={!isHero}
+                    mascotClassName={PERCH_CLASS}
+                    className="contents"
                   />
                 ) : null
               }
@@ -424,6 +440,10 @@ const Chat = ({
           </div>
         </div>
       </main>
+      {/* The one Mascot, drawn into whichever slot it stands in. */}
+      {shouldShowMascot ? (
+        <Mascot stage={mascotStage} signals={mascot} className={PERCH_CLASS} />
+      ) : null}
     </div>
   );
 };

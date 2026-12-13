@@ -185,9 +185,10 @@
     }
   }
 
+  /* The Mascot settles on the gentle spring, which CSS takes as a curve. */
   html[data-js] [data-hero-mascot-enter] {
-    animation: sahm-hero-mascot-enter var(--transition-duration-enter)
-      var(--ease-enter) backwards;
+    animation: sahm-hero-mascot-enter var(--transition-duration-spring-gentle)
+      var(--ease-spring-gentle) backwards;
   }
 
   html[data-js] [data-hero-greeting] {

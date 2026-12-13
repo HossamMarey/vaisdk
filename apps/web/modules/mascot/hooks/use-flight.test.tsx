@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { motion } from "motion/react";
+import { createPortal } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { MascotSignals } from "../services/mascot-signals.interface";
 import { createMascotSignals } from "../services/mascot-signals.service";
 import type { MascotPlacement } from "../types/mascot-signals.types";
-import { useFlight } from "./use-flight";
+import { type FlightTravel, useFlight } from "./use-flight";
 
 const Box = ({
   signals,
@@ -76,66 +77,103 @@ describe("useFlight", () => {
     expect(box.style.transform).toBe("none");
   });
 
-  it("flies from hero to composer perch when placement changes in the same commit", async () => {
-    const signals = createMascotSignals();
-    const heroRect = new DOMRect(300, 120, 112, 112);
-    const perchedRect = new DOMRect(560, 520, 56, 56);
-    const originalRect = HTMLElement.prototype.getBoundingClientRect;
-    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-      return this.dataset["testid"] === "hero" ? heroRect : perchedRect;
+  /** Two slots, and the holder `useFlight` moves between them. */
+  const makeStage = () => {
+    const hero = document.body.appendChild(document.createElement("div"));
+    const perched = document.body.appendChild(document.createElement("div"));
+    const holder = document.createElement("div");
+
+    return {
+      hero,
+      perched,
+      holder,
+      departedRef: { current: null as DOMRect | null },
     };
+  };
 
-    try {
-      const { getByTestId, rerender } = render(
-        <Box key="hero" signals={signals} isStill={false} placement="hero" />,
-      );
+  const Traveller = ({
+    signals,
+    isStill,
+    placement,
+    travel,
+  }: {
+    signals: MascotSignals;
+    isStill: boolean;
+    placement: MascotPlacement;
+    travel: FlightTravel;
+  }) => {
+    const flight = useFlight(signals, isStill, placement, travel);
 
-      rerender(
-        <Box
-          key="perched"
-          signals={signals}
-          isStill={false}
-          placement="perched"
-        />,
-      );
+    return createPortal(
+      <motion.div
+        ref={flight.ref}
+        animate={flight.controls}
+        data-testid="traveller"
+      />,
+      travel.holder!,
+    );
+  };
 
-      const perched = getByTestId("perched");
-      await waitFor(() =>
-        expect(perched.style.transform).toContain("translate"),
-      );
-    } finally {
-      HTMLElement.prototype.getBoundingClientRect = originalRect;
-    }
+  const HERO_RECT = new DOMRect(300, 120, 112, 112);
+  const PERCHED_RECT = new DOMRect(560, 520, 56, 56);
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+
+  afterEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+    document.body.replaceChildren();
   });
 
-  it("skips the hero-to-perch flight under reduced motion", async () => {
-    const signals = createMascotSignals();
-    const heroRect = new DOMRect(300, 120, 112, 112);
-    const perchedRect = new DOMRect(560, 520, 56, 56);
-    const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  /** The box is as big as the slot it stands in. */
+  const mockRects = (perched: HTMLElement) => {
     HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-      return this.dataset["testid"] === "hero" ? heroRect : perchedRect;
+      return this.closest("div:not([data-testid])")?.parentElement === perched
+        ? PERCHED_RECT
+        : HERO_RECT;
     };
+  };
 
-    try {
-      const { getByTestId, rerender } = render(
-        <Box key="hero" signals={signals} isStill={true} placement="hero" />,
-      );
-
-      rerender(
-        <Box
-          key="perched"
+  it.each([
+    [false, "translate"],
+    [true, "none"],
+  ])(
+    "moves the same box into the perch, from where its hero slot was (still: %s)",
+    async (isStill, transform) => {
+      const signals = createMascotSignals();
+      const { hero, perched, holder, departedRef } = makeStage();
+      mockRects(perched);
+      const travel = (slot: HTMLElement) => ({ holder, slot, departedRef });
+      const { rerender } = render(
+        <Traveller
           signals={signals}
-          isStill={true}
+          isStill={isStill}
+          placement="hero"
+          travel={travel(hero)}
+        />,
+        { container: document.body.appendChild(document.createElement("div")) },
+      );
+      const box = screen.getByTestId("traveller");
+      expect(holder.parentElement).toBe(hero);
+
+      // The hero's slot leaves the screen, taking the box, then says where it was.
+      hero.remove();
+      departedRef.current = HERO_RECT;
+      rerender(
+        <Traveller
+          signals={signals}
+          isStill={isStill}
           placement="perched"
+          travel={travel(perched)}
         />,
       );
 
-      const perched = getByTestId("perched");
+      expect(holder.parentElement).toBe(perched);
+      expect(perched.querySelector("[data-testid=traveller]")).toBe(box);
       await nextFrames();
-      expect(perched.style.transform).toBe("none");
-    } finally {
-      HTMLElement.prototype.getBoundingClientRect = originalRect;
-    }
-  });
+      if (isStill) {
+        expect(box.style.transform).toBe(transform);
+      } else {
+        expect(box.style.transform).toContain(transform);
+      }
+    },
+  );
 });

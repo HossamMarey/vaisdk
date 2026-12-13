@@ -19,6 +19,7 @@ import { useComposerEditor } from "../hooks/use-composer-editor";
 import { measureBoxCaret } from "../services/measure-box-caret.service";
 import type { ComposerCaret } from "../types/composer-caret.interface";
 import type { ComposerDraft } from "../types/composer-draft.interface";
+import { countChangedCharacters } from "../utils/count-changed-characters.util";
 import { getLineDirs } from "../utils/get-line-dirs.util";
 import { indexLines } from "../utils/index-lines.util";
 import { isImeKey } from "../utils/is-ime-key.util";
@@ -34,8 +35,8 @@ interface DraftFieldProps {
   onTextChange: (text: string) => void;
   /** Offered each key first. True means it was dealt with. */
   onKeyDown: (event: KeyboardEvent) => boolean;
-  /** For each edit the person makes, which `setText` isn't. */
-  onTyping: () => void;
+  /** For each edit the person makes, which `setText` isn't, with its size. */
+  onTyping: (characters: number) => void;
   /** Where the caret is, whenever that may have changed. */
   onCaretChange: (caret: ComposerCaret) => void;
 }
@@ -171,8 +172,10 @@ export const DraftField = ({
           rows={2}
           value={text}
           onChange={(event) => {
-            onTextChange(event.target.value);
-            onTyping();
+            const next = event.target.value;
+
+            onTextChange(next);
+            onTyping(countChangedCharacters(text, next));
           }}
           // The caret also moves with no edit.
           onSelect={reportBoxCaret}

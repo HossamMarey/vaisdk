@@ -1,5 +1,5 @@
 import {
-  FULL_PACE_EDITS_PER_SECOND,
+  FULL_PACE_CHARACTERS_PER_SECOND,
   INITIAL_MASCOT_VALUES,
   TYPING_IDLE_MS,
   TYPING_PACE_WINDOW_MS,
@@ -11,15 +11,15 @@ import type {
 } from "../types/mascot-signals.types";
 import type { MascotSignals } from "./mascot-signals.interface";
 
-/** How many edits within the window make a pace of 1. */
-const FULL_PACE_EDITS =
-  (FULL_PACE_EDITS_PER_SECOND * TYPING_PACE_WINDOW_MS) / 1000;
+/** How many characters changed within the window make a pace of 1. */
+const FULL_PACE_CHARACTERS =
+  (FULL_PACE_CHARACTERS_PER_SECOND * TYPING_PACE_WINDOW_MS) / 1000;
 
 export const createMascotSignals = (): MascotSignals => {
   let values: MascotValues = INITIAL_MASCOT_VALUES;
   const listeners = new Set<MascotListener>();
-  /** When each edit within the pace window was made. */
-  let edits: number[] = [];
+  /** When each edit within the pace window was made, and its characters. */
+  let edits: { madeAt: number; characters: number }[] = [];
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
   const tell = (name: MascotInputName) => {
@@ -61,17 +61,18 @@ export const createMascotSignals = (): MascotSignals => {
     setCaret: ({ direction, x }) =>
       set({ direction, ...(x === undefined ? {} : { caretX: x }) }),
     setConversation: set,
-    noteTyping: () => {
+    noteTyping: (characters = 1) => {
       const now = Date.now();
 
-      edits = [...edits, now].filter(
-        (madeAt) => now - madeAt < TYPING_PACE_WINDOW_MS,
+      edits = [...edits, { madeAt: now, characters }].filter(
+        ({ madeAt }) => now - madeAt < TYPING_PACE_WINDOW_MS,
       );
+      const changed = edits.reduce((sum, edit) => sum + edit.characters, 0);
       clearTimeout(idleTimer);
       idleTimer = setTimeout(endTyping, TYPING_IDLE_MS);
       set({
         isTyping: true,
-        typingPace: Math.min(1, edits.length / FULL_PACE_EDITS),
+        typingPace: Math.min(1, changed / FULL_PACE_CHARACTERS),
       });
     },
     send: () => {

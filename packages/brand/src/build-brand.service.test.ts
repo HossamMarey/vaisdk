@@ -804,6 +804,76 @@ describe("the motion tokens on the web theme", () => {
   });
 });
 
+/**
+ * Where a spring is after `seconds`, stepping its own equation of motion, from
+ * 0 and still towards 1.
+ */
+const integrateSpring = (
+  { stiffness, damping }: { stiffness: number; damping: number },
+  seconds: number,
+) => {
+  const step = 1 / 100_000;
+  let position = 0;
+  let velocity = 0;
+
+  for (let time = 0; time < seconds - step / 2; time += step) {
+    velocity += (stiffness * (1 - position) - damping * velocity) * step;
+    position += velocity * step;
+  }
+
+  return position;
+};
+
+const readSpring = (theme: string, name: string) => ({
+  duration: Number(
+    new RegExp(`--transition-duration-spring-${name}: (\\d+)ms;`).exec(
+      theme,
+    )?.[1],
+  ),
+  points:
+    new RegExp(`--ease-spring-${name}: linear\\(([^)]*)\\);`)
+      .exec(theme)?.[1]
+      ?.split(",")
+      .map(Number) ?? [],
+});
+
+describe("the springs on the web theme", () => {
+  const theme = buildBrand(DESIGN_MD).files["theme.css"] ?? "";
+
+  // For entrances that must run with no JavaScript, which the springs of the
+  // `motion` library can't.
+  it.each([
+    ["snappy", { stiffness: 500, damping: 38 }],
+    ["gentle", { stiffness: 210, damping: 26 }],
+    ["flight", { stiffness: 90, damping: 16 }],
+  ])("give %s as a linear() curve and its settle time", (name, spring) => {
+    const { duration, points } = readSpring(theme, name);
+
+    expect(points.length).toBeGreaterThan(20);
+    expect(points[0]).toBe(0);
+    expect(points.at(-1)).toBe(1);
+    points.forEach((point, index) => {
+      const seconds = (duration / 1000) * (index / (points.length - 1));
+
+      expect(point).toBeCloseTo(integrateSpring(spring, seconds), 2);
+    });
+    // By then it has arrived, and doesn't move again.
+    expect(integrateSpring(spring, duration / 1000)).toBeCloseTo(1, 2);
+  });
+
+  it("follow DESIGN.md", () => {
+    const designMd = withMotion(
+      /^ {6}stiffness: 210$/m,
+      "      stiffness: 100",
+    );
+    const built = buildBrand(designMd).files["theme.css"] ?? "";
+
+    expect(readSpring(built, "gentle").duration).toBeGreaterThan(
+      readSpring(theme, "gentle").duration,
+    );
+  });
+});
+
 describe("a DESIGN.md with a Motion token missing or unreadable", () => {
   it.each([
     ["motion.durations.hero", /^ {4}hero: 900ms\r?\n/m, ""],

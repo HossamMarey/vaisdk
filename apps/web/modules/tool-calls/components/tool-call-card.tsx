@@ -30,6 +30,7 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/common/components/ui/trace";
+import { useDocumentHidden } from "@/common/hooks/use-document-hidden";
 import { cn } from "@/common/utils/cn.util";
 import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 
@@ -108,6 +109,8 @@ export const ToolCallCard = ({
 }: ToolCallCardProps) => {
   const triggerId = useId();
   const shouldReduceMotion = usePrefersReducedMotion();
+  // A loop rests while the tab is hidden.
+  const isTabHidden = useDocumentHidden();
 
   const isPending = status === "pending";
   const isDone = status === "done";
@@ -212,7 +215,7 @@ export const ToolCallCard = ({
         isError ? "border-danger/40" : "border-border",
       )}
     >
-      {isPending && !shouldReduceMotion ? (
+      {isPending && !shouldReduceMotion && !isTabHidden ? (
         <motion.span
           aria-hidden="true"
           data-tool-call-shimmer=""

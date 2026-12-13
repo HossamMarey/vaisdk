@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { type ReactNode, useState } from "react";
 
 import { motionTokens } from "@sahm/brand/motion";
+import { tokens } from "@sahm/brand/tokens";
 
 import { useReducedMotion } from "@/common/hooks/use-reduced-motion";
 
@@ -14,8 +15,8 @@ interface MessageEnterProps {
   children: ReactNode;
 }
 
-const USER_ENTER_INITIAL = { opacity: 0, y: 10 } as const;
-const ASSISTANT_ENTER_INITIAL = { opacity: 0, y: 6 } as const;
+const USER_ENTER_INITIAL = { opacity: 0, y: tokens.spacing.md } as const;
+const ASSISTANT_ENTER_INITIAL = { opacity: 0, y: tokens.spacing.sm } as const;
 const ENTER_TARGET = { opacity: 1, y: 0 } as const;
 const ENTER_TRANSITION = {
   duration: motionTokens.durations.enter,

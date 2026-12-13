@@ -114,6 +114,23 @@ describe("the Mascot's signals", () => {
     expect(signals.read()).toMatchObject({ isTyping: false, typingPace: 0 });
   });
 
+  it("count the characters of a paste or input-method edit, not the edit", () => {
+    const signals = createMascotSignals();
+
+    // 6 of the 12 characters that are full pace, in one edit.
+    signals.noteTyping(6);
+
+    expect(signals.read().typingPace).toBe(0.5);
+  });
+
+  it("clamp the pace of a long paste to 1", () => {
+    const signals = createMascotSignals();
+
+    signals.noteTyping(500);
+
+    expect(signals.read().typingPace).toBe(1);
+  });
+
   it("start the pace again after a pause", () => {
     const signals = createMascotSignals();
 

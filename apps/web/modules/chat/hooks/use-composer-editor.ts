@@ -87,7 +87,7 @@ export const useComposerEditor = ({
         selection: readBoxSelection(textarea),
         onTextChange: (text) => handleTextChange(text),
         onKeyDown: (event) => handleKeyDown(event),
-        onTyping: () => handleTyping(),
+        onTyping: (characters) => handleTyping(characters),
         onCaretChange: (caret) => handleCaretChange(caret),
       });
       if (hasFocus) {

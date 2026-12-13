@@ -28,7 +28,17 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm exec next start --port 0",
+      env: { SHOW_PLACEHOLDER_MASCOT: "" },
       wait: { stdout: /Local:\s+http:\/\/localhost:(?<web_server_port>\d+)/ },
+    },
+    // The same build with the placeholder Mascot, which is hidden until its art
+    // is ready. The Mascot's specs run against it.
+    {
+      command: "pnpm exec next start --port 0",
+      env: { SHOW_PLACEHOLDER_MASCOT: "1" },
+      wait: {
+        stdout: /Local:\s+http:\/\/localhost:(?<mascot_server_port>\d+)/,
+      },
     },
     // The same build, told it's on Vercel, which is where visits are counted.
     {

@@ -118,6 +118,8 @@ In the Rive editor, set each input by hand and check that:
 
 ## For developers
 
+Until the art arrives, nothing of the Mascot is shown: `IS_MASCOT_ART_READY` in `@/modules/mascot` is `false`, and the `.riv` swap turns it on. To see the stand-in meanwhile, start the app with `SHOW_PLACEHOLDER_MASCOT=1`.
+
 The inputs come from `@/modules/mascot`: `createMascotSignals().read()` for the values and `subscribe` for each change and trigger. The names match, except that `direction` is `"ltr"` or `"rtl"` in code, set as `0` or `1`.
 
 A renderer is a `MascotRenderer`: a component given `signals` and `isStill`, which fills the box it's in. It feeds its drawing with `connectMascotInputs(signals, { set, fire })`, which sets every input under the names and types above, then each change and trigger, and returns what ends it. With Rive, call it once the file has loaded, before the state machine first plays, and don't play while `isStill`. The `Mascot` component picks the renderer and does the app's part, listed above, so a new renderer changes that one line.

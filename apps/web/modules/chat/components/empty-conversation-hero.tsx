@@ -1,5 +1,9 @@
 import type { Locale } from "@/config/locales.const";
-import { Mascot, type MascotSignals } from "@/modules/mascot";
+import {
+  MascotSlot,
+  type MascotSignals,
+  type MascotStage,
+} from "@/modules/mascot";
 
 import { StarterSuggestions } from "./starter-suggestions";
 
@@ -9,6 +13,8 @@ interface EmptyConversationHeroProps {
   subtitle: string;
   suggestionsLabel: string;
   mascot: MascotSignals;
+  /** Where the Mascot stands while the hero shows. */
+  mascotStage: MascotStage;
   /** When false, the greeting and Starter suggestions render without the Mascot. */
   isMascotEnabled: boolean;
   /** True on initial load; false when returning from a Conversation via flight. */
@@ -27,6 +33,7 @@ export const EmptyConversationHero = ({
   subtitle,
   suggestionsLabel,
   mascot,
+  mascotStage,
   isMascotEnabled,
   isInitialHero,
   onSelectSuggestion,
@@ -37,13 +44,14 @@ export const EmptyConversationHero = ({
   >
     <div className="flex max-w-xl flex-col items-center gap-md text-center">
       {isMascotEnabled ? (
-        <div
+        <MascotSlot
+          stage={mascotStage}
+          placement="hero"
+          signals={mascot}
           data-hero-mascot-slot=""
           data-hero-mascot-enter={isInitialHero ? "" : undefined}
           className="flex items-center justify-center"
-        >
-          <Mascot signals={mascot} placement="hero" />
-        </div>
+        />
       ) : null}
       <div data-hero-greeting="" className="flex flex-col items-center gap-sm">
         <h2 className="font-display text-heading-lg leading-heading-lg font-semibold tracking-heading-lg text-on-surface sm:text-display sm:leading-display sm:tracking-display rtl:font-display-ar rtl:text-heading-lg-ar rtl:leading-heading-lg-ar rtl:tracking-heading-lg-ar sm:rtl:text-display-ar sm:rtl:leading-display-ar sm:rtl:tracking-display-ar">

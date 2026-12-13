@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { isLocale } from "@/common/utils/is-locale.util";
+import { readMascotOverride } from "@/config/env.config";
 import { buildLongConversation, ChatScreen } from "@/modules/chat";
 
 interface LongConversationPageProps {
@@ -19,6 +20,10 @@ export default async function LongConversationPage({
 
   // Built here and handed down, so only this page downloads these Messages.
   return (
-    <ChatScreen locale={locale} initialMessages={buildLongConversation()} />
+    <ChatScreen
+      locale={locale}
+      initialMessages={buildLongConversation()}
+      isMascotEnabled={readMascotOverride()}
+    />
   );
 }

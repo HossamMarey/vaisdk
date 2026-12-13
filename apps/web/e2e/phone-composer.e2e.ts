@@ -44,11 +44,15 @@ const LOCALES = {
   },
 };
 
+/** Once it rests: a button that springs in is measured small on the way. */
 const expectTouchTarget = async (button: Locator) => {
-  const box = await button.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await expect
+    .poll(async () => {
+      const box = await button.boundingBox();
+
+      return Math.min(box?.width ?? 0, box?.height ?? 0);
+    })
+    .toBeGreaterThanOrEqual(44);
 };
 
 type Copy = (typeof LOCALES)["en"];
