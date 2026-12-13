@@ -49,7 +49,11 @@ export const Mascot = ({
       data-mascot-placement={placement}
       data-mascot-reaction={isStill ? "still" : reaction}
       data-mascot-trigger={trigger}
-      className={cn("pointer-events-none size-mascot-size", className)}
+      className={cn(
+        "pointer-events-none",
+        placement === "perched" && "size-mascot-size",
+        className,
+      )}
     >
       <Drawing signals={signals} isStill={isStill} />
     </motion.div>

@@ -92,7 +92,7 @@ const expectPerched = async (page: Page, expectedSide: "left" | "right") => {
       return {
         width: Math.round(box.width),
         height: Math.round(box.height),
-        edgeDelta: Math.abs(box.y + box.height - frame.y),
+        isLanded: Math.abs(box.y + box.height - frame.y) <= 2,
         side:
           box.x + box.width / 2 > frame.x + frame.width / 2 ? "right" : "left",
       };
@@ -100,12 +100,9 @@ const expectPerched = async (page: Page, expectedSide: "left" | "right") => {
     .toMatchObject({
       width: 56,
       height: 56,
+      isLanded: true,
       side: expectedSide,
     });
-
-  const box = await getBox(mascot);
-  const frame = await getBox(getFrame(page));
-  expect(Math.abs(box.y + box.height - frame.y)).toBeLessThanOrEqual(2);
 };
 
 for (const locale of ["en", "ar"] as const) {

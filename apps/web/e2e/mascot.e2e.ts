@@ -256,10 +256,17 @@ for (const locale of ["en", "ar"] as const) {
       await composer.fill("Then this");
       await composer.press("Enter");
 
-      // Wait for the hero-to-composer flight to land at its 56px perched box.
+      // Wait for the hero-to-composer flight to land on the composer's top edge.
       await expect
-        .poll(async () => Math.round((await getBox(getMascot(page))).height))
-        .toBe(56);
+        .poll(async () => {
+          const box = await getBox(getMascot(page));
+          const frame = await getBox(getFrame(page));
+          return (
+            Math.round(box.height) === 56 &&
+            Math.abs(box.y + box.height - frame.y) <= 2
+          );
+        })
+        .toBe(true);
 
       const remove = await getBox(
         page.getByRole("button", { name: copy.removeQueued }),

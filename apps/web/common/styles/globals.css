@@ -144,12 +144,6 @@
     }
   }
 
-  /* The Mascot stands twice as large in an empty Conversation's hero. */
-  [data-mascot][data-mascot-placement="hero"] {
-    width: calc(var(--spacing-mascot-size) * 2);
-    height: calc(var(--spacing-mascot-size) * 2);
-  }
-
   /*
    * Empty Conversation hero entrance (1A: Gentle Perch & Stagger).
    * CSS keyframes keep the first frame complete without JS, mirror from
@@ -238,6 +232,12 @@
   max-height: 40dvh;
   /* The ring is the composer's. The plain box has none, as the editor has none. */
   box-shadow: none;
+}
+
+/* The Mascot stands twice as large in an empty Conversation's hero. */
+[data-mascot][data-mascot-placement="hero"] {
+  width: calc(var(--spacing-mascot-size) * 2);
+  height: calc(var(--spacing-mascot-size) * 2);
 }
 
 /*
