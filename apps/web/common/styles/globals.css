@@ -185,17 +185,17 @@
     }
   }
 
-  [data-hero-mascot-enter] {
+  html[data-js] [data-hero-mascot-enter] {
     animation: sahm-hero-mascot-enter var(--transition-duration-enter)
       var(--ease-enter) backwards;
   }
 
-  [data-hero-greeting] {
+  html[data-js] [data-hero-greeting] {
     animation: sahm-hero-greeting-enter var(--transition-duration-enter)
       var(--ease-enter) backwards;
   }
 
-  [data-hero-suggestion] {
+  html[data-js] [data-hero-suggestion] {
     --inline-start-sign: -1;
     animation: sahm-suggestion-enter var(--transition-duration-enter)
       var(--ease-enter) backwards;
@@ -204,14 +204,14 @@
     );
   }
 
-  [dir="rtl"] [data-hero-suggestion] {
+  html[data-js][dir="rtl"] [data-hero-suggestion] {
     --inline-start-sign: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-hero-mascot-enter],
-    [data-hero-greeting],
-    [data-hero-suggestion] {
+    html[data-js] [data-hero-mascot-enter],
+    html[data-js] [data-hero-greeting],
+    html[data-js] [data-hero-suggestion] {
       animation: none;
     }
   }

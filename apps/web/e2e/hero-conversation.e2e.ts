@@ -57,27 +57,39 @@ const getSide = async (page: Page) => {
     : "left";
 };
 
-/** Watches the Mascot's vertical centre across animation frames during flight. */
+/** Watches the Mascot's vertical centre and arrow shot across animation frames during flight. */
 const watchFlight = (page: Page) =>
   page.evaluate(() => {
-    const ys: number[] = [];
+    const sample = { ys: [] as number[], hasShotArrow: false };
     const read = () => {
       const box = document.querySelector("[data-mascot]");
       if (box) {
         const rect = box.getBoundingClientRect();
-        ys.push(rect.y + rect.height / 2);
+        sample.ys.push(rect.y + rect.height / 2);
+        const arrow = box.querySelector("[data-mascot-arrow]");
+        if (arrow) {
+          const style = getComputedStyle(arrow);
+          if (style.transform !== "none" || Number(style.opacity) < 0.99) {
+            sample.hasShotArrow = true;
+          }
+        }
       }
-      if (ys.length < 90) {
+      if (sample.ys.length < 90) {
         requestAnimationFrame(read);
       }
     };
     requestAnimationFrame(read);
-    Object.assign(window, { __heroFlightYs: ys });
+    Object.assign(window, { __heroFlightSample: sample });
   });
 
-const readFlightYs = (page: Page) =>
+const readFlightSample = (page: Page) =>
   page.evaluate(
-    () => (window as unknown as { __heroFlightYs: number[] }).__heroFlightYs,
+    () =>
+      (
+        window as unknown as {
+          __heroFlightSample: { ys: number[]; hasShotArrow: boolean };
+        }
+      ).__heroFlightSample,
   );
 
 const expectPerched = async (page: Page, expectedSide: "left" | "right") => {
@@ -118,20 +130,66 @@ for (const locale of ["en", "ar"] as const) {
       try {
         await page.goto(`/${locale}/chat`, { waitUntil: "domcontentloaded" });
 
-        await expect(
-          page.getByRole("heading", { name: copy.greeting }),
-        ).toBeVisible();
-        const mascot = getMascot(page);
-        await expect(mascot).toBeVisible();
-        await expect(mascot).toHaveAttribute("data-mascot-placement", "hero");
-        const box = await getBox(mascot);
-        expect(Math.round(box.width)).toBe(112);
-        expect(Math.round(box.height)).toBe(112);
+        // Inspect immediately on the first frame without waiting for any animation.
+        const firstFrame = await page.evaluate(() => {
+          const hero = document.querySelector("[data-empty-hero]");
+          const mascotSlot = hero?.querySelector("[data-hero-mascot-enter]");
+          const mascot = hero?.querySelector("[data-mascot]");
+          const greeting = hero?.querySelector("[data-hero-greeting]");
+          const heading = greeting?.querySelector("h2");
+          const suggestions = Array.from(
+            hero?.querySelectorAll("[data-hero-suggestion]") ?? [],
+          );
+          const readVisual = (el: Element | null | undefined) => {
+            if (!el) return null;
+            const style = getComputedStyle(el);
+            return {
+              opacity: style.opacity,
+              transform: style.transform,
+              animationName: style.animationName,
+            };
+          };
+          const rect = mascot?.getBoundingClientRect();
 
-        const suggestions = page
-          .getByRole("region", { name: copy.suggestions })
-          .getByRole("button");
-        await expect(suggestions).toHaveCount(6);
+          return {
+            hasJsAttr: document.documentElement.hasAttribute("data-js"),
+            runningAnimations: hero
+              ? hero.getAnimations({ subtree: true }).length
+              : -1,
+            placement: mascot?.getAttribute("data-mascot-placement") ?? null,
+            mascotWidth: rect ? Math.round(rect.width) : 0,
+            mascotHeight: rect ? Math.round(rect.height) : 0,
+            headingText: heading?.textContent ?? null,
+            mascotSlot: readVisual(mascotSlot),
+            greeting: readVisual(greeting),
+            suggestions: suggestions.map(readVisual),
+          };
+        });
+
+        expect(firstFrame.hasJsAttr).toBe(false);
+        expect(firstFrame.runningAnimations).toBe(0);
+        expect(firstFrame.placement).toBe("hero");
+        expect(firstFrame.mascotWidth).toBe(112);
+        expect(firstFrame.mascotHeight).toBe(112);
+        expect(firstFrame.headingText).toBe(copy.greeting);
+        expect(firstFrame.mascotSlot).toEqual({
+          opacity: "1",
+          transform: "none",
+          animationName: "none",
+        });
+        expect(firstFrame.greeting).toEqual({
+          opacity: "1",
+          transform: "none",
+          animationName: "none",
+        });
+        expect(firstFrame.suggestions).toHaveLength(6);
+        for (const item of firstFrame.suggestions) {
+          expect(item).toEqual({
+            opacity: "1",
+            transform: "none",
+            animationName: "none",
+          });
+        }
       } finally {
         await context.close();
       }
@@ -199,14 +257,18 @@ for (const locale of ["en", "ar"] as const) {
       await expect(hero).toHaveCount(0);
       await expectPerched(page, copy.side);
 
-      // Confirm the Mascot travelled through intermediate vertical positions.
-      await expect.poll(async () => (await readFlightYs(page)).length).toBe(90);
+      // Confirm the Mascot travelled through intermediate vertical positions and shot its arrow.
+      await expect
+        .poll(async () => (await readFlightSample(page)).ys.length)
+        .toBe(90);
+      const flight = await readFlightSample(page);
       const perchedBox = await getBox(mascot);
       const perchedCenterY = perchedBox.y + perchedBox.height / 2;
-      const between = (await readFlightYs(page)).filter(
+      const between = flight.ys.filter(
         (y) => y > heroCenterY + 20 && y < perchedCenterY - 20,
       );
       expect(between.length).toBeGreaterThan(2);
+      expect(flight.hasShotArrow).toBe(true);
     });
 
     test("moves the Mascot from the hero to the composer when sending from the composer", async ({
@@ -219,10 +281,14 @@ for (const locale of ["en", "ar"] as const) {
       );
 
       await composer.fill(copy.question);
+      await watchFlight(page);
       await composer.press("Enter");
 
       await expect(page.locator("[data-empty-hero]")).toHaveCount(0);
       await expectPerched(page, copy.side);
+      await expect
+        .poll(async () => (await readFlightSample(page)).hasShotArrow)
+        .toBe(true);
     });
 
     test("renders final state at once under reduced motion and perches without flight", async ({
