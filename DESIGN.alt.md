@@ -181,6 +181,7 @@ spacing:
   message-max-width: 720px
   message-fold-height: 11rem
   composer-height: 56px
+  mascot-size: 56px
   touch-target: 44px
   sidebar-width: 280px
   popover-width: 260px
