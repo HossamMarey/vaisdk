@@ -317,8 +317,7 @@ for (const locale of ["en", "ar"] as const) {
       expect(Math.abs(last.translateY)).toBeLessThan(0.01);
       expect(
         (first.opacity < last.opacity && distinctOpacities.size >= 2) ||
-          (first.translateY > last.translateY && distinctY.size >= 2) ||
-          entry.maxAnimationCount > 0,
+          (first.translateY > last.translateY && distinctY.size >= 2),
       ).toBe(true);
     }
 
