@@ -113,36 +113,11 @@
 
   /*
    * Streaming caret at the end of the Live block (4A: slim pill breathing over
-   * `durations.loop`). Rendered in CSS so Final blocks never re-render and Find
-   * sees no extra text node.
+   * `durations.loop`). Attached to `[data-live-tail]` so any Markdown nesting
+   * depth is handled without re-rendering Final blocks or adding text nodes.
    */
-  [data-markdown-block][data-live] > p:last-child::after,
-  [data-markdown-block][data-live]
-    > :is(h1, h2, h3, h4, h5, h6):last-child::after,
-  [data-markdown-block][data-live]
-    > :is(ul, ol):last-child
-    > li:last-child:not(:has(p, ul, ol))::after,
-  [data-markdown-block][data-live]
-    > :is(ul, ol):last-child
-    > li:last-child
-    > p:last-child::after,
-  [data-markdown-block][data-live]
-    > :is(ul, ol):last-child
-    > li:last-child
-    > :is(ul, ol):last-child
-    > li:last-child:not(:has(p, ul, ol))::after,
-  [data-markdown-block][data-live]
-    > :is(ul, ol):last-child
-    > li:last-child
-    > :is(ul, ol):last-child
-    > li:last-child
-    > p:last-child::after,
-  [data-markdown-block][data-live]
-    > blockquote:last-child
-    > p:last-child::after,
-  [data-markdown-block][data-live]:not(
-      :has(> :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote))
-    )::after {
+  [data-markdown-block][data-live] [data-live-tail]::after,
+  [data-markdown-block][data-live][data-live-tail]::after {
     content: "";
     display: inline-block;
     width: var(--spacing-xs);
@@ -155,34 +130,15 @@
       var(--ease-standard) infinite;
   }
 
+  /* Pause looping motion while the tab is hidden. */
+  [data-tab-hidden] [data-markdown-block][data-live] [data-live-tail]::after,
+  [data-tab-hidden] [data-markdown-block][data-live][data-live-tail]::after {
+    animation-play-state: paused;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    [data-markdown-block][data-live] > p:last-child::after,
-    [data-markdown-block][data-live]
-      > :is(h1, h2, h3, h4, h5, h6):last-child::after,
-    [data-markdown-block][data-live]
-      > :is(ul, ol):last-child
-      > li:last-child:not(:has(p, ul, ol))::after,
-    [data-markdown-block][data-live]
-      > :is(ul, ol):last-child
-      > li:last-child
-      > p:last-child::after,
-    [data-markdown-block][data-live]
-      > :is(ul, ol):last-child
-      > li:last-child
-      > :is(ul, ol):last-child
-      > li:last-child:not(:has(p, ul, ol))::after,
-    [data-markdown-block][data-live]
-      > :is(ul, ol):last-child
-      > li:last-child
-      > :is(ul, ol):last-child
-      > li:last-child
-      > p:last-child::after,
-    [data-markdown-block][data-live]
-      > blockquote:last-child
-      > p:last-child::after,
-    [data-markdown-block][data-live]:not(
-        :has(> :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote))
-      )::after {
+    [data-markdown-block][data-live] [data-live-tail]::after,
+    [data-markdown-block][data-live][data-live-tail]::after {
       animation: none;
       opacity: 0.7;
     }
