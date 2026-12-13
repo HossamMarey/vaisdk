@@ -5,7 +5,11 @@ import { aiSettingsSchema } from "./ai-settings.schema";
 
 /** The shape `persist` writes. */
 const savedSchema = z.object({
-  state: z.object({ settings: aiSettingsSchema.nullable() }),
+  state: z.object({
+    settings: aiSettingsSchema.nullable(),
+    // Settings saved before the Mascot could be turned off have it on.
+    mascotEnabled: z.boolean().default(true),
+  }),
   version: z.number(),
 });
 
@@ -26,11 +30,15 @@ export const aiSettingsStorage: PersistStorage<SavedAiSettings> = {
     }
   },
   setItem: (name, value) => {
-    // The store writes on every change; with no choice made, nothing is saved.
-    if (value.state.settings === null) {
-      return;
-    }
     try {
+      // The store writes on every change; with no choice made, nothing is saved.
+      const isNothingChosen =
+        value.state.settings === null && value.state.mascotEnabled;
+
+      // Unless something was: turning the Mascot back on has to overwrite it.
+      if (isNothingChosen && window.localStorage.getItem(name) === null) {
+        return;
+      }
       window.localStorage.setItem(name, JSON.stringify(value));
     } catch {
       // The store still holds them.

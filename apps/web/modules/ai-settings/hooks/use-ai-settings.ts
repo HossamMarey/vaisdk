@@ -13,6 +13,9 @@ interface UseAiSettingsResult {
   settings: AiSettings | null;
   /** False until the saved settings are read, as on the server. */
   isLoaded: boolean;
+  /** Whether to show the Mascot. On until `isLoaded`, so wait for that. */
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the saved key's name
+  mascotEnabled: boolean;
   /** The settings right now, for code that runs outside a render. */
   getSettings: () => AiSettings | null;
   openDialog: () => void;
@@ -23,6 +26,7 @@ export const useAiSettings = (): UseAiSettingsResult => {
   const store = useAiSettingsStoreApi();
   const settings = useAiSettingsStore((state) => state.settings);
   const isLoaded = useAiSettingsStore((state) => state.isLoaded);
+  const isMascotEnabled = useAiSettingsStore((state) => state.mascotEnabled);
   const getSettings = useCallback(() => store.getState().settings, [store]);
   const openDialog = useCallback(
     () => store.getState().setIsDialogOpen(true),
@@ -33,5 +37,12 @@ export const useAiSettings = (): UseAiSettingsResult => {
     [store],
   );
 
-  return { settings, isLoaded, getSettings, openDialog, openModelPicker };
+  return {
+    settings,
+    isLoaded,
+    mascotEnabled: isMascotEnabled,
+    getSettings,
+    openDialog,
+    openModelPicker,
+  };
 };

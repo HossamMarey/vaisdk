@@ -53,7 +53,9 @@ describe("first visit and closing the dialog", () => {
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
     ).toEqual(
-      expect.objectContaining({ state: { settings: { mode: "demo" } } }),
+      expect.objectContaining({
+        state: { settings: { mode: "demo" }, mascotEnabled: true },
+      }),
     );
 
     // Reload: the dialog does not come back.
@@ -73,7 +75,9 @@ describe("first visit and closing the dialog", () => {
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
     ).toEqual(
-      expect.objectContaining({ state: { settings: { mode: "demo" } } }),
+      expect.objectContaining({
+        state: { settings: { mode: "demo" }, mascotEnabled: true },
+      }),
     );
 
     cleanup();
@@ -260,7 +264,11 @@ describe("reopening, masking, keeping, and removing the key", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
-    ).toEqual(expect.objectContaining({ state: { settings: savedLive } }));
+    ).toEqual(
+      expect.objectContaining({
+        state: { settings: savedLive, mascotEnabled: true },
+      }),
+    );
   });
 
   it("keeps Model and Effort when saving a replacement key", async () => {
@@ -277,7 +285,11 @@ describe("reopening, masking, keeping, and removing the key", () => {
     await waitFor(() => expect(queryDialog()).toBeNull());
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
-    ).toEqual(expect.objectContaining({ state: { settings: savedLive } }));
+    ).toEqual(
+      expect.objectContaining({
+        state: { settings: savedLive, mascotEnabled: true },
+      }),
+    );
   });
 
   it("asks for the new Provider's key, keeping the old settings until it passes", async () => {
@@ -343,7 +355,9 @@ describe("reopening, masking, keeping, and removing the key", () => {
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
     ).toEqual(
-      expect.objectContaining({ state: { settings: { mode: "demo" } } }),
+      expect.objectContaining({
+        state: { settings: { mode: "demo" }, mascotEnabled: true },
+      }),
     );
     expect(window.localStorage.getItem(STORAGE_KEY)).not.toContain(
       GOOD_API_KEY,
@@ -418,5 +432,47 @@ describe("Demo mode badge and Connect a real AI buttons", () => {
 
     expect(html).not.toContain("Demo mode");
     expect(html).not.toContain("Connect a real AI");
+  });
+});
+
+describe("the Mascot switch", () => {
+  const getMascot = () => document.querySelector("[data-mascot]");
+
+  it("hides the Mascot at once, and it stays off after a reload", async () => {
+    window.localStorage.setItem(STORAGE_KEY, savedSettings({ mode: "demo" }));
+    const { user } = await openChat();
+    expect(getMascot()).not.toBeNull();
+
+    await user.click(getSettingsButton());
+    const toggle = screen.getByRole("switch", { name: "Mascot" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.getByText("A small hoopoe on the message box that reacts to you."),
+    ).toBeDefined();
+    await user.click(toggle);
+
+    expect(getMascot()).toBeNull();
+
+    cleanup();
+    await openChat();
+    expect(getMascot()).toBeNull();
+  });
+
+  it("is named and described in Arabic on /ar/chat", async () => {
+    window.localStorage.setItem(STORAGE_KEY, savedSettings({ mode: "demo" }));
+    const { user } = await openChat("ar");
+
+    await user.click(getSettingsButton("ar"));
+
+    expect(screen.getByRole("switch", { name: "الهدهد" })).toBeDefined();
+    expect(
+      screen.getByText("هدهد صغير فوق مربع الكتابة يتفاعل معك."),
+    ).toBeDefined();
+  });
+
+  it("renders no Mascot before the settings load, so one turned off never flashes", async () => {
+    const page = await ChatPage({ params: Promise.resolve({ locale: "en" }) });
+
+    expect(renderToString(page)).not.toContain("data-mascot");
   });
 });

@@ -16,11 +16,15 @@ export interface AiSettingsState {
   isLoaded: boolean;
   isDialogOpen: boolean;
   isModelPickerOpen: boolean;
+  /** Whether the Mascot is shown. It's kept whichever mode is chosen. */
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the saved key's name
+  mascotEnabled: boolean;
   saveSettings: (settings: AiSettings) => void;
   setModel: (model: string) => void;
   setEffort: (effort: Effort) => void;
   setIsDialogOpen: (isDialogOpen: boolean) => void;
   setIsModelPickerOpen: (isModelPickerOpen: boolean) => void;
+  setMascotEnabled: (isEnabled: boolean) => void;
 }
 
 /**
@@ -35,6 +39,7 @@ export const createAiSettingsStore = () =>
         isLoaded: false,
         isDialogOpen: false,
         isModelPickerOpen: false,
+        mascotEnabled: true,
         saveSettings: (settings) => set({ settings }),
         setModel: (model) =>
           set((state) => {
@@ -55,18 +60,23 @@ export const createAiSettingsStore = () =>
           }),
         setIsDialogOpen: (isDialogOpen) => set({ isDialogOpen }),
         setIsModelPickerOpen: (isModelPickerOpen) => set({ isModelPickerOpen }),
+        setMascotEnabled: (isEnabled) => set({ mascotEnabled: isEnabled }),
       }),
       {
         name: AI_SETTINGS_STORAGE_KEY,
         storage: aiSettingsStorage,
         skipHydration: true,
-        partialize: ({ settings }): SavedAiSettings => ({ settings }),
+        partialize: ({ settings, mascotEnabled }): SavedAiSettings => ({
+          settings,
+          mascotEnabled,
+        }),
         merge: (saved, current) => {
-          const nextSettings =
-            (saved as SavedAiSettings | undefined)?.settings ?? null;
+          const next = saved as SavedAiSettings | undefined;
+          const nextSettings = next?.settings ?? null;
 
           return {
             ...current,
+            mascotEnabled: next?.mascotEnabled ?? true,
             settings: nextSettings,
             isLoaded: true,
             isDialogOpen: nextSettings === null,
