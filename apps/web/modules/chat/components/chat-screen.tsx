@@ -1,16 +1,19 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { Chat as AiChat } from "@ai-sdk/react";
 import { useEffect, useRef, useState } from "react";
 
+import { motionTokens } from "@sahm/brand/motion";
 import type { ChatMessage } from "@sahm/shared";
 
 import { LanguageSwitcher } from "@/common/components/features/language-switcher";
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { useLocale } from "@/common/hooks/use-locale";
-import type { Locale } from "@/config/locales.const";
+import { useReducedMotion } from "@/common/hooks/use-reduced-motion";
+import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
   AiSettingsDialog,
   AiSettingsProvider,
@@ -213,6 +216,29 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
   const t = useTranslations("chat");
   const tApp = useTranslations("app");
 
+  const isReducedMotion = useReducedMotion();
+  const [seenLocale, setSeenLocale] = useState(locale);
+  const [hasFlippedLocale, setHasFlippedLocale] = useState(false);
+
+  if (seenLocale !== locale) {
+    setSeenLocale(locale);
+    setHasFlippedLocale(true);
+  }
+
+  // Alternate the start opacity by direction so repeated switches replay without
+  // remounting anything (ADR 0010).
+  const isRtl = LOCALE_DIRECTIONS[locale] === "rtl";
+  const localeChromeAnimate =
+    hasFlippedLocale && !isReducedMotion
+      ? { opacity: [isRtl ? 0.64 : 0.65, 1] }
+      : { opacity: 1 };
+  const localeChromeTransition = isReducedMotion
+    ? { duration: 0 }
+    : {
+        duration: motionTokens.durations.micro,
+        ease: motionTokens.easings.standard,
+      };
+
   const handleSelectSuggestion = (prompt: string) => {
     // Suggestions unmount once the Conversation starts, so hand focus to the composer.
     focusComposer();
@@ -224,8 +250,11 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
       onMouseDown={keepComposerOpen}
       className="flex h-dvh flex-col bg-surface text-on-surface"
     >
-      <header
+      <motion.header
         data-chat-header=""
+        initial={false}
+        animate={localeChromeAnimate}
+        transition={localeChromeTransition}
         className="shrink-0 border-b border-border bg-surface/95 px-lg pb-md backdrop-blur-sm sm:px-xl"
       >
         <div className="mx-auto flex w-full max-w-message-max-width flex-wrap items-center justify-between gap-sm">
@@ -242,11 +271,17 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
             <AiSettingsDialog />
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <main className="flex min-h-0 flex-1 flex-col">
         <FindBar find={find} locale={locale} />
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <motion.div
+          data-locale-chrome=""
+          initial={false}
+          animate={localeChromeAnimate}
+          transition={localeChromeTransition}
+          className="relative flex min-h-0 flex-1 flex-col"
+        >
           {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
           <div
             ref={areaRef}
@@ -309,7 +344,7 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
             followScroll={followScroll}
             onFocusLost={focusComposer}
           />
-        </div>
+        </motion.div>
 
         <div
           ref={dockRef}
