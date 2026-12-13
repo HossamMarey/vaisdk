@@ -1,8 +1,23 @@
+"use client";
+
 import { Check, ListPlus, SendHorizontal, Square } from "lucide-react";
-import { type MouseEvent, type RefObject, useCallback, useRef } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import {
+  type MouseEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
+
+import { motionTokens } from "@sahm/brand/motion";
+import { tokens } from "@sahm/brand/tokens";
 
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
+import { useLocale } from "@/common/hooks/use-locale";
+import { useReducedMotion } from "@/common/hooks/use-reduced-motion";
+import { LOCALE_DIRECTIONS } from "@/config/locales.const";
 
 import {
   COMPOSER_TOOLTIP_DELAY_MS,
@@ -10,6 +25,83 @@ import {
 } from "../constants/chat.const";
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import type { ComposerEdit } from "../types/composer-edit.interface";
+
+interface SideStopButtonProps {
+  label: string;
+  draftRef: RefObject<ComposerDraft | null>;
+  dirSign: 1 | -1;
+  onStop: () => void;
+}
+
+/**
+ * Outlined Stop button that slides out from inline-end beside Queue/Save.
+ * While exiting, it hides from assistive tech and hands focus back to the
+ * draft so there is never a duplicate accessible Stop button.
+ */
+const SideStopButton = ({
+  label,
+  draftRef,
+  dirSign,
+  onStop,
+}: SideStopButtonProps) => {
+  const isPresent = useIsPresent();
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!isPresent && document.activeElement === buttonRef.current) {
+      draftRef.current?.focus();
+    }
+  }, [isPresent, draftRef]);
+
+  const setRef = useCallback(
+    (button: HTMLButtonElement) => {
+      buttonRef.current = button;
+
+      return () => {
+        if (document.activeElement === button) {
+          draftRef.current?.focus();
+        }
+        buttonRef.current = null;
+      };
+    },
+    [draftRef],
+  );
+
+  return (
+    <motion.div
+      data-composer-side-stop=""
+      aria-hidden={!isPresent || undefined}
+      initial={{ opacity: 0, x: dirSign * tokens.spacing.xl, scale: 0.85 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{
+        opacity: 0,
+        x: dirSign * tokens.spacing.lg,
+        scale: 0.88,
+        transition: {
+          duration: motionTokens.durations.micro,
+          ease: motionTokens.easings.exit,
+        },
+      }}
+      transition={motionTokens.springs.snappy}
+      className={isPresent ? undefined : "pointer-events-none"}
+    >
+      <IconTooltip label={label} delayDuration={COMPOSER_TOOLTIP_DELAY_MS}>
+        <Button
+          ref={setRef}
+          variant="outline"
+          size="icon-lg"
+          type="button"
+          tabIndex={isPresent ? undefined : -1}
+          aria-label={label}
+          onClick={onStop}
+          className="rounded-full bg-surface-elevated text-on-surface hover:bg-surface-muted motion-reduce:transition-none dark:bg-surface-elevated dark:hover:bg-surface-muted"
+        >
+          <Square className="size-md fill-current" aria-hidden="true" />
+        </Button>
+      </IconTooltip>
+    </motion.div>
+  );
+};
 
 interface ComposerButtonsProps {
   sendLabel: string;
@@ -45,9 +137,15 @@ export const ComposerButtons = ({
   edit,
   onStop,
 }: ComposerButtonsProps) => {
+  const locale = useLocale();
+  const isReducedMotion = useReducedMotion();
+  const dirSign = LOCALE_DIRECTIONS[locale] === "rtl" ? -1 : 1;
+
   const isStop = isAnswering && !hasText && !edit;
   const isQueue = isAnswering && hasText && !edit;
   const isSave = edit?.saveLabel !== undefined;
+  const shouldShowSideStop = isAnswering && !isStop;
+  const mode = isStop ? "stop" : isQueue ? "queue" : isSave ? "save" : "send";
   const label = isStop
     ? stopLabel
     : isQueue
@@ -73,8 +171,19 @@ export const ComposerButtons = ({
     }
   };
 
+  const icon = isStop ? (
+    <Square className="size-md fill-current" aria-hidden="true" />
+  ) : isQueue ? (
+    <ListPlus className="size-lg rtl:-scale-x-100" aria-hidden="true" />
+  ) : isSave ? (
+    <Check className="size-lg" aria-hidden="true" />
+  ) : (
+    <SendHorizontal className="size-lg rtl:-scale-x-100" aria-hidden="true" />
+  );
+
   return (
     <div
+      data-composer-buttons=""
       className="flex shrink-0 items-center gap-sm"
       onClickCapture={handleClickCapture}
     >
@@ -90,25 +199,41 @@ export const ComposerButtons = ({
           {edit.cancelLabel}
         </Button>
       ) : null}
-      {isAnswering && !isStop ? (
-        <IconTooltip
-          key="side-stop"
-          label={stopLabel}
-          delayDuration={COMPOSER_TOOLTIP_DELAY_MS}
-        >
-          <Button
-            ref={sideStopRef}
-            variant="outline"
-            size="icon-lg"
-            type="button"
-            aria-label={stopLabel}
-            onClick={handleStop}
-            className="rounded-full bg-surface-elevated text-on-surface hover:bg-surface-muted motion-reduce:transition-none dark:bg-surface-elevated dark:hover:bg-surface-muted"
-          >
-            <Square className="size-md fill-current" aria-hidden="true" />
-          </Button>
-        </IconTooltip>
-      ) : null}
+      {isReducedMotion ? (
+        shouldShowSideStop ? (
+          <div data-composer-side-stop="">
+            <IconTooltip
+              key="side-stop"
+              label={stopLabel}
+              delayDuration={COMPOSER_TOOLTIP_DELAY_MS}
+            >
+              <Button
+                ref={sideStopRef}
+                variant="outline"
+                size="icon-lg"
+                type="button"
+                aria-label={stopLabel}
+                onClick={handleStop}
+                className="rounded-full bg-surface-elevated text-on-surface hover:bg-surface-muted motion-reduce:transition-none dark:bg-surface-elevated dark:hover:bg-surface-muted"
+              >
+                <Square className="size-md fill-current" aria-hidden="true" />
+              </Button>
+            </IconTooltip>
+          </div>
+        ) : null
+      ) : (
+        <AnimatePresence initial={false}>
+          {shouldShowSideStop ? (
+            <SideStopButton
+              key="side-stop"
+              label={stopLabel}
+              draftRef={draftRef}
+              dirSign={dirSign}
+              onStop={handleStop}
+            />
+          ) : null}
+        </AnimatePresence>
+      )}
       <IconTooltip
         key="main"
         label={label}
@@ -121,19 +246,36 @@ export const ComposerButtons = ({
           disabled={!hasText && !isStop}
           onClick={isStop ? handleStop : undefined}
           // A click on it while it's off stays on it.
-          className="rounded-full hover:bg-primary-hover active:bg-primary-pressed disabled:pointer-events-auto disabled:cursor-not-allowed motion-reduce:transition-none"
+          className="relative overflow-hidden rounded-full hover:bg-primary-hover active:bg-primary-pressed disabled:pointer-events-auto disabled:cursor-not-allowed motion-reduce:transition-none"
         >
-          {isStop ? (
-            <Square className="size-md fill-current" aria-hidden="true" />
-          ) : isQueue ? (
-            <ListPlus className="size-lg rtl:-scale-x-100" aria-hidden="true" />
-          ) : isSave ? (
-            <Check className="size-lg" aria-hidden="true" />
+          {isReducedMotion ? (
+            <span
+              data-composer-action-icon={mode}
+              className="inline-flex items-center justify-center"
+            >
+              {icon}
+            </span>
           ) : (
-            <SendHorizontal
-              className="size-lg rtl:-scale-x-100"
-              aria-hidden="true"
-            />
+            <AnimatePresence initial={false}>
+              <motion.span
+                key={mode}
+                data-composer-action-icon={mode}
+                initial={{ opacity: 0, scale: 0.65 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.65,
+                  transition: {
+                    duration: motionTokens.durations.micro,
+                    ease: motionTokens.easings.exit,
+                  },
+                }}
+                transition={motionTokens.springs.snappy}
+                className="absolute inset-0 inline-flex items-center justify-center"
+              >
+                {icon}
+              </motion.span>
+            </AnimatePresence>
           )}
         </Button>
       </IconTooltip>
