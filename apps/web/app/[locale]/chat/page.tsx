@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { isLocale } from "@/common/utils/is-locale.util";
+import { readMascotOverride } from "@/config/env.config";
 import { ChatScreen } from "@/modules/chat";
 
 interface ChatPageProps {
@@ -14,5 +15,5 @@ export default async function ChatPage({ params }: ChatPageProps) {
     notFound();
   }
 
-  return <ChatScreen locale={locale} />;
+  return <ChatScreen locale={locale} isMascotEnabled={readMascotOverride()} />;
 }

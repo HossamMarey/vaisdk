@@ -66,8 +66,11 @@ interface ChatScreenProps {
   initialMessages?: ChatMessage[];
   /** Where the Mascot is told things. Left out, the screen makes its own. */
   mascotSignals?: MascotSignals;
-  /** Whether to show the Mascot. Defaults to whether the art is ready (`IS_MASCOT_ART_READY`). */
-  isMascotEnabled?: boolean;
+  /**
+   * Whether there is a Mascot. Defaults to whether its art is ready
+   * (`IS_MASCOT_ART_READY`); a person can still turn it off in the AI settings.
+   */
+  isMascotEnabled?: boolean | undefined;
 }
 
 /**
@@ -292,7 +295,7 @@ const Chat = ({
           <div className="flex items-center gap-sm">
             <FindButton find={find} />
             <LanguageSwitcher />
-            <AiSettingsDialog />
+            <AiSettingsDialog hasMascot={isMascotEnabled} />
           </div>
         </div>
       </motion.header>

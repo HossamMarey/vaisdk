@@ -431,6 +431,12 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Why:** the contract's flight and landing are driven by `isHero` changing on a state machine that's already running (#124). A renderer mounted on the composer would only ever see it `false`.
 - **Alternatives:** two `Mascot`s with a `layoutId` or a remembered box; rejected, the box would fly but the drawing would be new. One `Mascot` in the composer, placed over the hero with JavaScript; rejected, the first frame wouldn't be complete, and it wouldn't scroll with the hero.
 
+## The stand-in Mascot is shown only on request
+
+- **Decision:** `IS_MASCOT_ART_READY` is `false` until #112, so the hero, the composer and the AI settings have no Mascot. A server started with `SHOW_PLACEHOLDER_MASCOT=1` shows the stand-in: the chat pages read it per request (`config/env.config.ts`) and pass `isMascotEnabled` to `ChatScreen`. The Mascot's specs run against such a server from the same build.
+- **Why:** the owner found the stand-in unfit to show (#124), and its behaviour still has to be tested for #112.
+- **Alternatives:** skip the Mascot's tests until the art lands; rejected, nothing would guard the swap. A `NEXT_PUBLIC_` variable; rejected, it's fixed at build time, so the browser tests would need a second build.
+
 ## Room for the Mascot above the composer
 
 - **Decision:** the Conversation's bottom padding is `3xl`, so at rest nothing sits under the Mascot, and the Queued messages keep its whole height between them and the composer.

@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createChatTestServer } from "../../api/chat/chat-test-server";
 import { GOOD_API_KEY } from "../../api/provider-stand-in";
@@ -436,8 +436,15 @@ describe("Demo mode badge and Connect a real AI buttons", () => {
   });
 });
 
-// Back on when the Mascot art lands (#112, IS_MASCOT_ART_READY).
-describe.skip("the Mascot switch", () => {
+// The Mascot is hidden until its art lands (#112); these show the placeholder.
+describe("the Mascot switch", () => {
+  beforeEach(() => {
+    vi.stubEnv("SHOW_PLACEHOLDER_MASCOT", "1");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   const getMascot = () => document.querySelector("[data-mascot]");
 
   it("hides the Mascot at once, and it stays off after a reload", async () => {

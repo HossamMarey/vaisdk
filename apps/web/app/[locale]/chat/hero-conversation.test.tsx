@@ -155,7 +155,7 @@ for (const locale of ["en", "ar"] as const) {
       vi.stubGlobal("fetch", server.fetch);
       render(
         <StrictMode>
-          <ChatScreen locale={locale} />
+          <ChatScreen locale={locale} isMascotEnabled />
         </StrictMode>,
       );
 

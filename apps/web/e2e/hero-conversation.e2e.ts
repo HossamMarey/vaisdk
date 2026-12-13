@@ -11,13 +11,11 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-// The Mascot is hidden until its Rive art lands (#112, IS_MASCOT_ART_READY).
-test.skip(true, "The Mascot is hidden until the Rive art lands (issue 112).");
-
 const LOCALES = {
   en: {
     tryDemo: "Try demo mode",
     greeting: "What would you like to explore today?",
+    settings: "AI settings",
     suggestions: "Starter suggestions",
     composer: "Message",
     side: "right" as const,
@@ -27,6 +25,7 @@ const LOCALES = {
   ar: {
     tryDemo: "جرّب الوضع التجريبي",
     greeting: "ما الذي تودّ استكشافه اليوم؟",
+    settings: "إعدادات الذكاء الاصطناعي",
     suggestions: "اقتراحات للبدء",
     composer: "الرسالة",
     side: "left" as const,
@@ -123,7 +122,114 @@ const expectPerched = async (page: Page, expectedSide: "left" | "right") => {
 for (const locale of ["en", "ar"] as const) {
   const copy = LOCALES[locale];
 
+  // As people get it while the Mascot has no art (#112).
+  test.describe(`hero with no Mascot in /${locale}/chat`, () => {
+    const getMarks = (page: Page) =>
+      page.locator(
+        "[data-mascot], [data-mascot-drawing], [data-hero-mascot-slot]",
+      );
+    const readHero = (page: Page) =>
+      page.locator("[data-empty-hero]").evaluate((hero) => ({
+        running: hero.getAnimations({ subtree: true }).length,
+        // Nothing is reserved above the greeting.
+        aboveGreeting: hero.querySelector("[data-hero-greeting]")!
+          .previousElementSibling,
+        suggestions: Array.from(
+          hero.querySelectorAll("[data-hero-suggestion]"),
+        ).map((item) => {
+          const style = getComputedStyle(item);
+
+          return {
+            delay: style.animationDelay,
+            opacity: style.opacity,
+            transform: style.transform,
+          };
+        }),
+      }));
+    const atRest = { delay: "0s", opacity: "1", transform: "none" };
+
+    test("is complete on the first frame without JavaScript", async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      const page = await context.newPage();
+
+      try {
+        await page.goto(`/${locale}/chat`, { waitUntil: "domcontentloaded" });
+
+        await expect(
+          page.getByRole("heading", { name: copy.greeting }),
+        ).toBeVisible();
+        await expect(getMarks(page)).toHaveCount(0);
+        const hero = await readHero(page);
+        expect(hero.running).toBe(0);
+        expect(hero.aboveGreeting).toBeNull();
+        expect(hero.suggestions).toEqual(Array(6).fill(atRest));
+      } finally {
+        await context.close();
+      }
+    });
+
+    test("staggers the suggestions, with no Mascot there, on the composer or in settings", async ({
+      page,
+    }) => {
+      await openChat(page, locale);
+
+      await expect(
+        page.getByRole("heading", { name: copy.greeting }),
+      ).toBeVisible();
+      await expect(getMarks(page)).toHaveCount(0);
+      const hero = await readHero(page);
+      expect(hero.aboveGreeting).toBeNull();
+      expect(hero.suggestions.map((item) => item.delay)).toEqual([
+        "0s",
+        "0.06s",
+        "0.12s",
+        "0.18s",
+        "0.24s",
+        "0.3s",
+      ]);
+
+      await page
+        .getByRole("button", { name: copy.settings, exact: true })
+        .click();
+      const dialog = page.getByRole("dialog", { name: copy.settings });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("switch")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+
+      await page
+        .getByRole("region", { name: copy.suggestions })
+        .getByRole("button")
+        .first()
+        .click();
+      await expect(page.locator("[data-empty-hero]")).toHaveCount(0);
+      await expect(page.locator("[data-message-id]").first()).toBeVisible();
+      await expect(getMarks(page)).toHaveCount(0);
+    });
+
+    test("shows everything at rest under reduced motion", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openChat(page, locale);
+
+      const hero = await readHero(page);
+      expect(hero.running).toBe(0);
+      expect(
+        hero.suggestions.map(({ opacity, transform }) => ({
+          opacity,
+          transform,
+        })),
+      ).toEqual(Array(6).fill({ opacity: "1", transform: "none" }));
+      await expect(getMarks(page)).toHaveCount(0);
+    });
+  });
+
   test.describe(`hero empty Conversation in /${locale}/chat`, () => {
+    // Against the server that shows the placeholder.
+    test.use({
+      baseURL: `http://localhost:${process.env.MASCOT_SERVER_PORT}`,
+    });
+
     test("renders the complete hero on first frame without JavaScript", async ({
       browser,
     }) => {

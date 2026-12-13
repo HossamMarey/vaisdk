@@ -3,7 +3,8 @@ import type { MascotValues } from "../types/mascot-signals.types";
 /**
  * Whether the Mascot's art is ready to show people. The stand-in drawing is not,
  * so until the Rive art lands (#112) the Mascot, its hero spot and its setting
- * are left out. #112 flips this to true.
+ * are left out. #112 flips this to true. Meanwhile `SHOW_PLACEHOLDER_MASCOT=1`
+ * on the server shows the stand-in, which is how its tests run.
  */
 export const IS_MASCOT_ART_READY = false;
 
