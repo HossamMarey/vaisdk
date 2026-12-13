@@ -64,6 +64,8 @@ describe("the placeholder's pose", () => {
       "look-around",
     );
     expect(pose({ isStreaming: true }).motion).toBe("read");
+    // It nods as it reads.
+    expect(pose({ isStreaming: true }).bob).toBeGreaterThan(0);
     expect(pose({ isFocused: true }).motion).toBe("blink");
     expect(pose({}, true).motion).toBe("none");
   });

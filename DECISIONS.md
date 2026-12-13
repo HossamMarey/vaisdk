@@ -430,3 +430,9 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** the Conversation's bottom padding is `3xl`, so at rest nothing sits under the Mascot, and the Queued messages keep its whole height between them and the composer.
 - **Why:** it stands over the conversation's last lines and over the Queued messages' Remove buttons otherwise.
 - **Alternatives:** a strip of its own above the composer; rejected, it costs 56px at all times.
+
+## What the Mascot may cost at load
+
+- **Decision:** the stand-in eases between poses with CSS transitions and uses `motion` only for what runs on: its loops, the two one-shots and the flight. Loops are whole `transform` and `opacity` keyframes on HTML layers, so the browser runs them off the main thread. A locale switch's flight is measured when `flip` fires (the box starts from the mirror of its new place), not left to `motion`'s `layout`.
+- **Why:** measured with Lighthouse on `/en/chat` (#106). `layout` added about 150ms to mobile LCP by measuring at load. `useAnimate` added about 7 KB of script. A `motion` component for each pose layer cost script time at hydration, where a phone doesn't even show the Mascot. SVG and `repeatDelay` loops ran in JavaScript every frame.
+- **Alternatives:** `motion` for every layer, with springs; rejected for the cost above. Mounting the drawing after load; rejected, the first frame must be complete.

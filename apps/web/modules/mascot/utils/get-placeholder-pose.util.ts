@@ -59,7 +59,7 @@ export const getPlaceholderPose = (
     case "searching":
       return { ...pose, motion: "look-around" };
     case "streaming":
-      return { ...pose, eyesY: 1, motion: "read" };
+      return { ...pose, eyesY: 1, bob: 1.5, motion: "read" };
     case "typing":
       return {
         ...pose,

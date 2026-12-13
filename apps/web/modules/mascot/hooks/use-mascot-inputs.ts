@@ -25,7 +25,10 @@ export const useMascotInputs = (
     () =>
       connectMascotInputs(signals, {
         set: (name, value) =>
-          setInputs((current) => ({ ...current, [name]: value })),
+          // An input it already has renders nothing.
+          setInputs((current) =>
+            current[name] === value ? current : { ...current, [name]: value },
+          ),
         fire: (name) =>
           setFired((current) => ({ ...current, [name]: current[name] + 1 })),
       }),

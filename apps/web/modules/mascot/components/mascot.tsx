@@ -2,12 +2,10 @@
 
 import { motion } from "motion/react";
 
-import { motionTokens } from "@sahm/brand/motion";
-
-import { useLocale } from "@/common/hooks/use-locale";
 import { useReducedMotion } from "@/common/hooks/use-reduced-motion";
 import { cn } from "@/common/utils/cn.util";
 
+import { useFlight } from "../hooks/use-flight";
 import { useMascotReaction } from "../hooks/use-mascot-reaction";
 import { useMascotTrigger } from "../hooks/use-mascot-trigger";
 import type { MascotSignals } from "../services/mascot-signals.interface";
@@ -30,20 +28,19 @@ interface MascotProps {
  */
 export const Mascot = ({ signals, className }: MascotProps) => {
   const isStill = useReducedMotion();
-  const locale = useLocale();
   const reaction = useMascotReaction(signals);
   const trigger = useMascotTrigger(signals);
+  // A UI locale switch puts the box at the other end: it flies there.
+  const flight = useFlight(signals, isStill);
 
   return (
     <motion.div
+      ref={flight.ref}
+      animate={flight.controls}
       aria-hidden="true"
       data-mascot=""
       data-mascot-reaction={isStill ? "still" : reaction}
       data-mascot-trigger={trigger}
-      // A UI locale switch puts the box at the other end: it flies there.
-      layout={isStill ? false : "position"}
-      layoutDependency={locale}
-      transition={{ layout: motionTokens.springs.flight }}
       className={cn("pointer-events-none size-mascot-size", className)}
     >
       <Drawing signals={signals} isStill={isStill} />
