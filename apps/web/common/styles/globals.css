@@ -143,6 +143,84 @@
       opacity: 0.7;
     }
   }
+
+  /* The Mascot stands twice as large in an empty Conversation's hero. */
+  [data-mascot][data-mascot-placement="hero"] {
+    width: calc(var(--spacing-mascot-size) * 2);
+    height: calc(var(--spacing-mascot-size) * 2);
+  }
+
+  /*
+   * Empty Conversation hero entrance (1A: Gentle Perch & Stagger).
+   * CSS keyframes keep the first frame complete without JS, mirror from
+   * inline-start in RTL via `--inline-start-sign` without replaying on a UI
+   * locale switch, and render the final state at once under reduced motion.
+   */
+  @keyframes sahm-hero-mascot-enter {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--spacing-md) * -1)) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes sahm-hero-greeting-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--spacing-sm));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes sahm-suggestion-enter {
+    from {
+      opacity: 0;
+      transform: translateX(
+        calc(var(--spacing-md) * var(--inline-start-sign, -1))
+      );
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  [data-hero-mascot-enter] {
+    animation: sahm-hero-mascot-enter var(--transition-duration-enter)
+      var(--ease-enter) backwards;
+  }
+
+  [data-hero-greeting] {
+    animation: sahm-hero-greeting-enter var(--transition-duration-enter)
+      var(--ease-enter) backwards;
+  }
+
+  [data-hero-suggestion] {
+    --inline-start-sign: -1;
+    animation: sahm-suggestion-enter var(--transition-duration-enter)
+      var(--ease-enter) backwards;
+    animation-delay: calc(
+      var(--stagger-index, 0) * var(--transition-duration-stagger)
+    );
+  }
+
+  [dir="rtl"] [data-hero-suggestion] {
+    --inline-start-sign: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-hero-mascot-enter],
+    [data-hero-greeting],
+    [data-hero-suggestion] {
+      animation: none;
+    }
+  }
 }
 
 /*
