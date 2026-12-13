@@ -5,6 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import type { ChatMessage } from "@sahm/shared";
 
+import { useDocumentHidden } from "@/common/hooks/use-document-hidden";
 import type { Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
@@ -75,6 +76,7 @@ export const MessageList = ({
       : undefined;
   });
   const shouldAnimateEnter = useMessageEntrance(messageIds);
+  const isTabHidden = useDocumentHidden();
 
   if (messageIds.length === 0 && !isWaiting) {
     return (
@@ -90,7 +92,10 @@ export const MessageList = ({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-xl">
+    <div
+      data-tab-hidden={isTabHidden ? "" : undefined}
+      className="flex flex-1 flex-col gap-xl"
+    >
       {messageIds.length > 0 ? (
         <VirtualMessageList
           ids={messageIds}
