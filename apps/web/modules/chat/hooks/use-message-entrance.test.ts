@@ -9,9 +9,11 @@ afterEach(cleanup);
 
 describe("useMessageEntrance", () => {
   it("does not animate Messages already present when a saved Conversation opens", () => {
-    const { result } = renderHook(({ ids }) => useMessageEntrance(ids), {
-      initialProps: { ids: ["u1", "a1", "u2", "a2"] },
-    });
+    const openedWith = ["u1", "a1", "u2", "a2"];
+    const { result } = renderHook(
+      ({ ids }) => useMessageEntrance(ids, openedWith),
+      { initialProps: { ids: openedWith } },
+    );
 
     expect(result.current("u1")).toBe(false);
     expect(result.current("a1")).toBe(false);
@@ -19,11 +21,18 @@ describe("useMessageEntrance", () => {
     expect(result.current("a2")).toBe(false);
   });
 
+  it("animates a Message that is already there when the list first mounts", () => {
+    // Asked while rendering, as a row is: the effect marks it seen afterwards.
+    const { result } = renderHook(() => useMessageEntrance(["u1"], [])("u1"));
+
+    expect(result.current).toBe(true);
+  });
+
   it("animates a newly arrived Message once, and not again on subsequent renders", () => {
     const seenDuringRender: Record<string, boolean[]> = {};
     const { rerender } = renderHook(
       ({ ids }) => {
-        const shouldAnimate = useMessageEntrance(ids);
+        const shouldAnimate = useMessageEntrance(ids, []);
 
         for (const id of ids) {
           seenDuringRender[id] ??= [];

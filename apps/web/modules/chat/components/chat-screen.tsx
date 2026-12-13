@@ -113,6 +113,7 @@ const Chat = ({
 
     return created;
   });
+  const [openedWith] = useState(() => initialMessages.map(({ id }) => id));
   const [mascot] = useState(() => mascotSignals ?? createMascotSignals());
   usePublishMascotSignals(mascot, chat, locale);
   const mascotStage = useMascotStage();
@@ -337,6 +338,7 @@ const Chat = ({
                 >
                   <MessageList
                     chat={chat}
+                    openedWith={openedWith}
                     followScroll={followScroll}
                     scrollerRef={scrollerRef}
                     locale={locale}

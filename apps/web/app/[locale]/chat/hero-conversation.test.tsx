@@ -116,6 +116,19 @@ for (const locale of ["en", "ar"] as const) {
       );
     });
 
+    it("lets the first Message sent from the hero enter as a new one", async () => {
+      const { user } = renderHero(locale);
+
+      await user.type(
+        screen.getByRole("textbox", { name: copy.composer }),
+        "Hello{Enter}",
+      );
+
+      expect(
+        document.querySelector("[data-message-id] [data-message-enter]"),
+      ).not.toBeNull();
+    });
+
     it("draws one Mascot, and the same drawing before and after it perches", async () => {
       const { user } = renderHero(locale);
       const drawing = document.querySelector("[data-mascot-drawing]");
