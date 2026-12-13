@@ -394,3 +394,45 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 - **Decision:** `allowBuilds` in `pnpm-workspace.yaml` denies the build scripts of `@parcel/watcher` and `@swc/core`, both dependencies of `next-intl`.
 - **Why:** both ship their native binary as a prebuilt package in `optionalDependencies`, so neither needs a script to run. `@parcel/watcher`'s script compiles only when `npm_config_build_from_source` is set. `@swc/core`'s only checks that the binary loads and, if not, downloads `@swc/wasm` with `npm`. pnpm fails the install on a script nobody decided about (#96).
 - **Alternatives:** allow them; rejected, it runs third-party code at install time for nothing.
+
+## The Mascot's signals are a channel of their own, not a store or React state
+
+- **Decision:** `createMascotSignals` in `modules/mascot` holds the Mascot's inputs and tells subscribers each change and each trigger (`send`, `flip`). The composer calls it from its event handlers, the composer's editor reports the caret and each edit, and a subscription to the `Chat` publishes the Conversation's state. The inputs are specced in `docs/mascot-contract.md`. A person has paused after 1s without an edit, and `typingPace` is the edits in the last 1.5s against 8 a second. `send` fires when the person sends, queued or not, and not when a Queued message goes by itself. The plain box doesn't say where its caret is, so `caretX` is measured there in a hidden copy of the box with a mark at the caret.
+- **Why:** none of it may render the composer (ADR 0011), and `send` and `flip` are events, which a store of values has no place for. Nothing it's told is text.
+- **Alternatives:** a zustand vanilla store, as the chat's other stores are; rejected, the triggers would need counters that every subscriber compares. Refs passed to the Mascot; rejected, nothing would say when they change.
+
+## What lint counts as a raw motion value
+
+- **Decision:** `motion/tokens-only` is its own rule, on `apps/*` outside tests. It rejects `duration-*` and `delay-*` with a number or brackets, `ease-in`, `ease-out`, `ease-in-out` and bracketed easings, `cubic-bezier()` with numbers written in it, and raw values under the keys of a `motion` transition (`duration`, `delay`, `ease`, `stiffness`, `damping`, `mass` and the like) or of a CSS transition or animation, including one the same file first gives a name, puts in an object or array, or destructures. Zero, `ease-linear` and `"linear"` pass.
+- **Why:** zero is no motion and a constant rate is what a loop needs, so neither is a brand choice. Keys are matched in any object, since a transition is often a constant far from the element that takes it. Hover and tooltip delays (`openDelay`, `delayDuration`) and timers are not motion.
+- **Alternatives:** check only JSX motion props; rejected, moving the object into a constant would get around it. A raw `delay` that is not motion needs a disable comment that says why.
+
+## What the raw motion check misses
+
+- **Decision:** accept that a raw value imported from another file or returned by a function passes, as does one in a `.css` file, and that timing built into a library stays the library's: `animate-spin`, `animate-pulse`, the default curve of `animate-in` and Recharts' own animation.
+- **Why:** the rule reads one file at a time and only JavaScript and TypeScript, like the raw design value check. No app writes those library timings.
+- **Alternatives:** Stylelint or `@eslint/css` for stylesheets; can be added if raw values slip through review.
+
+## The Motion tokens and where each went
+
+- **Decision:** DESIGN.md's `motion:` block has no design.md schema, so the brand build reads and checks it itself. A bare `transition-*` takes `micro` and `standard`. The old 100ms and 150ms became `micro`; the dialog (100ms) and the Tool-call card's disclosure (200ms) became `enter`, since DESIGN.md gives opening a surface to `enter`.
+- **Why:** one token per use, not one per old number.
+- **Alternatives:** a 100ms and a 200ms token; rejected, the difference is not worth two more names.
+
+## The Mascot's box and its drawing are two things
+
+- **Decision:** `Mascot` is the box: placing is the caller's, and it hides from screen readers, lets clicks through, flies on a UI locale switch and says on `data-mascot-reaction` and `data-mascot-trigger` what it's told. What's inside is a `MascotRenderer`, fed by `connectMascotInputs`. The box is drawn inside the composer's frame, handed in by the chat screen as `topEdge`, so the phone's collapse rule in `globals.css` hides it, and the same element on each render keeps typing from rendering it. The stand-in's pose is a pure function of the contract's inputs.
+- **Why:** the Rive renderer (#112) then replaces the drawing alone, and the browser tests read the box, not how it's drawn.
+- **Alternatives:** an imperative renderer interface only, with no component; rejected, the stand-in is React and Rive's runtime is a component too. The Mascot beside the composer's form; rejected, the collapse rule would need a `:has()` inside a `:has()`.
+
+## Room for the Mascot above the composer
+
+- **Decision:** the Conversation's bottom padding is `3xl`, so at rest nothing sits under the Mascot, and the Queued messages keep its whole height between them and the composer.
+- **Why:** it stands over the conversation's last lines and over the Queued messages' Remove buttons otherwise.
+- **Alternatives:** a strip of its own above the composer; rejected, it costs 56px at all times.
+
+## What the Mascot may cost at load
+
+- **Decision:** the stand-in eases between poses with CSS transitions and uses `motion` only for what runs on: its loops, the two one-shots and the flight. Loops are whole `transform` and `opacity` keyframes on HTML layers, so the browser runs them off the main thread. A locale switch's flight is measured when `flip` fires (the box starts from the mirror of its new place), not left to `motion`'s `layout`.
+- **Why:** measured with Lighthouse on `/en/chat` (#106). `layout` added about 150ms to mobile LCP by measuring at load. `useAnimate` added about 7 KB of script. A `motion` component for each pose layer cost script time at hydration, where a phone doesn't even show the Mascot. SVG and `repeatDelay` loops ran in JavaScript every frame.
+- **Alternatives:** `motion` for every layer, with springs; rejected for the cost above. Mounting the drawing after load; rejected, the first frame must be complete.

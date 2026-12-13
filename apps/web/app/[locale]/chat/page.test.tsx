@@ -89,14 +89,18 @@ describe("chat screen", () => {
     server.holdBefore((next) => next.type === "start");
 
     expect(
-      screen.getByRole("heading", { name: "What would you like to know?" }),
+      screen.getByRole("heading", {
+        name: "What would you like to explore today?",
+      }),
     ).toBeDefined();
 
     await user.type(getComposer(), "Explain the quadratic formula");
     await user.click(getSendButton());
 
     expect(
-      screen.queryByRole("heading", { name: "What would you like to know?" }),
+      screen.queryByRole("heading", {
+        name: "What would you like to explore today?",
+      }),
     ).toBeNull();
   });
 
@@ -615,7 +619,7 @@ describe("chat screen in Arabic", () => {
     server.holdBefore((next) => next.type === "start");
 
     expect(
-      screen.getByRole("heading", { name: "ما الذي تود معرفته؟" }),
+      screen.getByRole("heading", { name: "ما الذي تودّ استكشافه اليوم؟" }),
     ).toBeDefined();
 
     await user.type(

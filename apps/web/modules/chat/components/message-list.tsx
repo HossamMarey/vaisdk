@@ -5,9 +5,11 @@ import { useShallow } from "zustand/react/shallow";
 
 import type { ChatMessage } from "@sahm/shared";
 
+import { useDocumentHidden } from "@/common/hooks/use-document-hidden";
 import type { Locale } from "@/config/locales.const";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
+import { useMessageEntrance } from "../hooks/use-message-entrance";
 import type { FollowScroll } from "../services/follow-scroll.service";
 import type { MessageScroller } from "../types/message-scroller.interface";
 import { getAnswerEnd } from "../utils/get-answer-end.util";
@@ -73,6 +75,8 @@ export const MessageList = ({
       ? last.id
       : undefined;
   });
+  const shouldAnimateEnter = useMessageEntrance(messageIds);
+  const isTabHidden = useDocumentHidden();
 
   if (messageIds.length === 0 && !isWaiting) {
     return (
@@ -88,7 +92,10 @@ export const MessageList = ({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-xl">
+    <div
+      data-tab-hidden={isTabHidden ? "" : undefined}
+      className="flex flex-1 flex-col gap-xl"
+    >
       {messageIds.length > 0 ? (
         <VirtualMessageList
           ids={messageIds}
@@ -104,6 +111,7 @@ export const MessageList = ({
                 locale={locale}
                 onConnectAi={onConnectAi}
                 isStreaming={isLatest && isAnswering}
+                shouldAnimateEnter={shouldAnimateEnter(id)}
                 onRegenerate={isLatest ? onRegenerate : undefined}
                 onEdit={onEdit}
               />

@@ -1,16 +1,19 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { Chat as AiChat } from "@ai-sdk/react";
 import { useEffect, useRef, useState } from "react";
 
+import { motionTokens } from "@sahm/brand/motion";
 import type { ChatMessage } from "@sahm/shared";
 
 import { LanguageSwitcher } from "@/common/components/features/language-switcher";
 import { LocaleProvider } from "@/common/components/providers/locale-provider";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { useLocale } from "@/common/hooks/use-locale";
-import type { Locale } from "@/config/locales.const";
+import { useReducedMotion } from "@/common/hooks/use-reduced-motion";
+import { LOCALE_DIRECTIONS, type Locale } from "@/config/locales.const";
 import {
   AiSettingsDialog,
   AiSettingsProvider,
@@ -18,12 +21,19 @@ import {
   ModelEffortPickers,
   useAiSettings,
 } from "@/modules/ai-settings";
+import {
+  createMascotSignals,
+  IS_MASCOT_ART_READY,
+  Mascot,
+  type MascotSignals,
+} from "@/modules/mascot";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
 import { useFind } from "../hooks/use-find";
 import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { useKeyboardInset } from "../hooks/use-keyboard-inset";
 import { useMessageEdit } from "../hooks/use-message-edit";
+import { usePublishMascotSignals } from "../hooks/use-publish-mascot-signals";
 import { createChatTransport } from "../services/chat-transport.service";
 import { keepComposerOpen } from "../services/keep-composer-open.service";
 import { sendNextQueued } from "../services/send-next-queued.service";
@@ -38,27 +48,36 @@ import { markStopped } from "../utils/mark-stopped.util";
 import { readAnswerFailure } from "../utils/read-answer-failure.util";
 import { AnswerError } from "./answer-error";
 import { Composer } from "./composer";
+import { EmptyConversationHero } from "./empty-conversation-hero";
 import { FindBar } from "./find-bar";
 import { FindButton } from "./find-button";
 import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
 import { ScrollToBottomButton } from "./scroll-to-bottom-button";
-import { StarterSuggestions } from "./starter-suggestions";
 
 interface ChatScreenProps {
   locale: Locale;
   /** The Conversation the screen opens on. Left out, it opens empty. */
   initialMessages?: ChatMessage[];
+  /** Where the Mascot is told things. Left out, the screen makes its own. */
+  mascotSignals?: MascotSignals;
+  /** Whether to show the Mascot. Defaults to whether the art is ready (`IS_MASCOT_ART_READY`). */
+  isMascotEnabled?: boolean;
 }
 
 /**
  * It follows only which Messages there are and how the latest request is going,
  * so text arriving in an Answer doesn't render it again.
  */
-const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
+const Chat = ({
+  initialMessages = [],
+  mascotSignals,
+  isMascotEnabled = IS_MASCOT_ART_READY,
+}: ChatScreenProps) => {
   // From the provider, not the route: the switcher changes it in place.
   const locale = useLocale();
-  const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
+  const { settings, isLoaded, mascotEnabled, getSettings, openDialog } =
+    useAiSettings();
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
   /** A rate limit is retried automatically once, until an Answer gets through. */
@@ -90,6 +109,8 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
 
     return created;
   });
+  const [mascot] = useState(() => mascotSignals ?? createMascotSignals());
+  usePublishMascotSignals(mascot, chat, locale);
   // Leaving the screen ends the request.
   useEffect(() => () => void chat.stop(), [chat]);
   const status = useChatSelector(chat, (current) => current.status);
@@ -140,6 +161,7 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
     void chat.regenerate();
   };
   const handleSend = (text: string) => {
+    mascot.send();
     // Asked of the Chat itself: an Answer may have ended since the last render.
     if (chat.status === "submitted" || chat.status === "streaming") {
       queue.getState().add(text);
@@ -161,6 +183,7 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
     }
     // Sending an edited Message is sending one. Saving a Queued message isn't.
     if (edit.target === "sent") {
+      mascot.send();
       setHasAutoRetried(false);
       followScroll.resume();
     }
@@ -200,10 +223,38 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
   const editedQueuedId =
     editing.edit?.target === "queued" ? editing.edit.id : undefined;
   const isWaiting = isAnswering && !hasVisibleAnswer;
-  const shouldShowSuggestions = isEmpty && !isAnswering;
+  const isHero = isEmpty && !isAnswering;
+  const shouldShowMascot = isMascotEnabled && mascotEnabled;
+  const [hasLeftHero, setHasLeftHero] = useState(!isHero);
+  if (!isHero && !hasLeftHero) {
+    setHasLeftHero(true);
+  }
   const isDemoMode = isLoaded && settings?.mode === "demo";
   const t = useTranslations("chat");
   const tApp = useTranslations("app");
+
+  const isReducedMotion = useReducedMotion();
+  const [seenLocale, setSeenLocale] = useState(locale);
+  const [hasFlippedLocale, setHasFlippedLocale] = useState(false);
+
+  if (seenLocale !== locale) {
+    setSeenLocale(locale);
+    setHasFlippedLocale(true);
+  }
+
+  // Alternate the start opacity by direction so repeated switches replay without
+  // remounting anything (ADR 0010).
+  const isRtl = LOCALE_DIRECTIONS[locale] === "rtl";
+  const localeChromeAnimate =
+    hasFlippedLocale && !isReducedMotion
+      ? { opacity: [isRtl ? 0.64 : 0.65, 1] }
+      : { opacity: 1 };
+  const localeChromeTransition = isReducedMotion
+    ? { duration: 0 }
+    : {
+        duration: motionTokens.durations.micro,
+        ease: motionTokens.easings.standard,
+      };
 
   const handleSelectSuggestion = (prompt: string) => {
     // Suggestions unmount once the Conversation starts, so hand focus to the composer.
@@ -216,8 +267,11 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
       onMouseDown={keepComposerOpen}
       className="flex h-dvh flex-col bg-surface text-on-surface"
     >
-      <header
+      <motion.header
         data-chat-header=""
+        initial={false}
+        animate={localeChromeAnimate}
+        transition={localeChromeTransition}
         className="shrink-0 border-b border-border bg-surface/95 px-lg pb-md backdrop-blur-sm sm:px-xl"
       >
         <div className="mx-auto flex w-full max-w-message-max-width flex-wrap items-center justify-between gap-sm">
@@ -234,16 +288,23 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
             <AiSettingsDialog />
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <main className="flex min-h-0 flex-1 flex-col">
         <FindBar find={find} locale={locale} />
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <motion.div
+          data-locale-chrome=""
+          initial={false}
+          animate={localeChromeAnimate}
+          transition={localeChromeTransition}
+          className="relative flex min-h-0 flex-1 flex-col"
+        >
           {/* Room for a scrollbar from the start, so its arrival rewraps nothing. */}
           <div
             ref={areaRef}
             data-scroll-area=""
-            className="flex-1 overflow-y-auto px-lg py-xl scrollbar-gutter-both sm:px-xl"
+            // The bottom keeps the last lines clear of the Mascot.
+            className="flex-1 overflow-y-auto px-lg pt-xl pb-3xl scrollbar-gutter-both sm:px-xl"
             // No scroll anchoring of the browser's: the virtualised list keeps
             // the reader's place, and both would move it twice.
             style={{ overflowAnchor: "none" }}
@@ -252,56 +313,62 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
               ref={contentRef}
               className="mx-auto flex min-h-full w-full max-w-message-max-width flex-col"
             >
-              <MessageFoldProvider
-                store={foldStore}
-                detailsStore={detailsStore}
-              >
-                <MessageList
-                  chat={chat}
-                  followScroll={followScroll}
-                  scrollerRef={scrollerRef}
+              {isHero ? (
+                <EmptyConversationHero
                   locale={locale}
-                  onConnectAi={isDemoMode ? openDialog : undefined}
-                  isWaiting={isWaiting}
-                  isAnswering={isAnswering}
-                  onRegenerate={
-                    status === "ready" && !isEditingSent
-                      ? handleRegenerate
-                      : undefined
-                  }
-                  onEdit={editing.editMessage}
-                >
-                  {status === "error" ? (
-                    <AnswerError
-                      key={failureCount}
-                      failure={readAnswerFailure(error)}
-                      onRetry={isEditingSent ? undefined : handleRegenerate}
-                      onAutoRetry={
-                        hasAutoRetried || isEditingSent
-                          ? undefined
-                          : handleAutoRetry
-                      }
-                      onCancelRetry={focusComposer}
-                      onNewConversation={handleNewConversation}
-                      onEditMessage={handleEditQuestion}
-                    />
-                  ) : null}
-                </MessageList>
-              </MessageFoldProvider>
-              {shouldShowSuggestions ? (
-                <StarterSuggestions
-                  locale={locale}
-                  label={t("starterSuggestionsLabel")}
-                  onSelect={handleSelectSuggestion}
+                  title={t("welcomeTitle")}
+                  subtitle={t("welcomeSubtitle")}
+                  suggestionsLabel={t("starterSuggestionsLabel")}
+                  mascot={mascot}
+                  isMascotEnabled={shouldShowMascot}
+                  isInitialHero={!hasLeftHero}
+                  onSelectSuggestion={handleSelectSuggestion}
                 />
-              ) : null}
+              ) : (
+                <MessageFoldProvider
+                  store={foldStore}
+                  detailsStore={detailsStore}
+                >
+                  <MessageList
+                    chat={chat}
+                    followScroll={followScroll}
+                    scrollerRef={scrollerRef}
+                    locale={locale}
+                    onConnectAi={isDemoMode ? openDialog : undefined}
+                    isWaiting={isWaiting}
+                    isAnswering={isAnswering}
+                    onRegenerate={
+                      status === "ready" && !isEditingSent
+                        ? handleRegenerate
+                        : undefined
+                    }
+                    onEdit={editing.editMessage}
+                  >
+                    {status === "error" ? (
+                      <AnswerError
+                        key={failureCount}
+                        failure={readAnswerFailure(error)}
+                        onRetry={isEditingSent ? undefined : handleRegenerate}
+                        onAutoRetry={
+                          hasAutoRetried || isEditingSent
+                            ? undefined
+                            : handleAutoRetry
+                        }
+                        onCancelRetry={focusComposer}
+                        onNewConversation={handleNewConversation}
+                        onEditMessage={handleEditQuestion}
+                      />
+                    ) : null}
+                  </MessageList>
+                </MessageFoldProvider>
+              )}
             </div>
           </div>
           <ScrollToBottomButton
             followScroll={followScroll}
             onFocusLost={focusComposer}
           />
-        </div>
+        </motion.div>
 
         <div
           ref={dockRef}
@@ -326,6 +393,17 @@ const Chat = ({ initialMessages = [] }: ChatScreenProps) => {
               stopLabel={t("stopLabel")}
               isAnswering={isAnswering}
               draftRef={draftRef}
+              mascot={mascot}
+              topEdge={
+                // In the server's HTML too: until the settings are read, one
+                // turned off is hidden by CSS (`MascotPreferenceScript`).
+                shouldShowMascot && !isHero ? (
+                  <Mascot
+                    signals={mascot}
+                    className="absolute end-lg bottom-full z-10"
+                  />
+                ) : null
+              }
               edit={
                 editing.edit
                   ? {

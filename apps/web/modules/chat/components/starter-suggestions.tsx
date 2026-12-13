@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { STARTER_SUGGESTIONS } from "@sahm/shared";
 
@@ -14,7 +15,7 @@ interface StarterSuggestionsProps {
 /**
  * Six ready-made prompts shown in an empty Conversation, with those in the
  * active UI locale first and each prompt rendered in its own language and
- * direction.
+ * direction. Each item reveals in order from inline-start.
  */
 export const StarterSuggestions = ({
   locale,
@@ -31,10 +32,15 @@ export const StarterSuggestions = ({
   ];
 
   return (
-    <section aria-label={label} className="pt-lg">
+    <section aria-label={label} className="w-full">
       <ul className="grid grid-cols-1 gap-sm sm:grid-cols-2">
-        {ordered.map((suggestion) => (
-          <li key={suggestion.id} className="min-w-0">
+        {ordered.map((suggestion, index) => (
+          <li
+            key={suggestion.id}
+            data-hero-suggestion=""
+            style={{ "--stagger-index": index } as CSSProperties}
+            className="min-w-0"
+          >
             <Button
               type="button"
               variant="outline"
@@ -45,7 +51,7 @@ export const StarterSuggestions = ({
             >
               <span className="min-w-0 flex-1">{suggestion.prompt}</span>
               <ArrowUpRight
-                className="mt-xs size-lg shrink-0 text-on-surface-muted transition-colors duration-150 group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
+                className="mt-xs size-lg shrink-0 text-on-surface-muted transition-colors duration-micro group-hover:text-primary rtl:-scale-x-100 motion-reduce:transition-none"
                 aria-hidden="true"
               />
             </Button>

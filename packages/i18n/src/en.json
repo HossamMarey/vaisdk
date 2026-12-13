@@ -21,8 +21,8 @@
     "copiedLabel": "Copied",
     "userMessageLabel": "You",
     "answerLabel": "Answer",
-    "welcomeTitle": "What would you like to know?",
-    "welcomeSubtitle": "Ask a question in English or Arabic to start a conversation.",
+    "welcomeTitle": "What would you like to explore today?",
+    "welcomeSubtitle": "Ask in English or Arabic for streaming answers with code, math, diagrams, and sources.",
     "starterSuggestionsLabel": "Starter suggestions",
     "waitingLabel": "Answering…",
     "reasoningLabel": "Thinking…",
@@ -93,6 +93,8 @@
       "medium": "Medium",
       "high": "High"
     },
+    "mascotLabel": "Mascot",
+    "mascotDescription": "A small hoopoe on the message box that reacts to you.",
     "errors": {
       "invalid_key": "Your API key was rejected.",
       "insufficient_quota": "This account has no credit left.",
@@ -146,6 +148,7 @@
       "typography": "Typography",
       "spacing": "Spacing",
       "radius": "Radius",
+      "motion": "Motion",
       "components": "Components"
     },
     "counts": {
@@ -210,6 +213,15 @@
       "layoutDimensionsTitle": "Layout proportions",
       "radiusScaleTitle": "Corner radii",
       "pillLabel": "Pill"
+    },
+    "motion": {
+      "heading": "Motion",
+      "description": "The durations, easings and springs that every animation takes. Press Play to see each one move, and again to send it back.",
+      "play": "Play",
+      "reducedNote": "Your device asks for less motion, so the samples stay still.",
+      "durationsTitle": "Durations",
+      "easingsTitle": "Easings",
+      "springsTitle": "Springs"
     },
     "components": {
       "heading": "Component tokens",

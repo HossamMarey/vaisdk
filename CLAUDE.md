@@ -52,7 +52,7 @@ When work is delegated (for example by `/implement-spec`), pick the child agent 
 
 | Work | Provider | Model | Setting |
 | --- | --- | --- | --- |
-| UI design: pages, components, layout, visual styling (read `DESIGN.md` and the `gemini-frontend-design` skill) | Antigravity, instance "mando mando" (`antigravity_antigravity_2`) | `gemini-4-neon` | `thought_level: medium` |
+| UI design: pages, components, layout, visual styling (read `DESIGN.md`, the `alive-ui` skill and the `gemini-frontend-design` skill) | Antigravity, instance "mando mando" (`antigravity_antigravity_2`) | `gemini-4-neon` | `thought_level: medium` |
 | Critique: code review, spec review, plan review | Codex (`codex`) | `gpt-6.1-terra` | `reasoningEffort: medium` |
 | Everything else: implementation, merging, debugging, exploration, fixes | Claude (`claudeAgent`) | `claude-sonnet-5-5` | `effort: high` |
 

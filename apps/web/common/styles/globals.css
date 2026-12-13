@@ -100,6 +100,121 @@
   [data-radix-popper-content-wrapper]:has(> [data-slot="tooltip-content"]) {
     pointer-events: none;
   }
+
+  @keyframes sahm-caret-breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  /*
+   * Streaming caret at the end of the Live block (4A: slim pill breathing over
+   * `durations.loop`). Attached to `[data-live-tail]` so any Markdown nesting
+   * depth is handled without re-rendering Final blocks or adding text nodes.
+   */
+  [data-markdown-block][data-live] [data-live-tail]::after,
+  [data-markdown-block][data-live][data-live-tail]::after {
+    content: "";
+    display: inline-block;
+    width: var(--spacing-xs);
+    height: var(--spacing-lg);
+    margin-inline-start: var(--spacing-xs);
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary);
+    vertical-align: middle;
+    animation: sahm-caret-breathe var(--transition-duration-loop)
+      var(--ease-standard) infinite;
+  }
+
+  /* Pause looping motion while the tab is hidden. */
+  [data-tab-hidden] [data-markdown-block][data-live] [data-live-tail]::after,
+  [data-tab-hidden] [data-markdown-block][data-live][data-live-tail]::after {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-markdown-block][data-live] [data-live-tail]::after,
+    [data-markdown-block][data-live][data-live-tail]::after {
+      animation: none;
+      opacity: 0.7;
+    }
+  }
+
+  /*
+   * Empty Conversation hero entrance (1A: Gentle Perch & Stagger).
+   * CSS keyframes keep the first frame complete without JS, mirror from
+   * inline-start in RTL via `--inline-start-sign` without replaying on a UI
+   * locale switch, and render the final state at once under reduced motion.
+   */
+  @keyframes sahm-hero-mascot-enter {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--spacing-md) * -1)) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes sahm-hero-greeting-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--spacing-sm));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes sahm-suggestion-enter {
+    from {
+      opacity: 0;
+      transform: translateX(
+        calc(var(--spacing-md) * var(--inline-start-sign, -1))
+      );
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  html[data-js] [data-hero-mascot-enter] {
+    animation: sahm-hero-mascot-enter var(--transition-duration-enter)
+      var(--ease-enter) backwards;
+  }
+
+  html[data-js] [data-hero-greeting] {
+    animation: sahm-hero-greeting-enter var(--transition-duration-enter)
+      var(--ease-enter) backwards;
+  }
+
+  html[data-js] [data-hero-suggestion] {
+    --inline-start-sign: -1;
+    animation: sahm-suggestion-enter var(--transition-duration-enter)
+      var(--ease-enter) backwards;
+    animation-delay: calc(
+      var(--stagger-index, 0) * var(--transition-duration-stagger)
+    );
+  }
+
+  html[data-js][dir="rtl"] [data-hero-suggestion] {
+    --inline-start-sign: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-js] [data-hero-mascot-enter],
+    html[data-js] [data-hero-greeting],
+    html[data-js] [data-hero-suggestion] {
+      animation: none;
+    }
+  }
 }
 
 /*
@@ -119,9 +234,33 @@
   box-shadow: none;
 }
 
+/* The Mascot stands twice as large in an empty Conversation's hero. */
+[data-mascot][data-mascot-placement="hero"] {
+  width: calc(var(--spacing-mascot-size) * 2);
+  height: calc(var(--spacing-mascot-size) * 2);
+}
+
+/*
+ * The Mascot stands on the composer's top edge. Above it, the Queued messages
+ * make room, so it covers none of their buttons.
+ */
+[data-queued-messages] + form [data-composer]:has([data-mascot]) {
+  /* The whole height: the queue's own bottom margin collapses into this one. */
+  margin-top: var(--spacing-mascot-size);
+}
+
+/*
+ * A Mascot turned off in the AI settings, before React has read them: a script
+ * in <head> marks <html> ahead of the first paint.
+ */
+html[data-mascot-off] [data-mascot],
+html[data-mascot-off] [data-hero-mascot-slot] {
+  display: none;
+}
+
 /*
  * On a small screen, an empty unfocused composer stays one line with its
- * pickers hidden until tapped.
+ * pickers hidden until tapped, and the Mascot is out of the way.
  */
 @media (width < 40rem) {
   [data-composer][data-empty]:not(:focus-within):not(
@@ -163,5 +302,20 @@
     )
     [data-composer-controls] {
     display: none;
+  }
+
+  [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    )
+    [data-mascot] {
+    display: none;
+  }
+
+  [data-queued-messages]
+    + form
+    [data-composer][data-empty]:not(:focus-within):not(
+      :has([aria-expanded="true"])
+    ) {
+    margin-top: 0;
   }
 }

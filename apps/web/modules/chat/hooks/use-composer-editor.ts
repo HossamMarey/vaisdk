@@ -6,6 +6,7 @@ import type {
   ComposerEditorOptions,
 } from "../services/composer-editor.service";
 import { loadComposerEditor } from "../services/load-composer-editor.service";
+import { readBoxSelection } from "../utils/read-box-selection.util";
 
 interface UseComposerEditorOptions extends Omit<
   ComposerEditorOptions,
@@ -26,16 +27,6 @@ export interface UseComposerEditorResult {
   editor: ComposerEditor | undefined;
 }
 
-/** What is selected in the plain box. */
-const readSelection = ({
-  selectionStart,
-  selectionEnd,
-  selectionDirection,
-}: HTMLTextAreaElement) =>
-  selectionDirection === "backward"
-    ? { anchor: selectionEnd, head: selectionStart }
-    : { anchor: selectionStart, head: selectionEnd };
-
 /**
  * Loads the editor after the first paint, and puts it in the plain box's place,
  * with the same text, cursor and focus. An IME word is finished first. If the
@@ -50,10 +41,14 @@ export const useComposerEditor = ({
   getInheritedDir,
   onTextChange,
   onKeyDown,
+  onTyping,
+  onCaretChange,
 }: UseComposerEditorOptions): UseComposerEditorResult => {
   const [editor, setEditor] = useState<ComposerEditor>();
   const handleTextChange = useEffectEvent(onTextChange);
   const handleKeyDown = useEffectEvent(onKeyDown);
+  const handleTyping = useEffectEvent(onTyping);
+  const handleCaretChange = useEffectEvent(onCaretChange);
   const getBoxOptions = useEffectEvent(() => ({
     attributes,
     paragraphClass,
@@ -89,9 +84,11 @@ export const useComposerEditor = ({
         ...getBoxOptions(),
         element,
         text: textarea.value,
-        selection: readSelection(textarea),
+        selection: readBoxSelection(textarea),
         onTextChange: (text) => handleTextChange(text),
         onKeyDown: (event) => handleKeyDown(event),
+        onTyping: () => handleTyping(),
+        onCaretChange: (caret) => handleCaretChange(caret),
       });
       if (hasFocus) {
         created.focus();

@@ -18,6 +18,7 @@ import { getPartDirs } from "../utils/get-part-dirs.util";
 import { hasVisiblePart } from "../utils/has-visible-part.util";
 import { AnswerActions } from "./answer-actions";
 import { AnswerEndLabel } from "./answer-end-label";
+import { MessageEnter } from "./message-enter";
 import { MessageItem } from "./message-item";
 import { UserMessageActions } from "./user-message-actions";
 
@@ -29,6 +30,8 @@ interface ConversationMessageProps {
   onConnectAi?: (() => void) | undefined;
   /** While true, this is an Answer that is still streaming. */
   isStreaming: boolean;
+  /** True only when this Message just arrived in the Conversation. */
+  shouldAnimateEnter?: boolean;
   /** Left out when this Message can't be regenerated. */
   onRegenerate?: (() => void) | undefined;
   /** Edits one of the person's Messages. */
@@ -45,6 +48,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   locale,
   onConnectAi,
   isStreaming,
+  shouldAnimateEnter = false,
   onRegenerate,
   onEdit,
 }: ConversationMessageProps) {
@@ -74,42 +78,48 @@ export const ConversationMessage = memo(function ConversationMessage({
   }
   if (message.role === "user") {
     return (
-      <Message align="end">
-        <MessageContent className="gap-xs">
-          <MessageItem message={message} locale={locale} />
-          <MessageFooter className="w-full px-0">
-            <UserMessageActions chat={chat} messageId={id} onEdit={onEdit} />
-          </MessageFooter>
-        </MessageContent>
-      </Message>
+      <MessageEnter role="user" shouldEnter={shouldAnimateEnter}>
+        <Message align="end">
+          <MessageContent className="gap-xs">
+            <MessageItem message={message} locale={locale} />
+            <MessageFooter className="w-full px-0">
+              <UserMessageActions chat={chat} messageId={id} onEdit={onEdit} />
+            </MessageFooter>
+          </MessageContent>
+        </Message>
+      </MessageEnter>
     );
   }
   const end = getAnswerEnd(message);
   const endLabels = { stopped: t("stoppedLabel"), "cut-off": t("cutOffLabel") };
 
   return (
-    <Message align="start">
-      <MessageContent className="gap-xs">
-        {hasVisiblePart(message) ? (
-          <MessageItem
-            message={message}
-            locale={locale}
-            inheritedDir={inheritedDir}
-            onConnectAi={onConnectAi}
-            isStreaming={isStreaming}
-          />
-        ) : null}
-        {isStreaming ? null : (
-          <MessageFooter className="px-0 empty:hidden">
-            <AnswerActions
-              text={getAnswerText(message)}
-              onRegenerate={onRegenerate}
-            >
-              {end ? <AnswerEndLabel end={end} label={endLabels[end]} /> : null}
-            </AnswerActions>
-          </MessageFooter>
-        )}
-      </MessageContent>
-    </Message>
+    <MessageEnter role="assistant" shouldEnter={shouldAnimateEnter}>
+      <Message align="start">
+        <MessageContent className="gap-xs">
+          {hasVisiblePart(message) ? (
+            <MessageItem
+              message={message}
+              locale={locale}
+              inheritedDir={inheritedDir}
+              onConnectAi={onConnectAi}
+              isStreaming={isStreaming}
+            />
+          ) : null}
+          {isStreaming ? null : (
+            <MessageFooter className="px-0 empty:hidden">
+              <AnswerActions
+                text={getAnswerText(message)}
+                onRegenerate={onRegenerate}
+              >
+                {end ? (
+                  <AnswerEndLabel end={end} label={endLabels[end]} />
+                ) : null}
+              </AnswerActions>
+            </MessageFooter>
+          )}
+        </MessageContent>
+      </Message>
+    </MessageEnter>
   );
 });

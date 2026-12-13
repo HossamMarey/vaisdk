@@ -36,6 +36,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.localStorage.clear();
+  document.documentElement.removeAttribute("data-mascot-off");
 });
 
 describe("first visit and closing the dialog", () => {
@@ -53,7 +54,9 @@ describe("first visit and closing the dialog", () => {
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
     ).toEqual(
-      expect.objectContaining({ state: { settings: { mode: "demo" } } }),
+      expect.objectContaining({
+        state: { settings: { mode: "demo" }, mascotEnabled: true },
+      }),
     );
 
     // Reload: the dialog does not come back.
@@ -73,7 +76,9 @@ describe("first visit and closing the dialog", () => {
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
     ).toEqual(
-      expect.objectContaining({ state: { settings: { mode: "demo" } } }),
+      expect.objectContaining({
+        state: { settings: { mode: "demo" }, mascotEnabled: true },
+      }),
     );
 
     cleanup();
@@ -260,7 +265,11 @@ describe("reopening, masking, keeping, and removing the key", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
-    ).toEqual(expect.objectContaining({ state: { settings: savedLive } }));
+    ).toEqual(
+      expect.objectContaining({
+        state: { settings: savedLive, mascotEnabled: true },
+      }),
+    );
   });
 
   it("keeps Model and Effort when saving a replacement key", async () => {
@@ -277,7 +286,11 @@ describe("reopening, masking, keeping, and removing the key", () => {
     await waitFor(() => expect(queryDialog()).toBeNull());
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
-    ).toEqual(expect.objectContaining({ state: { settings: savedLive } }));
+    ).toEqual(
+      expect.objectContaining({
+        state: { settings: savedLive, mascotEnabled: true },
+      }),
+    );
   });
 
   it("asks for the new Provider's key, keeping the old settings until it passes", async () => {
@@ -343,7 +356,9 @@ describe("reopening, masking, keeping, and removing the key", () => {
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null"),
     ).toEqual(
-      expect.objectContaining({ state: { settings: { mode: "demo" } } }),
+      expect.objectContaining({
+        state: { settings: { mode: "demo" }, mascotEnabled: true },
+      }),
     );
     expect(window.localStorage.getItem(STORAGE_KEY)).not.toContain(
       GOOD_API_KEY,
@@ -418,5 +433,66 @@ describe("Demo mode badge and Connect a real AI buttons", () => {
 
     expect(html).not.toContain("Demo mode");
     expect(html).not.toContain("Connect a real AI");
+  });
+});
+
+// Back on when the Mascot art lands (#112, IS_MASCOT_ART_READY).
+describe.skip("the Mascot switch", () => {
+  const getMascot = () => document.querySelector("[data-mascot]");
+
+  it("hides the Mascot at once, and it stays off after a reload", async () => {
+    window.localStorage.setItem(STORAGE_KEY, savedSettings({ mode: "demo" }));
+    const { user } = await openChat();
+    expect(getMascot()).not.toBeNull();
+
+    await user.click(getSettingsButton());
+    const toggle = screen.getByRole("switch", { name: "Mascot" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.getByText("A small hoopoe on the message box that reacts to you."),
+    ).toBeDefined();
+    await user.click(toggle);
+
+    expect(getMascot()).toBeNull();
+
+    cleanup();
+    await openChat();
+    expect(getMascot()).toBeNull();
+  });
+
+  it("is named and described in Arabic on /ar/chat", async () => {
+    window.localStorage.setItem(STORAGE_KEY, savedSettings({ mode: "demo" }));
+    const { user } = await openChat("ar");
+
+    await user.click(getSettingsButton("ar"));
+
+    expect(screen.getByRole("switch", { name: "الهدهد" })).toBeDefined();
+    expect(
+      screen.getByText("هدهد صغير فوق مربع الكتابة يتفاعل معك."),
+    ).toBeDefined();
+  });
+
+  it("is in the server's HTML, before any script has run", async () => {
+    const page = await ChatPage({ params: Promise.resolve({ locale: "en" }) });
+
+    expect(renderToString(page)).toContain("data-mascot=");
+  });
+
+  // The page's CSS hides the Mascot under this mark until React has the setting.
+  it("keeps the mark on <html> in step with the switch", async () => {
+    window.localStorage.setItem(STORAGE_KEY, savedSettings({ mode: "demo" }));
+    const { user } = await openChat();
+    const isMarkedOff = () =>
+      document.documentElement.hasAttribute("data-mascot-off");
+    await user.click(getSettingsButton());
+    const toggle = screen.getByRole("switch", { name: "Mascot" });
+
+    await user.click(toggle);
+    expect(isMarkedOff()).toBe(true);
+    expect(getMascot()).toBeNull();
+
+    await user.click(toggle);
+    expect(isMarkedOff()).toBe(false);
+    expect(getMascot()).not.toBeNull();
   });
 });

@@ -7,6 +7,11 @@ import {
 import { generateComponentsTs } from "./component-tokens.util.ts";
 import { generateTokensJson } from "./dtcg-json.util.ts";
 import { generateTokensTs } from "./native-tokens.util.ts";
+import {
+  isDroppedMotionWarning,
+  readMotionTokens,
+} from "./motion-tokens.util.ts";
+import { generateMotionTs } from "./motion-ts.util.ts";
 import { findUnconvertibleSizes } from "./native-values.util.ts";
 import { findParseError } from "./parse-error.util.ts";
 import {
@@ -33,6 +38,7 @@ const GENERATORS: Record<string, (designSystem: DesignSystemState) => string> =
     "tokens.json": generateTokensJson,
     "tokens.ts": generateTokensTs,
     "components.ts": generateComponentsTs,
+    "motion.ts": generateMotionTs,
   };
 
 /** Turns the text of a DESIGN.md into the generated brand files. */
@@ -43,10 +49,13 @@ export const buildBrand = (designMd: string): BrandBuildResult => {
   const findings = parseError
     ? [parseError]
     : [
-        ...report.findings,
+        ...report.findings.filter(
+          (finding) => !isDroppedMotionWarning(finding),
+        ),
         ...findMissingShadcnTokens(report.designSystem),
         ...findMissingTailwindTypes(report.designSystem),
         ...findUnconvertibleSizes(report.designSystem),
+        ...readMotionTokens(report.designSystem).findings,
       ];
 
   if (findings.some((finding) => finding.severity === "error")) {

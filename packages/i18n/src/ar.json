@@ -21,8 +21,8 @@
     "copiedLabel": "تم النسخ",
     "userMessageLabel": "أنت",
     "answerLabel": "الإجابة",
-    "welcomeTitle": "ما الذي تود معرفته؟",
-    "welcomeSubtitle": "اطرح سؤالاً بالعربية أو الإنجليزية لبدء المحادثة.",
+    "welcomeTitle": "ما الذي تودّ استكشافه اليوم؟",
+    "welcomeSubtitle": "اسأل بالعربية أو الإنجليزية لتحصل على إجابات فورية مع الشيفرة والمعادلات والمخططات والمصادر.",
     "starterSuggestionsLabel": "اقتراحات للبدء",
     "waitingLabel": "جارٍ كتابة الإجابة…",
     "reasoningLabel": "جارٍ التفكير…",
@@ -93,6 +93,8 @@
       "medium": "متوسط",
       "high": "عالٍ"
     },
+    "mascotLabel": "الهدهد",
+    "mascotDescription": "هدهد صغير فوق مربع الكتابة يتفاعل معك.",
     "errors": {
       "invalid_key": "تم رفض مفتاح API.",
       "insufficient_quota": "لم يتبقَّ رصيد في هذا الحساب.",
@@ -146,6 +148,7 @@
       "typography": "الخطوط",
       "spacing": "المسافات",
       "radius": "الزوايا",
+      "motion": "الحركة",
       "components": "المكوّنات"
     },
     "counts": {
@@ -210,6 +213,15 @@
       "layoutDimensionsTitle": "أبعاد التخطيط",
       "radiusScaleTitle": "استدارة الزوايا",
       "pillLabel": "دائري كامل"
+    },
+    "motion": {
+      "heading": "الحركة",
+      "description": "المدد ومنحنيات التسارع والنوابض التي تأخذ منها كل حركة. اضغط «تشغيل» لترى كلًا منها يتحرك، ثم مرة أخرى لتعيده.",
+      "play": "تشغيل",
+      "reducedNote": "جهازك يطلب حركة أقل، لذا تبقى العينات ثابتة.",
+      "durationsTitle": "المدد",
+      "easingsTitle": "منحنيات التسارع",
+      "springsTitle": "النوابض"
     },
     "components": {
       "heading": "رموز المكوّنات",

@@ -79,7 +79,7 @@ export const CodeBlockView = ({
             aria-label={t("wrapLinesAriaLabel")}
             onClick={handleToggleWrap}
             className={cn(
-              "rounded-md transition-colors duration-150 motion-reduce:transition-none",
+              "rounded-md transition-colors duration-micro motion-reduce:transition-none",
               isWrapped
                 ? "bg-accent text-on-accent hover:bg-accent hover:text-on-accent"
                 : "text-on-surface-muted hover:bg-surface hover:text-on-surface",

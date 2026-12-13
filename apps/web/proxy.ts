@@ -23,11 +23,14 @@ const buildPolicy = (nonce: string) => {
 };
 
 export function proxy(request: NextRequest) {
-  const policy = buildPolicy(btoa(crypto.randomUUID()));
+  const nonce = btoa(crypto.randomUUID());
+  const policy = buildPolicy(nonce);
 
   // Next.js reads the nonce from the request's policy and adds it to its scripts.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("Content-Security-Policy", policy);
+  // For an inline script the layout writes itself.
+  requestHeaders.set("x-nonce", nonce);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", policy);

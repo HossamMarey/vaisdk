@@ -8,6 +8,7 @@ import identifierNaming from "./identifier-naming.js";
 import importOrder from "./import-order.js";
 import logicalClasses from "./logical-classes.js";
 import moduleBoundaries from "./module-boundaries.js";
+import motionTokens from "./motion-tokens.js";
 import rawDesignValues from "./raw-design-values.js";
 import reactHooks from "./react-hooks.js";
 import shadcnOnly from "./shadcn-only.js";
@@ -34,6 +35,7 @@ export default defineConfig(
   rawDesignValues,
   moduleBoundaries,
   logicalClasses,
+  motionTokens,
   shadcnOnly,
   reactHooks,
   prettier,

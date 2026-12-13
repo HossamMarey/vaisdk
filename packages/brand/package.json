@@ -10,6 +10,7 @@
     "./tokens": "./dist/tokens.ts",
     "./tokens.json": "./dist/tokens.json",
     "./components": "./dist/components.ts",
+    "./motion": "./dist/motion.ts",
     "./font-family-variable": "./src/font-family-variable.util.ts"
   },
   "scripts": {

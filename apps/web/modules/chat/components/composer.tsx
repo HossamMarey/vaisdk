@@ -6,6 +6,8 @@ import {
   type ReactNode,
   type RefObject,
   useCallback,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -14,6 +16,7 @@ import {
   InputGroupAddon,
 } from "@/common/components/ui/input-group";
 import { cn } from "@/common/utils/cn.util";
+import type { MascotSignals } from "@/modules/mascot";
 
 import { FIELD_FRAME_FOCUS_CLASS } from "../constants/field-frame.const";
 import { usePromptHistory } from "../hooks/use-prompt-history";
@@ -32,6 +35,10 @@ interface ComposerProps {
   isAnswering: boolean;
   /** Reads, sets and focuses the draft from outside. */
   draftRef: RefObject<ComposerDraft | null>;
+  /** Told of focus, typing and the caret, never of the text. */
+  mascot: MascotSignals;
+  /** Drawn over the frame, which it's placed against. */
+  topEdge?: ReactNode;
   /** Set while the composer holds something being edited. */
   edit?: ComposerEdit | undefined;
   /** Optional controls shown on the inline-start side of the composer toolbar. */
@@ -43,7 +50,7 @@ interface ComposerProps {
 }
 
 const FRAME_CLASS = cn(
-  "h-auto flex-col items-stretch rounded-xl border-border bg-surface-elevated shadow-sm transition-shadow duration-150 motion-reduce:transition-none dark:bg-surface-elevated",
+  "h-auto flex-col items-stretch rounded-xl border-border bg-surface-elevated shadow-sm transition-shadow duration-micro motion-reduce:transition-none dark:bg-surface-elevated",
   // The Send button is off while the draft is empty, which mustn't fade it all.
   "has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated has-disabled:[&:not(:has([popover]_:disabled))]:opacity-100 dark:has-disabled:[&:not(:has([popover]_:disabled))]:bg-surface-elevated",
   FIELD_FRAME_FOCUS_CLASS,
@@ -62,6 +69,8 @@ export const Composer = ({
   stopLabel,
   isAnswering,
   draftRef,
+  mascot,
+  topEdge,
   edit,
   controls,
   getPrompts,
@@ -76,9 +85,18 @@ export const Composer = ({
     (text: string) => {
       noteText(text);
       setDraft(text);
+      mascot.setEmpty(text.trim() === "");
     },
-    [noteText],
+    [noteText, mascot],
   );
+
+  const formRef = useRef<HTMLFormElement>(null);
+  // Focus given before React started fired no `onFocus`.
+  useLayoutEffect(() => {
+    if (formRef.current?.contains(document.activeElement)) {
+      mascot.setFocused(true);
+    }
+  }, [mascot]);
 
   /** Sends the draft as it is. One that is only spaces stays. */
   const handleSend = () => {
@@ -123,9 +141,17 @@ export const Composer = ({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => {
         event.preventDefault();
         handleSend();
+      }}
+      onFocus={() => mascot.setFocused(true)}
+      onBlur={(event) => {
+        // Moving within the composer isn't leaving it.
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          mascot.setFocused(false);
+        }
       }}
     >
       <InputGroup
@@ -135,6 +161,8 @@ export const Composer = ({
         onClick={handleFrameClick}
         className={FRAME_CLASS}
       >
+        {/* The same element each time, so typing doesn't render it again. */}
+        {topEdge}
         {/* Always there, so that its words are read out as they arrive. */}
         <p
           aria-live="polite"
@@ -158,6 +186,8 @@ export const Composer = ({
           text={draft}
           onTextChange={handleTextChange}
           onKeyDown={handleKeyDown}
+          onTyping={mascot.noteTyping}
+          onCaretChange={mascot.setCaret}
         />
         <InputGroupAddon
           align="block-end"

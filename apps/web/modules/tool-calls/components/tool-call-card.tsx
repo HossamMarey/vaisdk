@@ -11,6 +11,8 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useSyncExternalStore } from "react";
 
+import { motionTokens } from "@sahm/brand/motion";
+
 import {
   Item,
   ItemActions,
@@ -46,7 +48,6 @@ interface ToolCallCardProps {
 }
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const SHIMMER_DURATION_S = 1.6;
 
 const subscribeReducedMotion = (onChange: () => void) => {
   if (
@@ -157,7 +158,7 @@ export const ToolCallCard = ({
                         <ItemActions className="shrink-0">
                           <ArrowUpRight
                             aria-hidden="true"
-                            className="size-3.5 shrink-0 text-on-surface-muted transition-colors duration-150 group-hover/item:text-primary motion-reduce:transition-none rtl:-scale-x-100"
+                            className="size-3.5 shrink-0 text-on-surface-muted transition-colors duration-micro group-hover/item:text-primary motion-reduce:transition-none rtl:-scale-x-100"
                           />
                         </ItemActions>
                       ) : null}
@@ -219,7 +220,7 @@ export const ToolCallCard = ({
           initial={{ x: isRtl ? "100%" : "-100%" }}
           animate={{ x: isRtl ? "-200%" : "200%" }}
           transition={{
-            duration: SHIMMER_DURATION_S,
+            duration: motionTokens.durations.loop,
             repeat: Number.POSITIVE_INFINITY,
             ease: "linear",
           }}

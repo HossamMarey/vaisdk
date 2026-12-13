@@ -66,7 +66,7 @@ export const QueuedMessages = ({
   };
 
   return (
-    <div className="mb-sm flex flex-col gap-xs">
+    <div data-queued-messages="" className="mb-sm flex flex-col gap-xs">
       <div className="flex flex-wrap items-center justify-between gap-sm ps-md">
         <p
           id={`${idPrefix}-title`}
