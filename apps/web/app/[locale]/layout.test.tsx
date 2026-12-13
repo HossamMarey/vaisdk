@@ -1,11 +1,16 @@
 import { RadioGroup } from "radix-ui";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { tokens } from "@sahm/brand/tokens";
 
 import LocaleLayout from "./layout";
+
+// What `proxy.ts` hands the page for this request.
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-nonce": "this-request" }),
+}));
 
 const renderLayout = async (locale: string, children: ReactNode = <main />) =>
   renderToStaticMarkup(
@@ -58,6 +63,15 @@ describe("[locale] layout", () => {
       }
     },
   );
+
+  // It runs before the first paint, so a Mascot turned off is never seen.
+  it("runs the Mascot preference script in <head>, with the request's nonce", async () => {
+    const markup = await renderLayout("en");
+
+    expect(markup).toMatch(
+      /<head><script nonce="this-request">[^<]*mascotEnabled[^<]*<\/script><\/head>/,
+    );
+  });
 
   it("asks for no font from a Google host", async () => {
     const markup = await renderLayout("en");

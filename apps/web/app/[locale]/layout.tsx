@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import "katex/dist/katex.min.css";
 import type { Viewport } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -9,6 +10,7 @@ import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { isLocale } from "@/common/utils/is-locale.util";
 import { BRAND_FONTS } from "@/config/brand-fonts.const";
 import { LOCALE_DIRECTIONS } from "@/config/locales.const";
+import { MascotPreferenceScript } from "@/modules/ai-settings";
 
 import "@/common/styles/globals.css";
 
@@ -49,12 +51,19 @@ export default async function LocaleLayout({
   const shouldCountVisits =
     process.env.VERCEL === "1" && process.env.NODE_ENV === "production";
 
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html
       lang={locale}
       dir={LOCALE_DIRECTIONS[locale]}
       className={fontVariables}
+      // The <head> script may mark <html> before React takes over.
+      suppressHydrationWarning
     >
+      <head>
+        <MascotPreferenceScript nonce={nonce} />
+      </head>
       <body>
         <LocaleProvider locale={locale}>
           <TooltipProvider>{children}</TooltipProvider>

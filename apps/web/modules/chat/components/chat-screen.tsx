@@ -69,7 +69,8 @@ interface ChatScreenProps {
 const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
   // From the provider, not the route: the switcher changes it in place.
   const locale = useLocale();
-  const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
+  const { settings, isLoaded, mascotEnabled, getSettings, openDialog } =
+    useAiSettings();
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
   /** A rate limit is retried automatically once, until an Answer gets through. */
@@ -376,10 +377,14 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
               draftRef={draftRef}
               mascot={mascot}
               topEdge={
-                <Mascot
-                  signals={mascot}
-                  className="absolute end-lg bottom-full"
-                />
+                // In the server's HTML too: until the settings are read, one
+                // turned off is hidden by CSS (`MascotPreferenceScript`).
+                mascotEnabled ? (
+                  <Mascot
+                    signals={mascot}
+                    className="absolute end-lg bottom-full"
+                  />
+                ) : null
               }
               edit={
                 editing.edit
