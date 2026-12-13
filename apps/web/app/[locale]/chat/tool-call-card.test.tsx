@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** Tool call card on the chat screen, with the real chat route behind it. */
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -64,10 +65,40 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(document, "hidden");
   window.localStorage.clear();
 });
 
+const setTabHidden = (isHidden: boolean) =>
+  act(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: isHidden,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+
 describe("Tool call card", () => {
+  it("stops the shimmer while the tab is hidden, and starts it again after", async () => {
+    const answer = makeSearchAnswer("hidden tab query", []);
+    const { server, user } = await openChat("en", {
+      chooseAnswer: () => ({ answer, isExactMatch: true }),
+    });
+    server.holdBefore((next) => next.type === "tool-output-available");
+    const getShimmer = () =>
+      document.querySelector("[aria-busy='true'] [data-tool-call-shimmer]");
+
+    await ask(user, "en", "Search test");
+    await waitFor(() => expect(getShimmer()).not.toBeNull());
+
+    setTabHidden(true);
+    expect(getShimmer()).toBeNull();
+
+    setTabHidden(false);
+    expect(getShimmer()).not.toBeNull();
+    server.release();
+  });
+
   it.each([
     ["en" as const, "React 19 features", "Searching for React 19 features…"],
     ["ar" as const, "React 19 features", "جارٍ البحث عن React 19 features…"],
