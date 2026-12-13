@@ -142,6 +142,23 @@ for (const locale of ["en", "ar"] as const) {
       expect(await getSide(page)).toBe(side);
     });
 
+    test("breathes and blinks while nothing is happening", async ({ page }) => {
+      const composer = await openChat(page, locale);
+      await composer.blur();
+      await expectReaction(page, "idle");
+      const first = await getMascot(page).screenshot({ animations: "allow" });
+
+      await expect
+        .poll(async () =>
+          countChangedPixels(
+            page,
+            first,
+            await getMascot(page).screenshot({ animations: "allow" }),
+          ),
+        )
+        .toBeGreaterThan(0);
+    });
+
     test("changes state on focus, typing, send and the Answer", async ({
       page,
     }) => {
