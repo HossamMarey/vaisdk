@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { motionTokens } from "@sahm/brand/motion";
+import { tokens } from "@sahm/brand/tokens";
 
 import { IconTooltip } from "@/common/components/features/icon-tooltip";
 import { Button } from "@/common/components/ui/button";
@@ -70,11 +71,11 @@ const SideStopButton = ({
     <motion.div
       data-composer-side-stop=""
       aria-hidden={!isPresent || undefined}
-      initial={{ opacity: 0, x: dirSign * 24, scale: 0.85 }}
+      initial={{ opacity: 0, x: dirSign * tokens.spacing.xl, scale: 0.85 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{
         opacity: 0,
-        x: dirSign * 16,
+        x: dirSign * tokens.spacing.lg,
         scale: 0.88,
         transition: {
           duration: motionTokens.durations.micro,
@@ -249,21 +250,28 @@ export const ComposerButtons = ({
         >
           {isReducedMotion ? (
             <span
-              data-composer-action-icon=""
+              data-composer-action-icon={mode}
               className="inline-flex items-center justify-center"
             >
               {icon}
             </span>
           ) : (
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence initial={false}>
               <motion.span
                 key={mode}
-                data-composer-action-icon=""
+                data-composer-action-icon={mode}
                 initial={{ opacity: 0, scale: 0.65 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.65 }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.65,
+                  transition: {
+                    duration: motionTokens.durations.micro,
+                    ease: motionTokens.easings.exit,
+                  },
+                }}
                 transition={motionTokens.springs.snappy}
-                className="inline-flex items-center justify-center"
+                className="absolute inset-0 inline-flex items-center justify-center"
               >
                 {icon}
               </motion.span>

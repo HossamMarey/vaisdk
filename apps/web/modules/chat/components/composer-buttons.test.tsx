@@ -50,7 +50,9 @@ describe("ComposerButtons", () => {
     );
 
     const primary = screen.getByRole("button", { name: "Send" });
-    expect(primary.querySelector("[data-composer-action-icon]")).not.toBeNull();
+    expect(
+      primary.querySelector('[data-composer-action-icon="send"]'),
+    ).not.toBeNull();
 
     rerender(
       <TooltipProvider>
@@ -58,6 +60,11 @@ describe("ComposerButtons", () => {
       </TooltipProvider>,
     );
     expect(screen.getByRole("button", { name: "Stop" })).toBe(primary);
+    // The new icon mounts immediately when the action changes, never waiting for exit.
+    expect(
+      primary.querySelector('[data-composer-action-icon="stop"]'),
+    ).not.toBeNull();
+    expect(primary.querySelector("svg.lucide-square")).not.toBeNull();
 
     rerender(
       <TooltipProvider>
@@ -65,6 +72,10 @@ describe("ComposerButtons", () => {
       </TooltipProvider>,
     );
     expect(screen.getByRole("button", { name: "Queue" })).toBe(primary);
+    expect(
+      primary.querySelector('[data-composer-action-icon="queue"]'),
+    ).not.toBeNull();
+    expect(primary.querySelector("svg.lucide-list-plus")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Stop" })).not.toBe(primary);
 
     // Clearing the draft while streaming returns Stop to the primary button
@@ -75,6 +86,9 @@ describe("ComposerButtons", () => {
       </TooltipProvider>,
     );
     expect(screen.getAllByRole("button", { name: "Stop" })).toEqual([primary]);
+    expect(
+      primary.querySelector('[data-composer-action-icon="stop"]'),
+    ).not.toBeNull();
 
     rerender(
       <TooltipProvider>
@@ -82,6 +96,10 @@ describe("ComposerButtons", () => {
       </TooltipProvider>,
     );
     expect(screen.getByRole("button", { name: "Send" })).toBe(primary);
+    expect(
+      primary.querySelector('[data-composer-action-icon="send"]'),
+    ).not.toBeNull();
+    expect(primary.querySelector("svg.lucide-send-horizontal")).not.toBeNull();
   });
 
   it("returns focus to the draft if side Stop leaves while focused", () => {
