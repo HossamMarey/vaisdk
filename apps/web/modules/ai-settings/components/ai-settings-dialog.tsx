@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/common/components/ui/dialog";
 import { Separator } from "@/common/components/ui/separator";
+import { IS_MASCOT_ART_READY } from "@/modules/mascot";
 
 import { useAiSettingsStore } from "../store/ai-settings-provider";
 import { ApiKeyForm } from "./api-key-form";
@@ -89,8 +90,12 @@ export const AiSettingsDialog = () => {
           onSaved={() => setIsOpen(false)}
           onChooseDemo={handleChooseDemo}
         />
-        <Separator />
-        <MascotField />
+        {IS_MASCOT_ART_READY ? (
+          <>
+            <Separator />
+            <MascotField />
+          </>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

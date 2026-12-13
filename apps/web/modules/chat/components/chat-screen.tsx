@@ -23,6 +23,7 @@ import {
 } from "@/modules/ai-settings";
 import {
   createMascotSignals,
+  IS_MASCOT_ART_READY,
   Mascot,
   type MascotSignals,
 } from "@/modules/mascot";
@@ -60,7 +61,7 @@ interface ChatScreenProps {
   initialMessages?: ChatMessage[];
   /** Where the Mascot is told things. Left out, the screen makes its own. */
   mascotSignals?: MascotSignals;
-  /** Whether to show the Mascot. Defaults to true until AI settings provides it. */
+  /** Whether to show the Mascot. Defaults to whether the art is ready (`IS_MASCOT_ART_READY`). */
   isMascotEnabled?: boolean;
 }
 
@@ -71,7 +72,7 @@ interface ChatScreenProps {
 const Chat = ({
   initialMessages = [],
   mascotSignals,
-  isMascotEnabled = true,
+  isMascotEnabled = IS_MASCOT_ART_READY,
 }: ChatScreenProps) => {
   // From the provider, not the route: the switcher changes it in place.
   const locale = useLocale();

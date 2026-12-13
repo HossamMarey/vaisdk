@@ -5,6 +5,9 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+// The Mascot is hidden until its Rive art lands (#112, IS_MASCOT_ART_READY).
+test.skip(true, "The Mascot is hidden until the Rive art lands (issue 112).");
+
 const LOCALES = {
   en: {
     composer: "Message",

@@ -436,7 +436,8 @@ describe("Demo mode badge and Connect a real AI buttons", () => {
   });
 });
 
-describe("the Mascot switch", () => {
+// Back on when the Mascot art lands (#112, IS_MASCOT_ART_READY).
+describe.skip("the Mascot switch", () => {
   const getMascot = () => document.querySelector("[data-mascot]");
 
   it("hides the Mascot at once, and it stays off after a reload", async () => {
