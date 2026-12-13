@@ -26,32 +26,31 @@ import {
 import type { ComposerDraft } from "../types/composer-draft.interface";
 import type { ComposerEdit } from "../types/composer-edit.interface";
 
-interface SideStopButtonProps {
+interface OutlinedStopButtonProps {
   label: string;
   draftRef: RefObject<ComposerDraft | null>;
-  dirSign: 1 | -1;
+  /** True while it animates out: hidden from the keyboard, focus handed on. */
+  isLeaving?: boolean;
   onStop: () => void;
 }
 
 /**
- * Outlined Stop button that slides out from inline-end beside Queue/Save.
- * While exiting, it hides from assistive tech and hands focus back to the
- * draft so there is never a duplicate accessible Stop button.
+ * The outlined Stop beside Queue or Save. Whatever removes it while it holds
+ * focus, focus goes back to the draft.
  */
-const SideStopButton = ({
+const OutlinedStopButton = ({
   label,
   draftRef,
-  dirSign,
+  isLeaving = false,
   onStop,
-}: SideStopButtonProps) => {
-  const isPresent = useIsPresent();
+}: OutlinedStopButtonProps) => {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (!isPresent && document.activeElement === buttonRef.current) {
+    if (isLeaving && document.activeElement === buttonRef.current) {
       draftRef.current?.focus();
     }
-  }, [isPresent, draftRef]);
+  }, [isLeaving, draftRef]);
 
   const setRef = useCallback(
     (button: HTMLButtonElement) => {
@@ -66,6 +65,38 @@ const SideStopButton = ({
     },
     [draftRef],
   );
+
+  return (
+    <IconTooltip label={label} delayDuration={COMPOSER_TOOLTIP_DELAY_MS}>
+      <Button
+        ref={setRef}
+        variant="outline"
+        size="icon-lg"
+        type="button"
+        tabIndex={isLeaving ? -1 : undefined}
+        aria-label={label}
+        onClick={onStop}
+        className="rounded-full bg-surface-elevated text-on-surface hover:bg-surface-muted motion-reduce:transition-none dark:bg-surface-elevated dark:hover:bg-surface-muted"
+      >
+        <Square className="size-md fill-current" aria-hidden="true" />
+      </Button>
+    </IconTooltip>
+  );
+};
+
+interface SideStopButtonProps extends Omit<
+  OutlinedStopButtonProps,
+  "isLeaving"
+> {
+  dirSign: 1 | -1;
+}
+
+/**
+ * The Stop sliding out from inline-end. While exiting, it hides from assistive
+ * tech so there is never a duplicate accessible Stop button.
+ */
+const SideStopButton = ({ dirSign, ...button }: SideStopButtonProps) => {
+  const isPresent = useIsPresent();
 
   return (
     <motion.div
@@ -85,20 +116,7 @@ const SideStopButton = ({
       transition={motionTokens.springs.snappy}
       className={isPresent ? undefined : "pointer-events-none"}
     >
-      <IconTooltip label={label} delayDuration={COMPOSER_TOOLTIP_DELAY_MS}>
-        <Button
-          ref={setRef}
-          variant="outline"
-          size="icon-lg"
-          type="button"
-          tabIndex={isPresent ? undefined : -1}
-          aria-label={label}
-          onClick={onStop}
-          className="rounded-full bg-surface-elevated text-on-surface hover:bg-surface-muted motion-reduce:transition-none dark:bg-surface-elevated dark:hover:bg-surface-muted"
-        >
-          <Square className="size-md fill-current" aria-hidden="true" />
-        </Button>
-      </IconTooltip>
+      <OutlinedStopButton {...button} isLeaving={!isPresent} />
     </motion.div>
   );
 };
@@ -151,14 +169,6 @@ export const ComposerButtons = ({
     : isQueue
       ? queueLabel
       : (edit?.saveLabel ?? sendLabel);
-  const sideStopRef = useCallback(
-    (button: HTMLButtonElement) => () => {
-      if (document.activeElement === button) {
-        draftRef.current?.focus();
-      }
-    },
-    [draftRef],
-  );
   const stoppedAtRef = useRef(0);
   const handleStop = () => {
     stoppedAtRef.current = Date.now();
@@ -202,23 +212,11 @@ export const ComposerButtons = ({
       {isReducedMotion ? (
         shouldShowSideStop ? (
           <div data-composer-side-stop="">
-            <IconTooltip
-              key="side-stop"
+            <OutlinedStopButton
               label={stopLabel}
-              delayDuration={COMPOSER_TOOLTIP_DELAY_MS}
-            >
-              <Button
-                ref={sideStopRef}
-                variant="outline"
-                size="icon-lg"
-                type="button"
-                aria-label={stopLabel}
-                onClick={handleStop}
-                className="rounded-full bg-surface-elevated text-on-surface hover:bg-surface-muted motion-reduce:transition-none dark:bg-surface-elevated dark:hover:bg-surface-muted"
-              >
-                <Square className="size-md fill-current" aria-hidden="true" />
-              </Button>
-            </IconTooltip>
+              draftRef={draftRef}
+              onStop={handleStop}
+            />
           </div>
         ) : null
       ) : (
