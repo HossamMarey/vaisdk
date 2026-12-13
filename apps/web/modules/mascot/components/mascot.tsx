@@ -10,6 +10,7 @@ import { useMascotReaction } from "../hooks/use-mascot-reaction";
 import { useMascotTrigger } from "../hooks/use-mascot-trigger";
 import type { MascotSignals } from "../services/mascot-signals.interface";
 import type { MascotRenderer } from "../types/mascot-renderer.interface";
+import type { MascotPlacement } from "../types/mascot-signals.types";
 import { PlaceholderMascot } from "./placeholder-mascot";
 
 /** What draws it. The Rive renderer takes the placeholder's place here. */
@@ -17,6 +18,8 @@ const Drawing: MascotRenderer = PlaceholderMascot;
 
 interface MascotProps {
   signals: MascotSignals;
+  /** Whether it stands large in the hero or perches on the composer. */
+  placement?: MascotPlacement;
   /** Where the caller puts it. It sizes and hides itself, never places. */
   className?: string;
 }
@@ -26,12 +29,16 @@ interface MascotProps {
  * screen readers skip it and clicks pass through. Its attributes say what the
  * drawing is told to do.
  */
-export const Mascot = ({ signals, className }: MascotProps) => {
+export const Mascot = ({
+  signals,
+  placement = "perched",
+  className,
+}: MascotProps) => {
   const isStill = useReducedMotion();
   const reaction = useMascotReaction(signals);
   const trigger = useMascotTrigger(signals);
-  // A UI locale switch puts the box at the other end: it flies there.
-  const flight = useFlight(signals, isStill);
+  // Flies across on a UI locale switch, and between hero and composer perch.
+  const flight = useFlight(signals, isStill, placement);
 
   return (
     <motion.div
@@ -39,9 +46,14 @@ export const Mascot = ({ signals, className }: MascotProps) => {
       animate={flight.controls}
       aria-hidden="true"
       data-mascot=""
+      data-mascot-placement={placement}
       data-mascot-reaction={isStill ? "still" : reaction}
       data-mascot-trigger={trigger}
-      className={cn("pointer-events-none size-mascot-size", className)}
+      className={cn(
+        "pointer-events-none",
+        placement === "perched" && "size-mascot-size",
+        className,
+      )}
     >
       <Drawing signals={signals} isStill={isStill} />
     </motion.div>

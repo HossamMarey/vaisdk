@@ -50,6 +50,9 @@ export type MascotReaction =
 /** The inputs that fire once. */
 export type MascotTrigger = "send" | "flip";
 
+/** Where the Mascot stands: large in an empty Conversation, or on the composer. */
+export type MascotPlacement = "hero" | "perched";
+
 export type MascotInputName = keyof MascotValues | MascotTrigger;
 
 export type MascotCaret = {

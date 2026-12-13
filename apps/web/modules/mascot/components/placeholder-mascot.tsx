@@ -108,7 +108,11 @@ export const PlaceholderMascot: MascotRenderer = ({ signals, isStill }) => {
           />
         </Shapes>
         {/* The arrow (سهم), shot upward on send. */}
-        <motion.div className="absolute inset-0" animate={arrow}>
+        <motion.div
+          data-mascot-arrow=""
+          className="absolute inset-0"
+          animate={arrow}
+        >
           <Shapes>
             <path
               d="M45 48V27M42 31l3-5 3 5"

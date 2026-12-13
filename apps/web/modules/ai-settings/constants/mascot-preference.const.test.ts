@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AI_SETTINGS_STORAGE_KEY } from "./ai-settings-storage.const";
 import {
+  JS_READY_ATTRIBUTE,
   MASCOT_OFF_ATTRIBUTE,
   MASCOT_PREFERENCE_SCRIPT,
 } from "./mascot-preference.const";
@@ -23,6 +24,7 @@ const savedState = (state: unknown) => JSON.stringify({ state, version: 0 });
 afterEach(() => {
   window.localStorage.clear();
   document.documentElement.removeAttribute(MASCOT_OFF_ATTRIBUTE);
+  document.documentElement.removeAttribute(JS_READY_ATTRIBUTE);
   vi.restoreAllMocks();
 });
 
@@ -53,5 +55,16 @@ describe("the Mascot preference script", () => {
     });
 
     expect(isHiddenAfterRunning(null)).toBe(false);
+    expect(document.documentElement.hasAttribute(JS_READY_ATTRIBUTE)).toBe(
+      true,
+    );
+  });
+
+  it("marks <html> with data-js so CSS entrance keyframes run only with JS", () => {
+    isHiddenAfterRunning(null);
+
+    expect(document.documentElement.hasAttribute(JS_READY_ATTRIBUTE)).toBe(
+      true,
+    );
   });
 });

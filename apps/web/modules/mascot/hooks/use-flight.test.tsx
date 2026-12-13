@@ -5,19 +5,26 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { MascotSignals } from "../services/mascot-signals.interface";
 import { createMascotSignals } from "../services/mascot-signals.service";
+import type { MascotPlacement } from "../types/mascot-signals.types";
 import { useFlight } from "./use-flight";
 
 const Box = ({
   signals,
   isStill,
+  placement = "perched",
 }: {
   signals: MascotSignals;
   isStill: boolean;
+  placement?: MascotPlacement;
 }) => {
-  const flight = useFlight(signals, isStill);
+  const flight = useFlight(signals, isStill, placement);
 
   return (
-    <motion.div ref={flight.ref} animate={flight.controls} data-testid="box" />
+    <motion.div
+      ref={flight.ref}
+      animate={flight.controls}
+      data-testid={placement}
+    />
   );
 };
 
@@ -53,7 +60,7 @@ describe("useFlight", () => {
     const { getByTestId, rerender } = render(
       <Box signals={signals} isStill={false} />,
     );
-    const box = getByTestId("box");
+    const box = getByTestId("perched");
 
     act(() => signals.flip());
     await waitFor(() => expect(box.style.transform).toContain("translateX"));
@@ -67,5 +74,68 @@ describe("useFlight", () => {
     });
     await nextFrames();
     expect(box.style.transform).toBe("none");
+  });
+
+  it("flies from hero to composer perch when placement changes in the same commit", async () => {
+    const signals = createMascotSignals();
+    const heroRect = new DOMRect(300, 120, 112, 112);
+    const perchedRect = new DOMRect(560, 520, 56, 56);
+    const originalRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      return this.dataset["testid"] === "hero" ? heroRect : perchedRect;
+    };
+
+    try {
+      const { getByTestId, rerender } = render(
+        <Box key="hero" signals={signals} isStill={false} placement="hero" />,
+      );
+
+      rerender(
+        <Box
+          key="perched"
+          signals={signals}
+          isStill={false}
+          placement="perched"
+        />,
+      );
+
+      const perched = getByTestId("perched");
+      await waitFor(() =>
+        expect(perched.style.transform).toContain("translate"),
+      );
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = originalRect;
+    }
+  });
+
+  it("skips the hero-to-perch flight under reduced motion", async () => {
+    const signals = createMascotSignals();
+    const heroRect = new DOMRect(300, 120, 112, 112);
+    const perchedRect = new DOMRect(560, 520, 56, 56);
+    const originalRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      return this.dataset["testid"] === "hero" ? heroRect : perchedRect;
+    };
+
+    try {
+      const { getByTestId, rerender } = render(
+        <Box key="hero" signals={signals} isStill={true} placement="hero" />,
+      );
+
+      rerender(
+        <Box
+          key="perched"
+          signals={signals}
+          isStill={true}
+          placement="perched"
+        />,
+      );
+
+      const perched = getByTestId("perched");
+      await nextFrames();
+      expect(perched.style.transform).toBe("none");
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = originalRect;
+    }
   });
 });

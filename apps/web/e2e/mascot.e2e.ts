@@ -28,8 +28,12 @@ const SEARCH_PROMPT = "ابحث عن أحدث مميزات React 19 ولخصها
 const TRY_DEMO = /^(Try demo mode|جرّب الوضع التجريبي)$/;
 const REGENERATE = /^(Regenerate|إعادة التوليد)$/;
 
-const openChat = async (page: Page, locale: Locale) => {
-  await page.goto(`/${locale}/chat`, { waitUntil: "domcontentloaded" });
+const openChat = async (
+  page: Page,
+  locale: Locale,
+  route: "chat" | "long-conversation" = "chat",
+) => {
+  await page.goto(`/${locale}/${route}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: TRY_DEMO }).click();
   const composer = page.getByRole("textbox", {
     name: LOCALES[locale].composer,
@@ -138,7 +142,7 @@ for (const locale of ["en", "ar"] as const) {
     test("stands on the composer's top edge at inline-end", async ({
       page,
     }) => {
-      await openChat(page, locale);
+      await openChat(page, locale, "long-conversation");
       const mascot = getMascot(page);
 
       await expect(mascot).toBeVisible();
@@ -220,7 +224,7 @@ for (const locale of ["en", "ar"] as const) {
     test("flies to the composer's other end on a locale switch", async ({
       page,
     }) => {
-      await openChat(page, locale);
+      await openChat(page, locale, "long-conversation");
       const before = await getBox(getMascot(page));
 
       await watchItsPlace(page);
@@ -252,6 +256,18 @@ for (const locale of ["en", "ar"] as const) {
       await composer.fill("Then this");
       await composer.press("Enter");
 
+      // Wait for the hero-to-composer flight to land on the composer's top edge.
+      await expect
+        .poll(async () => {
+          const box = await getBox(getMascot(page));
+          const frame = await getBox(getFrame(page));
+          return (
+            Math.round(box.height) === 56 &&
+            Math.abs(box.y + box.height - frame.y) <= 2
+          );
+        })
+        .toBe(true);
+
       const remove = await getBox(
         page.getByRole("button", { name: copy.removeQueued }),
       );
@@ -262,7 +278,7 @@ for (const locale of ["en", "ar"] as const) {
 
     test("holds a still pose under reduced motion", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const composer = await openChat(page, locale);
+      const composer = await openChat(page, locale, "long-conversation");
       const mascot = getMascot(page);
       await composer.focus();
       await expectReaction(page, "still");
@@ -312,7 +328,7 @@ for (const locale of ["en", "ar"] as const) {
     test("is hidden while the composer is one line, and back when it opens", async ({
       page,
     }) => {
-      const composer = await openChat(page, locale);
+      const composer = await openChat(page, locale, "long-conversation");
       await composer.blur();
       const mascot = getMascot(page);
 
