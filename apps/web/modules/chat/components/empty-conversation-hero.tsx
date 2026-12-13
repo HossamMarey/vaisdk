@@ -38,6 +38,7 @@ export const EmptyConversationHero = ({
     <div className="flex max-w-xl flex-col items-center gap-md text-center">
       {isMascotEnabled ? (
         <div
+          data-hero-mascot-slot=""
           data-hero-mascot-enter={isInitialHero ? "" : undefined}
           className="flex items-center justify-center"
         >

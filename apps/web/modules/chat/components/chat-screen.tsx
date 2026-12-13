@@ -75,7 +75,8 @@ const Chat = ({
 }: ChatScreenProps) => {
   // From the provider, not the route: the switcher changes it in place.
   const locale = useLocale();
-  const { settings, isLoaded, getSettings, openDialog } = useAiSettings();
+  const { settings, isLoaded, mascotEnabled, getSettings, openDialog } =
+    useAiSettings();
   /** Tells one failure's card from the next, so each starts afresh. */
   const [failureCount, setFailureCount] = useState(0);
   /** A rate limit is retried automatically once, until an Answer gets through. */
@@ -222,6 +223,7 @@ const Chat = ({
     editing.edit?.target === "queued" ? editing.edit.id : undefined;
   const isWaiting = isAnswering && !hasVisibleAnswer;
   const isHero = isEmpty && !isAnswering;
+  const shouldShowMascot = isMascotEnabled && mascotEnabled;
   const [hasLeftHero, setHasLeftHero] = useState(!isHero);
   if (!isHero && !hasLeftHero) {
     setHasLeftHero(true);
@@ -317,7 +319,7 @@ const Chat = ({
                   subtitle={t("welcomeSubtitle")}
                   suggestionsLabel={t("starterSuggestionsLabel")}
                   mascot={mascot}
-                  isMascotEnabled={isMascotEnabled}
+                  isMascotEnabled={shouldShowMascot}
                   isInitialHero={!hasLeftHero}
                   onSelectSuggestion={handleSelectSuggestion}
                 />
@@ -392,12 +394,14 @@ const Chat = ({
               draftRef={draftRef}
               mascot={mascot}
               topEdge={
-                isMascotEnabled && !isHero ? (
+                // In the server's HTML too: until the settings are read, one
+                // turned off is hidden by CSS (`MascotPreferenceScript`).
+                shouldShowMascot && !isHero ? (
                   <Mascot
                     signals={mascot}
                     className="absolute end-lg bottom-full z-10"
                   />
-                ) : undefined
+                ) : null
               }
               edit={
                 editing.edit

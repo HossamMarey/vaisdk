@@ -93,6 +93,8 @@
       "medium": "Medium",
       "high": "High"
     },
+    "mascotLabel": "Mascot",
+    "mascotDescription": "A small hoopoe on the message box that reacts to you.",
     "errors": {
       "invalid_key": "Your API key was rejected.",
       "insufficient_quota": "This account has no credit left.",

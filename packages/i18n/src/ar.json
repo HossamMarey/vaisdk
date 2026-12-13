@@ -93,6 +93,8 @@
       "medium": "متوسط",
       "high": "عالٍ"
     },
+    "mascotLabel": "الهدهد",
+    "mascotDescription": "هدهد صغير فوق مربع الكتابة يتفاعل معك.",
     "errors": {
       "invalid_key": "تم رفض مفتاح API.",
       "insufficient_quota": "لم يتبقَّ رصيد في هذا الحساب.",

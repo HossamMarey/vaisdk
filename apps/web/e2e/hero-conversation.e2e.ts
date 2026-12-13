@@ -283,9 +283,7 @@ for (const locale of ["en", "ar"] as const) {
       ).toBe(0);
     });
 
-    // Enabled after #107 merges `mascotEnabled` into `sahm.ai-settings.v1`.
-    // Hero-without-Mascot rendering is covered in `hero-conversation.test.tsx`.
-    test.fixme("keeps the hero working when the Mascot is turned off in AI settings", async ({
+    test("keeps the hero working when the Mascot is turned off in AI settings", async ({
       page,
     }) => {
       await page.addInitScript(() => {
@@ -299,15 +297,23 @@ for (const locale of ["en", "ar"] as const) {
       });
       await page.goto(`/${locale}/chat`, { waitUntil: "domcontentloaded" });
 
+      const hero = page.locator("[data-empty-hero]");
+      await expect(hero).toBeVisible();
       await expect(
         page.getByRole("heading", { name: copy.greeting }),
       ).toBeVisible();
       await expect(getMascot(page)).toHaveCount(0);
-      await expect(
-        page
-          .getByRole("region", { name: copy.suggestions })
-          .getByRole("button"),
-      ).toHaveCount(6);
+      await expect(page.locator("[data-hero-mascot-slot]")).toHaveCount(0);
+
+      const suggestions = page
+        .getByRole("region", { name: copy.suggestions })
+        .getByRole("button");
+      await expect(suggestions).toHaveCount(6);
+
+      // Picking a suggestion still starts the Conversation with no Mascot.
+      await suggestions.first().click();
+      await expect(hero).toHaveCount(0);
+      await expect(getMascot(page)).toHaveCount(0);
     });
   });
 }

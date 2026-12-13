@@ -250,6 +250,15 @@
 }
 
 /*
+ * A Mascot turned off in the AI settings, before React has read them: a script
+ * in <head> marks <html> ahead of the first paint.
+ */
+html[data-mascot-off] [data-mascot],
+html[data-mascot-off] [data-hero-mascot-slot] {
+  display: none;
+}
+
+/*
  * On a small screen, an empty unfocused composer stays one line with its
  * pickers hidden until tapped, and the Mascot is out of the way.
  */

@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import LocaleLayout from "./layout";
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+
 /** The layout is the whole `<html>`, so it takes the document's place. */
 const renderPage = async (locale: string) =>
   render(
@@ -16,7 +18,8 @@ const renderPage = async (locale: string) =>
   );
 
 const findAnalyticsScripts = () =>
-  [...document.querySelectorAll("script")].map((script) =>
+  // The layout's own inline script has no address.
+  [...document.querySelectorAll("script[src]")].map((script) =>
     script.getAttribute("src"),
   );
 

@@ -71,6 +71,16 @@ describe("Content-Security-Policy", () => {
     expect(readPolicy()["style-src"]).toContain("'unsafe-inline'");
   });
 
+  it("hands the page the nonce, for the layout's own inline script", () => {
+    const response = visit("/en/chat");
+    const nonce = response.headers.get("x-middleware-request-x-nonce");
+
+    expect(nonce).toBeTruthy();
+    expect(response.headers.get("content-security-policy")).toContain(
+      `'nonce-${nonce}'`,
+    );
+  });
+
   it("hands the page the same policy, so Next.js puts the nonce on its scripts", () => {
     const response = visit("/en/chat");
 
