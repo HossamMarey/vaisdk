@@ -3,6 +3,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { tokens } from "@sahm/brand/tokens";
+
 import { MessageEnter } from "./message-enter";
 
 const originalMatchMedia = window.matchMedia;
@@ -61,6 +63,21 @@ describe("MessageEnter", () => {
     expect(wrapper.getAttribute("data-message-enter")).toBe("true");
     expect(Number(wrapper.style.opacity)).toBeLessThan(1);
     expect(wrapper.style.transform).toContain("translateY");
+  });
+
+  it.each([
+    ["user", tokens.spacing.md],
+    ["assistant", tokens.spacing.sm],
+  ] as const)("rises a %s Message by a Brand spacing token", (role, rise) => {
+    mockMatchMedia(false);
+    const { container } = render(
+      <MessageEnter role={role} shouldEnter>
+        <p>New message</p>
+      </MessageEnter>,
+    );
+
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.style.transform).toBe(`translateY(${rise}px)`);
   });
 
   it("renders immediately at rest under reduced motion even when shouldEnter is true", () => {
