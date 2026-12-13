@@ -65,6 +65,16 @@ const nextFrames = (page: Page) =>
       ),
   );
 
+/** What the browser says when its tab is put away, or brought back. */
+const setTabHidden = (page: Page, isHidden: boolean) =>
+  page.evaluate((isAway) => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => isAway,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, isHidden);
+
 /** Where the Mascot is, across the screen, frame after frame. */
 const watchItsPlace = (page: Page) =>
   page.evaluate(() => {
@@ -157,6 +167,29 @@ for (const locale of ["en", "ar"] as const) {
           ),
         )
         .toBeGreaterThan(0);
+    });
+
+    test("pauses its loops while the tab is hidden", async ({ page }) => {
+      const composer = await openChat(page, locale);
+      await composer.blur();
+      await expectReaction(page, "idle");
+      const countRunning = () =>
+        getMascot(page).evaluate(
+          (element) =>
+            element
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation.playState === "running").length,
+        );
+      await expect.poll(countRunning).toBeGreaterThan(0);
+
+      await setTabHidden(page, true);
+      await expect.poll(countRunning).toBe(0);
+      // And none starts over while it stays hidden.
+      await page.waitForTimeout(500);
+      expect(await countRunning()).toBe(0);
+
+      await setTabHidden(page, false);
+      await expect.poll(countRunning).toBeGreaterThan(0);
     });
 
     test("changes state on focus, typing, send and the Answer", async ({

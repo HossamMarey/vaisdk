@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { motionTokens } from "@sahm/brand/motion";
 
+import { useDocumentHidden } from "@/common/hooks/use-document-hidden";
 import { cn } from "@/common/utils/cn.util";
 
 import {
@@ -42,7 +43,8 @@ const Shapes = ({ children }: { children: ReactNode }) => (
  * A stand-in for the drawn Mascot: a few shapes on the contract's inputs. CSS
  * eases it from pose to pose, and `motion` runs its loops and one-shots. Only
  * whole layers move, by `transform` and `opacity`, so a loop costs the page
- * nothing per frame. The Rive renderer replaces it.
+ * nothing per frame. In a hidden tab the loops rest, and start again when it's
+ * back. The Rive renderer replaces it.
  */
 export const PlaceholderMascot: MascotRenderer = ({ signals, isStill }) => {
   const { inputs, fired } = useMascotInputs(signals);
@@ -50,8 +52,11 @@ export const PlaceholderMascot: MascotRenderer = ({ signals, isStill }) => {
   const pose = isStill ? STILL_POSE : getPlaceholderPose(inputs, isAsleep);
   const hop = useTriggerAnimation(fired.flip, isStill, HOP);
   const arrow = useTriggerAnimation(fired.send, isStill, ARROW_SHOT);
-  const settle = (transition: Transition) => (isStill ? INSTANT : transition);
-  const eyeLoop = EYE_LOOPS[pose.motion];
+  const isTabHidden = useDocumentHidden();
+  const settle = (transition: Transition) =>
+    isStill || isTabHidden ? INSTANT : transition;
+  const bob = isTabHidden ? 0 : pose.bob;
+  const eyeLoop = EYE_LOOPS[isTabHidden ? "none" : pose.motion];
 
   return (
     <motion.div
@@ -62,16 +67,12 @@ export const PlaceholderMascot: MascotRenderer = ({ signals, isStill }) => {
       // loop's end on mount, and it would stand still until something changed.
       animate={{
         transform:
-          pose.bob === 0
+          bob === 0
             ? "translateY(0px)"
-            : [
-                "translateY(0px)",
-                `translateY(-${pose.bob}px)`,
-                "translateY(0px)",
-              ],
+            : ["translateY(0px)", `translateY(-${bob}px)`, "translateY(0px)"],
       }}
       transition={settle(
-        pose.bob === 0
+        bob === 0
           ? springs.snappy
           : {
               duration: durations.loop / pose.bobSpeed,
