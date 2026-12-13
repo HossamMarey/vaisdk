@@ -22,7 +22,7 @@ const LOCALES = {
     question: "How do React components work?",
     draft: "keep this draft in place",
     queuedDraft: "follow up while streaming",
-    isRtl: false,
+    dirSign: 1,
   },
   ar: {
     tryDemo: "جرّب الوضع التجريبي",
@@ -37,7 +37,7 @@ const LOCALES = {
     question: "اكتب دالة TypeScript لعكس نص عربي وإنجليزي مختلط واشرحها",
     draft: "احفظ هذه المسودة كما هي",
     queuedDraft: "سؤال تالٍ أثناء البث",
-    isRtl: true,
+    dirSign: -1,
   },
 } as const;
 
@@ -53,7 +53,7 @@ const openChat = async (page: Page, locale: Locale) => {
   return composer;
 };
 
-/** Starts watching minimum opacity on `[data-chat-header]` and `[data-locale-chrome]`. */
+/** Watches minimum opacity on `[data-chat-header]` and `[data-locale-chrome]`. */
 const startOpacitySampler = (page: Page) =>
   page.evaluate(() => {
     const sample = {
@@ -106,13 +106,129 @@ const stopOpacitySampler = (page: Page) =>
     return { headerMin: sample.headerMin, chromeMin: sample.chromeMin };
   });
 
+/**
+ * Samples `[data-composer-action-icon]` across frames to prove the snappy scale
+ * and opacity morph actually runs during a primary button transition.
+ */
+const startIconMorphSampler = (page: Page) =>
+  page.evaluate(() => {
+    const sample = {
+      minOpacity: 1,
+      minScale: 1,
+      isRunning: true,
+    };
+    const root = document.querySelector("[data-composer-buttons]");
+
+    const tick = () => {
+      if (root) {
+        for (const icon of root.querySelectorAll(
+          "[data-composer-action-icon]",
+        )) {
+          const style = getComputedStyle(icon);
+          const opacity = Number.parseFloat(style.opacity);
+          if (opacity < sample.minOpacity) {
+            sample.minOpacity = opacity;
+          }
+          if (style.transform !== "none") {
+            const scaleX = Math.abs(new DOMMatrixReadOnly(style.transform).a);
+            if (scaleX < sample.minScale) {
+              sample.minScale = scaleX;
+            }
+          }
+        }
+      }
+      if (sample.isRunning) {
+        requestAnimationFrame(tick);
+      }
+    };
+
+    (
+      window as unknown as {
+        __iconMorphSample: typeof sample;
+      }
+    ).__iconMorphSample = sample;
+    requestAnimationFrame(tick);
+  });
+
+const stopIconMorphSampler = (page: Page) =>
+  page.evaluate(() => {
+    const sample = (
+      window as unknown as {
+        __iconMorphSample: {
+          minOpacity: number;
+          minScale: number;
+          isRunning: boolean;
+        };
+      }
+    ).__iconMorphSample;
+    sample.isRunning = false;
+
+    return { minOpacity: sample.minOpacity, minScale: sample.minScale };
+  });
+
+/**
+ * Samples `[data-composer-side-stop]` across frames to prove it slides from and
+ * toward inline-end (`dirSign`) with opacity and horizontal translation.
+ */
+const startSideStopSampler = (page: Page, dirSign: 1 | -1) =>
+  page.evaluate((sign) => {
+    const sample = {
+      minOpacity: 1,
+      peakInlineX: 0,
+      isRunning: true,
+    };
+
+    const tick = () => {
+      const node = document.querySelector("[data-composer-side-stop]");
+      if (node) {
+        const style = getComputedStyle(node);
+        const opacity = Number.parseFloat(style.opacity);
+        if (opacity < sample.minOpacity) {
+          sample.minOpacity = opacity;
+        }
+        if (style.transform !== "none") {
+          const inlineX = new DOMMatrixReadOnly(style.transform).m41 * sign;
+          if (inlineX > sample.peakInlineX) {
+            sample.peakInlineX = inlineX;
+          }
+        }
+      }
+      if (sample.isRunning) {
+        requestAnimationFrame(tick);
+      }
+    };
+
+    (
+      window as unknown as {
+        __sideStopSample: typeof sample;
+      }
+    ).__sideStopSample = sample;
+    requestAnimationFrame(tick);
+  }, dirSign);
+
+const stopSideStopSampler = (page: Page) =>
+  page.evaluate(() => {
+    const sample = (
+      window as unknown as {
+        __sideStopSample: {
+          minOpacity: number;
+          peakInlineX: number;
+          isRunning: boolean;
+        };
+      }
+    ).__sideStopSample;
+    sample.isRunning = false;
+
+    return { minOpacity: sample.minOpacity, peakInlineX: sample.peakInlineX };
+  });
+
 const getBox = async (target: Locator) => (await target.boundingBox())!;
 
 for (const locale of ["en", "ar"] as const) {
   const copy = LOCALES[locale];
 
   test.describe(`composer moments in /${locale}/chat`, () => {
-    test("morphs Send to Stop while streaming, reveals Queue with side Stop, and returns to Send", async ({
+    test("morphs Send to Stop while streaming, slides Stop out beside Queue, and returns to Send", async ({
       page,
     }) => {
       const composer = await openChat(page, locale);
@@ -125,25 +241,40 @@ for (const locale of ["en", "ar"] as const) {
 
       await composer.click();
       await page.keyboard.type(copy.question);
+
+      // Send → Stop: prove the icon morph animates and the Stop icon appears immediately.
+      await startIconMorphSampler(page);
       await page.keyboard.press("Enter");
 
-      // Send becomes Stop in the same primary button element.
       const stopButton = page.getByRole("button", { name: copy.stop });
       await expect(stopButton).toBeVisible();
+      await expect(
+        stopButton.locator('[data-composer-action-icon="stop"]'),
+      ).toBeVisible();
       expect(
         await stopButton.evaluate(
           (node, primary) => node === primary,
           primaryHandle,
         ),
       ).toBe(true);
+      await expect(
+        stopButton.locator('[data-composer-action-icon="stop"]'),
+      ).toHaveCSS("opacity", "1");
+      const toStopMorph = await stopIconMorphSampler(page);
+      expect(toStopMorph.minOpacity).toBeLessThan(0.95);
+      expect(toStopMorph.minScale).toBeLessThan(0.95);
 
-      // Typing while streaming turns primary into Queue and slides out Stop on inline-start.
+      // Typing while streaming: Queue icon morphs in and side Stop slides out from inline-end.
       await composer.click();
+      await startSideStopSampler(page, copy.dirSign);
       await page.keyboard.type(copy.queuedDraft);
 
       const queueButton = page.getByRole("button", { name: copy.queue });
       const sideStop = page.locator("[data-composer-side-stop]");
       await expect(queueButton).toBeVisible();
+      await expect(
+        queueButton.locator('[data-composer-action-icon="queue"]'),
+      ).toBeVisible();
       await expect(sideStop).toBeVisible();
       expect(
         await queueButton.evaluate(
@@ -152,25 +283,40 @@ for (const locale of ["en", "ar"] as const) {
         ),
       ).toBe(true);
 
-      // Side Stop sits on inline-start of Queue (left in LTR, right in RTL).
+      // Side Stop settles on inline-start of Queue (left in LTR, right in RTL).
+      await expect(sideStop).toHaveCSS("opacity", "1");
       await expect
         .poll(async () => {
           const sideBox = await getBox(sideStop);
           const queueBox = await getBox(queueButton);
 
-          return copy.isRtl ? sideBox.x - queueBox.x : queueBox.x - sideBox.x;
+          return (queueBox.x - sideBox.x) * copy.dirSign;
         })
         .toBeGreaterThan(20);
+      const sideStopEnter = await stopSideStopSampler(page);
+      expect(sideStopEnter.minOpacity).toBeLessThan(0.95);
+      expect(sideStopEnter.peakInlineX).toBeGreaterThan(2);
 
-      // Queueing clears the draft and returns Stop to the primary button.
+      // Queueing clears the draft and slides side Stop back toward inline-end.
+      await startSideStopSampler(page, copy.dirSign);
       await queueButton.click();
       await expect(composer).toHaveText("");
-      await expect(sideStop).toBeHidden();
+      await expect(sideStop).toHaveCount(0);
+      const sideStopExit = await stopSideStopSampler(page);
+      expect(sideStopExit.minOpacity).toBeLessThan(0.95);
+      expect(sideStopExit.peakInlineX).toBeGreaterThan(2);
       await expect(page.getByRole("button", { name: copy.stop })).toBeVisible();
 
-      // Stopping returns the primary button to Send, still the same element.
+      // Stop → Send: prove the return icon morph animates in the same primary button.
+      await startIconMorphSampler(page);
       await page.getByRole("button", { name: copy.stop }).click();
       await expect(sendButton).toBeVisible();
+      await expect(
+        sendButton.locator('[data-composer-action-icon="send"]'),
+      ).toHaveCSS("opacity", "1");
+      const toSendMorph = await stopIconMorphSampler(page);
+      expect(toSendMorph.minOpacity).toBeLessThan(0.95);
+      expect(toSendMorph.minScale).toBeLessThan(0.95);
       expect(
         await sendButton.evaluate(
           (node, primary) => node === primary,
@@ -251,7 +397,7 @@ for (const locale of ["en", "ar"] as const) {
         .toBeGreaterThan(lengthBefore);
     });
 
-    test("makes both the button morph and the locale switch instant under reduced motion", async ({
+    test("makes the button morph, Stop exit and successive locale switches instant under reduced motion", async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -264,6 +410,9 @@ for (const locale of ["en", "ar"] as const) {
 
       const stopButton = page.getByRole("button", { name: copy.stop });
       await expect(stopButton).toBeVisible();
+      await expect(
+        stopButton.locator('[data-composer-action-icon="stop"]'),
+      ).toHaveCSS("opacity", "1");
       expect(
         await buttons.evaluate(
           (element) => element.getAnimations({ subtree: true }).length,
@@ -286,7 +435,7 @@ for (const locale of ["en", "ar"] as const) {
         ),
       ).toBe(0);
 
-      // Switch locale under reduced motion: no opacity dip and no running animations.
+      // First locale switch under reduced motion: instant, no opacity dip.
       await startOpacitySampler(page);
       await page.getByRole("button", { name: copy.switchToOther }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", copy.other);
@@ -296,10 +445,9 @@ for (const locale of ["en", "ar"] as const) {
             requestAnimationFrame(() => requestAnimationFrame(resolve)),
           ),
       );
-      const sample = await stopOpacitySampler(page);
-
-      expect(sample.headerMin).toBe(1);
-      expect(sample.chromeMin).toBe(1);
+      const firstSwitch = await stopOpacitySampler(page);
+      expect(firstSwitch.headerMin).toBe(1);
+      expect(firstSwitch.chromeMin).toBe(1);
       expect(
         await page
           .locator("[data-chat-header]")
@@ -311,12 +459,49 @@ for (const locale of ["en", "ar"] as const) {
           .evaluate((element) => element.getAnimations().length),
       ).toBe(0);
 
-      // Draft survived and Stop returns Send with no running animations.
-      const otherCopy = LOCALES[copy.other];
+      // Second successive locale switch back under reduced motion: also instant.
+      await startOpacitySampler(page);
+      await page.getByRole("button", { name: copy.switchBack }).click();
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      );
+      const secondSwitch = await stopOpacitySampler(page);
+      expect(secondSwitch.headerMin).toBe(1);
+      expect(secondSwitch.chromeMin).toBe(1);
+      expect(
+        await page
+          .locator("[data-chat-header]")
+          .evaluate((element) => element.getAnimations().length),
+      ).toBe(0);
+      expect(
+        await page
+          .locator("[data-locale-chrome]")
+          .evaluate((element) => element.getAnimations().length),
+      ).toBe(0);
+
+      // Draft survived both switches; queueing removes side Stop immediately with no exit animation.
       await expect(page.getByRole("textbox")).toHaveText(copy.draft);
-      await page.getByRole("button", { name: otherCopy.stop }).click();
+      await page.getByRole("button", { name: copy.queue }).click();
+      await expect(sideStop).toHaveCount(0);
       await expect(
-        page.getByRole("button", { name: otherCopy.send, exact: true }),
+        page
+          .getByRole("button", { name: copy.stop })
+          .locator('[data-composer-action-icon="stop"]'),
+      ).toHaveCSS("opacity", "1");
+      expect(
+        await buttons.evaluate(
+          (element) => element.getAnimations({ subtree: true }).length,
+        ),
+      ).toBe(0);
+
+      // Stopping returns Send immediately with no running animations.
+      await page.getByRole("button", { name: copy.stop }).click();
+      await expect(
+        page.getByRole("button", { name: copy.send, exact: true }),
       ).toBeVisible();
       expect(
         await buttons.evaluate(
