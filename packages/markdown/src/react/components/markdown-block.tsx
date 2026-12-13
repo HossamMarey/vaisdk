@@ -1,7 +1,8 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef } from "react";
 
 import { getDirLang, type TextDir } from "@sahm/shared";
 
+import { useLiveTail } from "../hooks/use-live-tail";
 import { useParsedBlock } from "../hooks/use-parsed-block";
 import { useReportBlockRender } from "../hooks/use-report-block-render";
 import { MarkdownBlockContext } from "../store/markdown-block-context";
@@ -33,11 +34,14 @@ export const MarkdownBlock = memo(function MarkdownBlock({
 }: MarkdownBlockProps) {
   const block = useMemo(() => ({ source, isLive, dir }), [source, isLive, dir]);
   const tree = useParsedBlock(source, isLive, shouldKeepLineBreaks);
+  const blockRef = useRef<HTMLDivElement>(null);
   useReportBlockRender(blockKey, isLive, onBlockRender);
+  useLiveTail(blockRef, isLive, tree);
 
   return (
     <MarkdownBlockContext value={block}>
       <div
+        ref={blockRef}
         data-markdown-block=""
         data-live={isLive ? "" : undefined}
         dir={dir}
