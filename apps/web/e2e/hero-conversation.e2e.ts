@@ -221,6 +221,28 @@ for (const locale of ["en", "ar"] as const) {
         headingBox.y + 2,
       );
 
+      // The Mascot settles on the gentle spring, as CSS takes it.
+      const settle = await page
+        .locator("[data-hero-mascot-slot]")
+        .evaluate((element) => {
+          const style = getComputedStyle(element);
+          const root = getComputedStyle(document.documentElement);
+
+          return {
+            name: style.animationName,
+            easing: style.animationTimingFunction,
+            duration: style.animationDuration,
+            spring: root.getPropertyValue(
+              "--transition-duration-spring-gentle",
+            ),
+          };
+        });
+      expect(settle.name).toBe("sahm-hero-mascot-enter");
+      expect(settle.easing).toMatch(/^linear\(/);
+      expect(Number.parseFloat(settle.duration) * 1000).toBe(
+        Number.parseFloat(settle.spring),
+      );
+
       // Starter suggestions stagger from inline-start using Motion tokens.
       const items = page.locator("[data-hero-suggestion]");
       await expect(items).toHaveCount(6);

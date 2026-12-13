@@ -392,8 +392,10 @@ Springs are for the `motion` library and React Native, where a move can be inter
 | Token | When |
 | --- | --- |
 | `snappy` | Small controls under the finger: a press, a toggle, Send turning into Stop. No overshoot. |
-| `gentle` | A surface or a list item that travels: layout changes, a sheet. |
+| `gentle` | A surface or a list item that travels: layout changes, a sheet, and the Mascot settling into the hero. |
 | `flight` | A hero move with one small overshoot: the Mascot flying. |
+
+CSS has no springs, so `pnpm brand:build` also gives each one to the web theme as a `linear()` curve (`--ease-spring-*`) with the time it takes to settle (`--transition-duration-spring-*`). Use the pair for an entrance that has to run without JavaScript, such as the hero's.
 
 ### Rules
 
