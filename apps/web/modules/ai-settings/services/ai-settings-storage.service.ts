@@ -6,9 +6,10 @@ import { aiSettingsSchema } from "./ai-settings.schema";
 /** The shape `persist` writes. */
 const savedSchema = z.object({
   state: z.object({
-    settings: aiSettingsSchema.nullable(),
+    // A choice of mode that no longer holds is dropped by itself.
+    settings: aiSettingsSchema.nullable().catch(null),
     // Settings saved before the Mascot could be turned off have it on.
-    mascotEnabled: z.boolean().default(true),
+    mascotEnabled: z.boolean().catch(true),
   }),
   version: z.number(),
 });

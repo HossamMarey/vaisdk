@@ -13,7 +13,10 @@ interface UseAiSettingsResult {
   settings: AiSettings | null;
   /** False until the saved settings are read, as on the server. */
   isLoaded: boolean;
-  /** Whether to show the Mascot. On until `isLoaded`, so wait for that. */
+  /**
+   * Whether to show the Mascot. On until `isLoaded`, as in the server's HTML;
+   * CSS keeps one that was turned off out of sight until then.
+   */
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the saved key's name
   mascotEnabled: boolean;
   /** The settings right now, for code that runs outside a render. */

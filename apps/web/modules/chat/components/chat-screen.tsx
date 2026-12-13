@@ -377,8 +377,9 @@ const Chat = ({ initialMessages = [], mascotSignals }: ChatScreenProps) => {
               draftRef={draftRef}
               mascot={mascot}
               topEdge={
-                // Not before the settings are read: one turned off would flash.
-                isLoaded && mascotEnabled ? (
+                // In the server's HTML too: until the settings are read, one
+                // turned off is hidden by CSS (`MascotPreferenceScript`).
+                mascotEnabled ? (
                   <Mascot
                     signals={mascot}
                     className="absolute end-lg bottom-full"

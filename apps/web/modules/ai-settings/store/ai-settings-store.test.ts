@@ -58,6 +58,16 @@ describe("the Mascot setting", () => {
     expect(next.getState().settings).toEqual({ mode: "demo" });
   });
 
+  it("stays off when the saved choice of mode no longer holds", async () => {
+    // Say, a Model that has since left the allowlist.
+    save({ settings: { mode: "live" }, mascotEnabled: false });
+
+    const store = await load();
+
+    expect(store.getState().mascotEnabled).toBe(false);
+    expect(store.getState().settings).toBeNull();
+  });
+
   it("is saved before a mode is chosen, both off and back on", async () => {
     const first = await load();
     first.getState().setMascotEnabled(false);

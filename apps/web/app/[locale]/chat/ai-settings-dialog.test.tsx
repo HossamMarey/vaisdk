@@ -36,6 +36,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.localStorage.clear();
+  document.documentElement.removeAttribute("data-mascot-off");
 });
 
 describe("first visit and closing the dialog", () => {
@@ -470,9 +471,27 @@ describe("the Mascot switch", () => {
     ).toBeDefined();
   });
 
-  it("renders no Mascot before the settings load, so one turned off never flashes", async () => {
+  it("is in the server's HTML, before any script has run", async () => {
     const page = await ChatPage({ params: Promise.resolve({ locale: "en" }) });
 
-    expect(renderToString(page)).not.toContain("data-mascot");
+    expect(renderToString(page)).toContain("data-mascot=");
+  });
+
+  // The page's CSS hides the Mascot under this mark until React has the setting.
+  it("keeps the mark on <html> in step with the switch", async () => {
+    window.localStorage.setItem(STORAGE_KEY, savedSettings({ mode: "demo" }));
+    const { user } = await openChat();
+    const isMarkedOff = () =>
+      document.documentElement.hasAttribute("data-mascot-off");
+    await user.click(getSettingsButton());
+    const toggle = screen.getByRole("switch", { name: "Mascot" });
+
+    await user.click(toggle);
+    expect(isMarkedOff()).toBe(true);
+    expect(getMascot()).toBeNull();
+
+    await user.click(toggle);
+    expect(isMarkedOff()).toBe(false);
+    expect(getMascot()).not.toBeNull();
   });
 });

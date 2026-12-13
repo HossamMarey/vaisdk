@@ -35,6 +35,12 @@ const TRY_DEMO = /^(Try demo mode|جرّب الوضع التجريبي)$/;
 
 const getMascot = (page: Page) => page.locator("[data-mascot]");
 
+const saveState = (page: Page, state: object) =>
+  page.addInitScript(
+    ([key, saved]) => window.localStorage.setItem(key!, saved!),
+    [STORAGE_KEY, JSON.stringify({ state, version: 0 })],
+  );
+
 /** Ready once the editor is in, which is after the settings are read. */
 const waitForChat = (page: Page, locale: Locale) =>
   expect(
@@ -103,17 +109,7 @@ for (const locale of ["en", "ar"] as const) {
     });
 
     test("is on for settings saved before there was one", async ({ page }) => {
-      await page.addInitScript(
-        (key) =>
-          window.localStorage.setItem(
-            key,
-            JSON.stringify({
-              state: { settings: { mode: "demo" } },
-              version: 0,
-            }),
-          ),
-        STORAGE_KEY,
-      );
+      await saveState(page, { settings: { mode: "demo" } });
       await page.goto(`/${locale}/chat`, { waitUntil: "domcontentloaded" });
       await waitForChat(page, locale);
 
@@ -124,6 +120,34 @@ for (const locale of ["en", "ar"] as const) {
       await expect(
         dialog.getByRole("switch", { name: copy.mascot }),
       ).toBeChecked();
+    });
+
+    test("is never seen once turned off, from the first frame", async ({
+      page,
+    }) => {
+      await saveState(page, {
+        settings: { mode: "demo" },
+        mascotEnabled: false,
+      });
+      // With the app's scripts held back, only the server's HTML, its CSS and
+      // the inline script in <head> are at work.
+      let release: () => void = () => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/_next/static/**/*.js", async (route) => {
+        await released;
+        await route.continue();
+      });
+      await page.goto(`/${locale}/chat`, { waitUntil: "commit" });
+
+      await expect(getMascot(page)).toBeAttached();
+      await expect(getMascot(page)).toBeHidden();
+
+      release();
+      // React has the setting now, and takes it out.
+      await waitForChat(page, locale);
+      await expect(getMascot(page)).toHaveCount(0);
     });
 
     test("switches at once under reduced motion", async ({ page }) => {
@@ -137,6 +161,18 @@ for (const locale of ["en", "ar"] as const) {
       for (const part of [toggle, toggle.locator("> *")]) {
         await expect(part).toHaveCSS("transition-property", "none");
       }
+    });
+  });
+}
+
+for (const locale of ["en", "ar"] as const) {
+  test.describe(`the Mascot in /${locale}/chat without JavaScript`, () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("is there, in the server's HTML", async ({ page }) => {
+      await page.goto(`/${locale}/chat`);
+
+      await expect(getMascot(page)).toBeVisible();
     });
   });
 }
