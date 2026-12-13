@@ -24,7 +24,9 @@ import {
 import {
   createMascotSignals,
   Mascot,
+  MascotSlot,
   type MascotSignals,
+  useMascotStage,
 } from "@/modules/mascot";
 
 import { useChatSelector } from "../hooks/use-chat-selector";
@@ -53,6 +55,9 @@ import { FindButton } from "./find-button";
 import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
 import { ScrollToBottomButton } from "./scroll-to-bottom-button";
+
+/** On the composer's top edge, at its inline-end. */
+const PERCH_CLASS = "absolute end-lg bottom-full z-10";
 
 interface ChatScreenProps {
   locale: Locale;
@@ -110,6 +115,7 @@ const Chat = ({
   });
   const [mascot] = useState(() => mascotSignals ?? createMascotSignals());
   usePublishMascotSignals(mascot, chat, locale);
+  const mascotStage = useMascotStage();
   // Leaving the screen ends the request.
   useEffect(() => () => void chat.stop(), [chat]);
   const status = useChatSelector(chat, (current) => current.status);
@@ -319,6 +325,7 @@ const Chat = ({
                   subtitle={t("welcomeSubtitle")}
                   suggestionsLabel={t("starterSuggestionsLabel")}
                   mascot={mascot}
+                  mascotStage={mascotStage}
                   isMascotEnabled={shouldShowMascot}
                   isInitialHero={!hasLeftHero}
                   onSelectSuggestion={handleSelectSuggestion}
@@ -396,10 +403,14 @@ const Chat = ({
               topEdge={
                 // In the server's HTML too: until the settings are read, one
                 // turned off is hidden by CSS (`MascotPreferenceScript`).
-                shouldShowMascot && !isHero ? (
-                  <Mascot
+                shouldShowMascot ? (
+                  <MascotSlot
+                    stage={mascotStage}
+                    placement="perched"
                     signals={mascot}
-                    className="absolute end-lg bottom-full z-10"
+                    isOccupied={!isHero}
+                    mascotClassName={PERCH_CLASS}
+                    className="contents"
                   />
                 ) : null
               }
@@ -423,6 +434,10 @@ const Chat = ({
           </div>
         </div>
       </main>
+      {/* The one Mascot, drawn into whichever slot it stands in. */}
+      {shouldShowMascot ? (
+        <Mascot stage={mascotStage} signals={mascot} className={PERCH_CLASS} />
+      ) : null}
     </div>
   );
 };

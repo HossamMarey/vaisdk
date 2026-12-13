@@ -421,9 +421,15 @@ Big, hard-to-reverse decisions are ADRs in [`docs/adr/`](docs/adr/). This file l
 
 ## The Mascot's box and its drawing are two things
 
-- **Decision:** `Mascot` is the box: placing is the caller's, and it hides from screen readers, lets clicks through, flies on a UI locale switch and says on `data-mascot-reaction` and `data-mascot-trigger` what it's told. What's inside is a `MascotRenderer`, fed by `connectMascotInputs`. The box is drawn inside the composer's frame, handed in by the chat screen as `topEdge`, so the phone's collapse rule in `globals.css` hides it, and the same element on each render keeps typing from rendering it. The stand-in's pose is a pure function of the contract's inputs.
+- **Decision:** `Mascot` is the box: placing is the caller's, and it hides from screen readers, lets clicks through, flies on a UI locale switch and says on `data-mascot-reaction` and `data-mascot-trigger` what it's told. What's inside is a `MascotRenderer`, fed by `connectMascotInputs`. Perched, the box stands inside the composer's frame (the perch slot is handed in by the chat screen as `topEdge`), so the phone's collapse rule in `globals.css` hides it. The stand-in's pose is a pure function of the contract's inputs.
 - **Why:** the Rive renderer (#112) then replaces the drawing alone, and the browser tests read the box, not how it's drawn.
 - **Alternatives:** an imperative renderer interface only, with no component; rejected, the stand-in is React and Rive's runtime is a component too. The Mascot beside the composer's form; rejected, the collapse rule would need a `:has()` inside a `:has()`.
+
+## One Mascot moves between the hero and the composer
+
+- **Decision:** there is one `Mascot`, drawn through a portal into a holder element that moves between two `MascotSlot`s (the hero's and the composer's), whichever `useMascotStage` says is on screen. Until React runs, the occupied slot holds a still copy of its own, so the server's HTML is complete. The hero's slot records the box's place as it leaves, which is where the flight starts from.
+- **Why:** the contract's flight and landing are driven by `isHero` changing on a state machine that's already running (#124). A renderer mounted on the composer would only ever see it `false`.
+- **Alternatives:** two `Mascot`s with a `layoutId` or a remembered box; rejected, the box would fly but the drawing would be new. One `Mascot` in the composer, placed over the hero with JavaScript; rejected, the first frame wouldn't be complete, and it wouldn't scroll with the hero.
 
 ## Room for the Mascot above the composer
 

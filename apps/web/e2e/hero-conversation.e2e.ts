@@ -228,20 +228,22 @@ for (const locale of ["en", "ar"] as const) {
           const style = getComputedStyle(element);
           const root = getComputedStyle(document.documentElement);
 
+          /** Both `584ms` and `.584s`, as the built CSS may write it. */
+          const toMs = (time: string) =>
+            Number.parseFloat(time) * (time.trim().endsWith("ms") ? 1 : 1000);
+
           return {
             name: style.animationName,
             easing: style.animationTimingFunction,
-            duration: style.animationDuration,
-            spring: root.getPropertyValue(
-              "--transition-duration-spring-gentle",
+            duration: toMs(style.animationDuration),
+            spring: toMs(
+              root.getPropertyValue("--transition-duration-spring-gentle"),
             ),
           };
         });
       expect(settle.name).toBe("sahm-hero-mascot-enter");
       expect(settle.easing).toMatch(/^linear\(/);
-      expect(Number.parseFloat(settle.duration) * 1000).toBe(
-        Number.parseFloat(settle.spring),
-      );
+      expect(settle.duration).toBe(settle.spring);
 
       // Starter suggestions stagger from inline-start using Motion tokens.
       const items = page.locator("[data-hero-suggestion]");
@@ -304,10 +306,21 @@ for (const locale of ["en", "ar"] as const) {
 
       await composer.fill(copy.question);
       await watchFlight(page);
+      const drawing = await page
+        .locator("[data-mascot-drawing]")
+        .elementHandle();
       await composer.press("Enter");
 
       await expect(page.locator("[data-empty-hero]")).toHaveCount(0);
       await expectPerched(page, copy.side);
+      // The same drawing moved, so a renderer sees the change of `isHero`.
+      expect(
+        await page.evaluate(
+          (before) =>
+            before === document.querySelector("[data-mascot-drawing]"),
+          drawing,
+        ),
+      ).toBe(true);
       await expect
         .poll(async () => (await readFlightSample(page)).hasShotArrow)
         .toBe(true);

@@ -116,6 +116,22 @@ for (const locale of ["en", "ar"] as const) {
       );
     });
 
+    it("draws one Mascot, and the same drawing before and after it perches", async () => {
+      const { user } = renderHero(locale);
+      const drawing = document.querySelector("[data-mascot-drawing]");
+
+      await user.type(
+        screen.getByRole("textbox", { name: copy.composer }),
+        "Hello{Enter}",
+      );
+
+      expect(document.querySelector("[data-composer] [data-mascot]")).not.toBe(
+        null,
+      );
+      expect(document.querySelectorAll("[data-mascot]")).toHaveLength(1);
+      expect(document.querySelector("[data-mascot-drawing]")).toBe(drawing);
+    });
+
     it("keeps the greeting and Starter suggestions working when the Mascot is off", async () => {
       const { user } = renderHero(locale, false);
 
