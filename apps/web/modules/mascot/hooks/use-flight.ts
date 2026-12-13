@@ -24,23 +24,28 @@ export const useFlight = (
   const ref = useRef<HTMLDivElement>(null);
   const controls = useAnimationControls();
 
-  useLayoutEffect(
-    () =>
-      signals.subscribe((name) => {
-        const box = ref.current;
-        const frame = box?.offsetParent;
+  useLayoutEffect(() => {
+    // Less motion asked for mid-flight: stop, and be at its place.
+    if (isStill) {
+      controls.stop();
+      controls.set({ x: 0 });
+      return;
+    }
 
-        if (name !== "flip" || isStill || !box || !frame) {
-          return;
-        }
-        // How far left of the mirror of its place it now is.
-        const across = frame.clientWidth - box.offsetWidth - 2 * box.offsetLeft;
+    return signals.subscribe((name) => {
+      const box = ref.current;
+      const frame = box?.offsetParent;
 
-        controls.set({ x: across });
-        void controls.start({ x: 0, transition: motionTokens.springs.flight });
-      }),
-    [signals, isStill, controls],
-  );
+      if (name !== "flip" || !box || !frame) {
+        return;
+      }
+      // How far left of the mirror of its place it now is.
+      const across = frame.clientWidth - box.offsetWidth - 2 * box.offsetLeft;
+
+      controls.set({ x: across });
+      void controls.start({ x: 0, transition: motionTokens.springs.flight });
+    });
+  }, [signals, isStill, controls]);
 
   return { ref, controls };
 };
